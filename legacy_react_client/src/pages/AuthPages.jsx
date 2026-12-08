@@ -1,0 +1,30 @@
+import React,{useEffect,useState} from 'react';import {Link,useParams,useNavigate} from 'react-router-dom';import {KeyRound,ArrowLeft,ShieldCheck,Copy} from 'lucide-react';
+import {api} from '../lib/api.js';import {Button,Notice,TextField,StatePill} from '../components/UI.jsx';
+
+// Forgot / reset password (public pages) and the two-factor setup panel used in Settings.
+function AuthCard({title,children}){return <div className="login-page"><div className="login-hero"><div className="login-logo">D</div><span className="eyebrow light">DEALHACK PLATFORM</span><h1>Account access</h1><p>Password links work once and expire after 72 hours.</p></div><div className="login-form-col"><div className="login-panel"><span className="eyebrow">ACCOUNT</span><h2>{title}</h2>{children}</div></div></div>}
+
+export function ForgotPassword(){const [email,setEmail]=useState(''),[busy,setBusy]=useState(false),[done,setDone]=useState(''),[error,setError]=useState('');
+ useEffect(()=>{api.get('/auth/me').catch(()=>{})},[]);// sets the CSRF cookie
+ const submit=async e=>{e.preventDefault();setBusy(true);setError('');try{setDone((await api.post('/auth/password/forgot',{email})).notice)}catch(err){setError(err.message)}finally{setBusy(false)}};
+ return <AuthCard title="Forgot your password?">{done?<><Notice tone="success">{done}</Notice><Link className="plain-link" to="/login"><ArrowLeft size={14}/> Back to sign in</Link></>
+  :<form onSubmit={submit} className="auth-form"><p className="muted">Enter your account email. We send a link to choose a new password.</p><TextField label="Email" type="email" required value={email} onChange={setEmail}/>{error&&<Notice tone="error">{error}</Notice>}<Button type="submit" loading={busy}><KeyRound size={15}/> Send reset link</Button><Link className="plain-link" to="/login"><ArrowLeft size={14}/> Back to sign in</Link></form>}</AuthCard>}
+
+export function ResetPassword(){const {uid,token}=useParams(),nav=useNavigate();const [state,setState]=useState({loading:true}),[password,setPassword]=useState(''),[again,setAgain]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ useEffect(()=>{api.get(`/auth/password/reset/${uid}/${token}`).then(r=>setState({email:r.email})).catch(e=>setState({invalid:e.message}))},[uid,token]);
+ const submit=async e=>{e.preventDefault();setError('');if(password!==again){setError('The two passwords do not match.');return}setBusy(true);try{await api.post(`/auth/password/reset/${uid}/${token}`,{password});nav('/login',{state:{notice:'Password saved. Sign in with your new password.'}})}catch(err){setError(err.message)}finally{setBusy(false)}};
+ return <AuthCard title="Choose a new password">{state.loading?<p className="muted">Checking the link…</p>:state.invalid?<><Notice tone="error">{state.invalid}</Notice><Link className="plain-link" to="/forgot-password">Ask for a new link</Link></>
+  :<form onSubmit={submit} className="auth-form"><p className="muted">For {state.email}. At least 12 characters; avoid common or all-number passwords.</p><TextField label="New password" type="password" required value={password} onChange={setPassword} autoComplete="new-password"/><TextField label="Repeat new password" type="password" required value={again} onChange={setAgain} autoComplete="new-password"/>{error&&<Notice tone="error">{error}</Notice>}<Button type="submit" loading={busy}>Save password</Button></form>}</AuthCard>}
+
+// Two-factor sign-in with an authenticator app (TOTP). Setup shows the secret and the otpauth link to add to the
+// app; enabling needs a current code, and so does turning it off.
+export function MfaPanel({user,onUser}){const [setup,setSetup]=useState(null),[code,setCode]=useState(''),[busy,setBusy]=useState(false),[msg,setMsg]=useState(null);
+ const run=async(fn,ok)=>{setBusy(true);setMsg(null);try{await fn();if(ok)setMsg({tone:'success',text:ok})}catch(e){setMsg({tone:'error',text:e.message})}finally{setBusy(false)}};
+ const start=()=>run(async()=>{setSetup(await api.post('/auth/mfa/setup'));setCode('')});
+ const enable=e=>{e.preventDefault();run(async()=>{const r=await api.post('/auth/mfa/enable',{code});onUser(r.user);setSetup(null);setCode('')},'Two-factor sign-in is on.')};
+ const disable=e=>{e.preventDefault();run(async()=>{const r=await api.post('/auth/mfa/disable',{code});onUser(r.user);setCode('')},'Two-factor sign-in is off.')};
+ return <div className="panel form-panel"><div className="panel-heading"><div><span className="eyebrow">SECURITY</span><h3>Two-factor sign-in</h3><small>Use an authenticator app (Google Authenticator, 1Password, Microsoft Authenticator…).{user.mfaSetupRequired&&' Required for your role.'}</small></div><StatePill tone={user.mfaEnabled?'good':'amber'}>{user.mfaEnabled?'On':'Off'}</StatePill></div>
+  {msg&&<Notice tone={msg.tone} onClose={()=>setMsg(null)}>{msg.text}</Notice>}
+  {user.mfaEnabled?<form className="mfa-row" onSubmit={disable}><TextField label="Current 6-digit code" value={code} onChange={v=>setCode(v.replace(/\D/g,'').slice(0,6))} inputMode="numeric"/><Button kind="outline" type="submit" loading={busy} disabled={code.length!==6}>Turn off</Button></form>
+   :!setup?<Button onClick={start} loading={busy}><ShieldCheck size={15}/> Set up two-factor sign-in</Button>
+   :<form onSubmit={enable} className="mfa-setup"><ol><li>In your authenticator app, add an account and enter this key: <code className="mfa-secret">{setup.secret}</code> <button type="button" className="plain-link" onClick={()=>navigator.clipboard?.writeText(setup.secret)}><Copy size={13}/> Copy</button><small>Or open this link on the phone that has the app: <a href={setup.otpauthUrl}>add to authenticator</a></small></li><li>Enter the 6-digit code the app shows.</li></ol><div className="mfa-row"><TextField label="6-digit code" value={code} onChange={v=>setCode(v.replace(/\D/g,'').slice(0,6))} inputMode="numeric"/><Button type="submit" loading={busy} disabled={code.length!==6}>Turn on</Button><Button kind="outline" type="button" onClick={()=>setSetup(null)}>Cancel</Button></div></form>}</div>}
