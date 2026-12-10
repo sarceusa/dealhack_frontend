@@ -5,8 +5,21 @@ import {Button,Notice,Loading,StatePill,TextField,Field} from '../components/UI.
 
 // Research & context (prototype step7Research) and the pre-CIM completeness score. Interview follow-ups live in
 // step 2 (components/FollowupPanel.jsx), shown once the seller has submitted.
-// Research is advisory: it never blocks the CIM. Nothing here claims an external service verified a fact.
+// Research is advisory: it never blocks the CIM. Nothing here claims an external service verified a fact: findings of
+// the automatic research (company website + industry web search) start unverified, like the ones typed here.
 const today=()=>new Date().toISOString().slice(0,10);
+const facts=n=>`${n} fact${n===1?'':'s'}`;
+const day=at=>new Date(at).toLocaleDateString();
+// What the automatic research did for this deal (server: deals.research.auto_status).
+function AutoResearch({auto,website}){
+ if(!auto?.enabled)return null;
+ const parts=[];
+ if(auto.website)parts.push(`company website read ${day(auto.website.at)}: ${facts(auto.website.found)}`);
+ else if(website)parts.push('company website not read yet');
+ if(auto.industry)parts.push(`industry and market searched ${day(auto.industry.at)} for “${auto.industry.topics.join('”, “')}”: ${facts(auto.industry.found)}`);
+ return <p className="auto-research"><b>Automatic research</b> · {auto.industry||auto.website?parts.join(' · '):'runs with the interview\'s AI suggestions when the deal is created; nothing has run yet.'}</p>;
+}
+const sourceLink=s=>/^https?:\/\//i.test(s)?<a href={s} target="_blank" rel="noopener noreferrer">{s}</a>:s;
 // `focus` (from the sidebar: research or completeness) scrolls to that section once loaded.
 export default function Research({deal,setDeal,focus}){
  const [data,setData]=useState(null),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false);
@@ -25,12 +38,13 @@ export default function Research({deal,setDeal,focus}){
    <table className="mini-table"><thead><tr><th>Part</th><th>Weight</th><th>Complete</th><th className="num">Points</th></tr></thead><tbody>{completeness.parts.map(p=><tr key={p.key}><td>{p.label}</td><td>{p.weight}</td><td><div className="meter"><i style={{width:`${Math.round(p.value*100)}%`}}/></div></td><td className="num">{p.points}</td></tr>)}</tbody></table>
   </div>
   <div className="panel form-panel" id="tool-research">
-   <div className="panel-heading"><div><span className="eyebrow">RESEARCH & CONTEXT</span><h3>Market and company research</h3><small>No research service is connected: add sourced findings by hand and verify them. Advisory, it does not block the CIM.</small></div><div className="tool-actions"><StatePill tone={research.reviewed?.current?'good':research.reviewed?'error':'amber'}>{research.reviewed?.current?'Reviewed':research.reviewed?'Changed since review':'Not reviewed'}</StatePill><Button kind="outline" loading={busy} onClick={()=>run(()=>api.post(`${url}/research/review`))}><CheckCircle2 size={15}/> Mark research reviewed</Button></div></div>
+   <div className="panel-heading"><div><span className="eyebrow">RESEARCH & CONTEXT</span><h3>Market and company research</h3><small>{research.auto?.enabled?'Research runs when the deal is created: facts from the company website and an industry web search, each with its source and the words it quotes. Check each one against its source and tick Verified; add more by hand. Advisory, it does not block the CIM.':'No research service is connected: add sourced findings by hand and verify them. Advisory, it does not block the CIM.'}</small></div><div className="tool-actions"><StatePill tone={research.reviewed?.current?'good':research.reviewed?'error':'amber'}>{research.reviewed?.current?'Reviewed':research.reviewed?'Changed since review':'Not reviewed'}</StatePill><Button kind="outline" loading={busy} onClick={()=>run(()=>api.post(`${url}/research/review`))}><CheckCircle2 size={15}/> Mark research reviewed</Button></div></div>
+   <AutoResearch auto={research.auto} website={deal.website}/>
    <p className="muted small-line">{research.verified} of {research.total} findings verified{research.reviewed?` · reviewed ${new Date(research.reviewed.at).toLocaleString()} by ${research.reviewed.by}`:''}</p>
    <div className="topic-grid">{research.topics.map(t=><div className="topic-card" key={t.key}>
     <div className="topic-head"><b>{t.label}</b><StatePill tone={t.tone==='info'?'muted':t.tone}>{t.status}</StatePill></div>
     {t.internal.map((e,i)=><p className="internal-line" key={i}><small>{e.source} · {e.status}</small>{e.text.length>220?e.text.slice(0,220)+'…':e.text}</p>)}
-    {t.findings.map(f=><div className="finding-row" key={f._id}><div><p>{f.finding}</p><small>{f.source} · retrieved {f.retrievedAt}{f.by?` · added by ${f.by}`:''}{f.verified?` · verified by ${f.verifiedBy}`:''}</small></div><div className="tool-actions"><label className="checkbox-row compact"><input type="checkbox" checked={f.verified} onChange={e=>run(()=>api.patch(`${url}/research/${f._id}`,{verified:e.target.checked}))}/> Verified</label><button className="iconbtn" title="Delete finding" aria-label="Delete finding" onClick={()=>{if(confirm('Delete this finding?'))run(()=>api.del(`${url}/research/${f._id}`))}}><Trash2 size={15}/></button></div></div>)}
+    {t.findings.map(f=><div className="finding-row" key={f._id}><div><p>{f.finding}</p>{f.quote&&<blockquote className="finding-quote">“{f.quote}”</blockquote>}<small>{sourceLink(f.source)} · retrieved {f.retrievedAt}{f.by?` · added by ${f.by}`:''}{f.verified?` · verified by ${f.verifiedBy}`:''}</small></div><div className="tool-actions"><label className="checkbox-row compact"><input type="checkbox" checked={f.verified} onChange={e=>run(()=>api.patch(`${url}/research/${f._id}`,{verified:e.target.checked}))}/> Verified</label><button className="iconbtn" title="Delete finding" aria-label="Delete finding" onClick={()=>{if(confirm('Delete this finding?'))run(()=>api.del(`${url}/research/${f._id}`))}}><Trash2 size={15}/></button></div></div>)}
    </div>)}</div>
    <form className="subsection" onSubmit={add}><h4>Add a finding</h4><div className="form-grid">
     <Field label="Topic" required><select value={form.topic} onChange={e=>setForm({...form,topic:e.target.value})}>{data.topics.map(([k,l])=><option key={k} value={k}>{l}</option>)}</select></Field>

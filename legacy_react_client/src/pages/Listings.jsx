@@ -55,7 +55,7 @@ export default function Listings({deal,updateFrom,saveAction,busy,go}){const [l,
    {approved?<Button kind="outline" onClick={reopen} loading={busy}>Reopen as new draft</Button>:<Button kind="outline" onClick={save} loading={busy}>Save draft</Button>}
    <Button onClick={approve} loading={busy} disabled={approved}><CheckCircle2 size={16}/> Approve listing content</Button>
   </ActionDock>
-  <HowTo>Saving runs the listing checks: 4,000-character limit, paragraphs only, title limits and an anonymity scan for the company name, website and owner. AI drafting is not connected yet; enter or review the copy manually. Changes save automatically while the draft is open.</HowTo>
+  <HowTo>Saving runs the listing checks: 4,000-character limit, paragraphs only, title limits and an anonymity scan for the company name, website and owner. AI listing drafts are not available yet; enter or review the copy manually. Changes save automatically while the draft is open.</HowTo>
  </div></div>
 }
 

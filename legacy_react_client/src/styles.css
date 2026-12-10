@@ -182,7 +182,9 @@
 .small-line{font-size:11px;margin:0 0 12px}
 .topic-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.topic-card{border:1px solid #e2ebef;border-radius:11px;padding:13px;background:#fbfdfd;min-width:0}.topic-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:8px}.topic-head b{font-size:12.5px;color:#1f3b4f}.topic-head .pill{white-space:normal;text-align:right}
 .internal-line{font-size:11px;color:#5a7182;margin:6px 0;padding-left:9px;border-left:3px solid #d5e3ea;overflow-wrap:anywhere}.internal-line small{display:block;color:#8aa0ae;font-size:10px}
-.finding-row{display:flex;justify-content:space-between;gap:10px;border-top:1px solid #eaf0f3;padding:9px 0 3px}.finding-row p{margin:0 0 3px;font-size:12px;color:#1d3a51}.finding-row small{font-size:10px;color:#7a8f9e;overflow-wrap:anywhere}
+.finding-row{display:flex;justify-content:space-between;gap:10px;border-top:1px solid #eaf0f3;padding:9px 0 3px}.finding-row p{margin:0 0 3px;font-size:12px;color:#1d3a51}.finding-row small{font-size:10px;color:#7a8f9e;overflow-wrap:anywhere}.finding-row small a{color:inherit;text-decoration:underline}
+.finding-quote{margin:2px 0 5px;padding-left:8px;border-left:3px solid #d5e3ea;font-size:11px;font-style:italic;color:#5a7182;overflow-wrap:anywhere}
+.auto-research{font-size:11.5px;color:#3e5a6d;background:#f3f8fa;border:1px solid #e2ebef;border-radius:9px;padding:8px 11px;margin:0 0 12px}.auto-research b{color:#1f3b4f}
 .qa-list{display:grid;gap:12px}.qa-item{border:1px solid #e2ebef;border-radius:11px;padding:12px;background:#fbfdfd;display:grid;gap:8px}.qa-item-head{display:flex;justify-content:space-between;align-items:center}.qa-item-head b{color:#234c6a;font-size:12px}.qa-item input,.qa-item textarea{width:100%;border:1px solid #d8e4e9;border-radius:8px;padding:9px 10px;font:inherit;font-size:12px;background:#fff;resize:vertical}
 .research-cites summary{cursor:pointer;display:flex;align-items:center;gap:10px;list-style:none}.research-cites summary .eyebrow{margin:0}.research-cites summary b{font-size:13px;color:#173247}.research-cites ul{margin:12px 0 0;padding-left:18px;font-size:12px;line-height:1.6}
 .bell{position:relative;display:grid;place-items:center;color:#2d4658;margin-right:10px}.bell-count{position:absolute;top:-4px;right:-6px;background:#d9534f;color:#fff;font-size:9.5px;font-weight:800;border-radius:20px;min-width:17px;height:17px;padding:0 4px;display:grid;place-items:center;line-height:1}
@@ -206,7 +208,7 @@
 .next-action{color:#0c7f6c!important;font-weight:700;max-width:520px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.deal-progress{display:grid;gap:5px;min-width:130px;font-size:10.5px;color:#65798a;font-weight:700}.deal-progress i{display:block;height:6px;border-radius:6px;background:#e8eef2;overflow:hidden}.deal-progress b{display:block;height:100%;background:linear-gradient(90deg,#35c8ac,#20a49d)}
 .attention-panel{padding:22px 26px;margin-bottom:18px;border-color:#f5d1cc}.attention-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}.attention-list a{display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:9px;background:#fff6f5;color:#7c3a3a;font-size:12.5px}.attention-list a span{flex:1}.attention-list a:hover{background:#ffecea}
 .note-row{background:#fbfaf3}.note-hint{margin:6px 0;color:#8a7a3c;font-size:12px;font-style:italic}.doc-tag.strict{background:#feeae8;color:#b24443}.table-cols{display:grid;gap:4px;font-size:11px;color:#65798a}.table-cols input{border:1px solid #dce6ed;border-radius:6px;padding:6px 8px;font:inherit}.doc-add-row{display:flex;gap:6px;flex-wrap:wrap}
-.readonly-bar{align-items:center}.readonly-bar svg{flex:none}.doc-lock{border:0;margin:0;padding:0;min-width:0;display:contents}.doc-lock .doc-row-tools,.doc-lock .doc-add-row{display:none}.doc-lock textarea,.doc-lock input{background:transparent;color:inherit;cursor:default}.version-panel{border:1px solid var(--border);border-radius:12px;padding:18px 20px;margin:12px 0;background:#fbfdfe}.version-panel tr.current td{background:#effaf6}.version-view{margin-top:16px;max-height:420px;overflow:auto}.seller-table input{width:100%;border:1px solid #dce6ed;border-radius:6px;padding:6px 8px;font:inherit}
+.readonly-bar{align-items:center}.readonly-bar svg{flex:none}.doc-lock{border:0;margin:0;padding:0;min-width:0;display:contents}.doc-lock:disabled .doc-row-tools,.doc-lock:disabled .doc-add-row{display:none}.doc-lock:disabled textarea,.doc-lock:disabled input{background:transparent;color:inherit;cursor:default}.version-panel{border:1px solid var(--border);border-radius:12px;padding:18px 20px;margin:12px 0;background:#fbfdfe}.version-panel tr.current td{background:#effaf6}.version-view{margin-top:16px;max-height:420px;overflow:auto}.seller-table input{width:100%;border:1px solid #dce6ed;border-radius:6px;padding:6px 8px;font:inherit}
 .auth-form{display:grid;gap:12px}.forgot-link{margin-top:12px;justify-content:center;width:100%}.mfa-row{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}.mfa-setup ol{padding-left:18px;line-height:1.7;font-size:13px}.mfa-setup small{display:block;color:#748798}.mfa-secret{background:#eef3f7;padding:3px 8px;border-radius:6px;font-weight:700;letter-spacing:1px}
 .fin-chart{margin:18px 0;padding:16px 18px;border:1px solid var(--border);border-radius:12px;background:#fff}.fin-chart figcaption{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:12.5px;color:#173247;margin-bottom:8px}.fin-legend{display:flex;gap:14px;color:#4d6273;font-size:11.5px}.fin-legend i,.fin-tip i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}.fin-chart-wrap{position:relative}.fin-chart svg{width:100%;height:auto;display:block}.fin-axis{font-size:10.5px;fill:#748798}.fin-tip{position:absolute;top:4px;transform:translateX(-50%);background:#10283b;color:#e8f0f5;border-radius:8px;padding:8px 10px;font-size:11.5px;display:grid;gap:3px;pointer-events:none;white-space:nowrap}.ack-row{margin-top:10px;background:#fff8e8;border:1px solid #f1dfb2;padding:10px 12px;border-radius:9px}
 .composition summary{cursor:pointer;list-style:revert}
@@ -683,3 +685,156 @@ details.side-card>summary{cursor:pointer;font-weight:700;list-style:none}details
 @media(max-width:720px){.dash-attention a{grid-template-columns:1fr;gap:6px}.dash-attention-card{padding:16px}.deals-panel>.panel-heading{padding:16px 16px 0}}
 
 @media(max-width:720px){.stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px}.stat-grid .stat{padding:14px}}
+
+/* Interview AI step: status banner and where a suggested answer came from */
+.ai-status{align-items:center}.ai-status>span{flex:1}.ai-status>.btn{flex:none}
+.doc-tag.ai{background:#eef3ff;color:#3a56a8;white-space:normal;max-width:104px;line-height:1.25}
+.doc-tag.intake{background:#eaf6ef;color:#2f7a4f}
+
+/* ---- Seller Interview pages in the design of the Word workbook (backend interviews/docx_io.py), in the editor and the
+   seller portal: Letter pages (816 x 1056 px at 96 dpi), 0.75" margins, Calibri, the Word file's sizes in px
+   (1 pt = 1.333 px). On a narrower screen a page keeps the Letter shape and its margins keep their share of it.
+   Editing aids (answer placeholders, tags, row tools, add buttons) show only on the row or section in use. ---- */
+.wb{--wb-ink:#222;--wb-grey:#5F6B76;--wb-accent:#B4532A;--wb-line:#D4DEE8;--wb-fill:#F7F9FB;--wb-font:Calibri,Carlito,'Segoe UI',Arial,sans-serif;container-type:inline-size}
+/* Width by min(), not max-width: a flex item's automatic minimum height would be capped at max-width converted through
+   the aspect ratio (1056 px), so a page with more content would overflow instead of growing. */
+.wb .doc-page{width:min(100%,816px);max-width:none;min-height:auto;aspect-ratio:8.5/11;padding:34px clamp(16px,8.8%,72px) 32px;font-family:var(--wb-font);color:var(--wb-ink);line-height:1.35}
+.wb .wb-page-cover{padding-top:clamp(24px,9.4%,77px);padding-bottom:clamp(24px,8.8%,72px)}
+.wb h1,.wb h2{font-family:var(--wb-font);letter-spacing:0}
+.wb-body{flex:1 0 auto;min-width:0;padding-bottom:18px}
+/* running header and footer: every page after the cover */
+.wb-runner{display:flex;justify-content:space-between;gap:12px;margin-bottom:30px;font-size:10px;line-height:13px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;color:var(--wb-grey)}
+.wb-runner span:first-child{color:var(--wb-primary)}
+.wb-footer{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px 16px;padding-top:8px;border-top:1px solid var(--wb-line);font-size:9.3px;line-height:13px;font-weight:700;letter-spacing:1.07px;text-transform:uppercase;color:var(--wb-grey)}
+.wb-footer span:last-child{font-size:10.7px;font-weight:400;letter-spacing:0;text-transform:none;white-space:nowrap}
+/* cover: the dark band, the details, how to complete the workbook */
+/* Word keeps a row's "at least" height clear of its cell margins: the band is 3.5" plus its 41 + 37 px of margins. */
+.wb-band{display:flex;flex-direction:column;min-height:414px;box-sizing:border-box;padding:41px 41px 37px;background:#102433;color:#fff}
+.wb-band>*{display:block;margin:0}
+.wb-band .wb-band-brand{margin-bottom:77px;font-size:13.3px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase}
+.wb-band .wb-band-eyebrow{margin-bottom:11px;font-size:10.7px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;color:#F2A779}
+.wb-band .wb-band-company{font:29.3px/1.25 Cambria,Caladea,Georgia,serif;color:#C9D6E3;overflow-wrap:anywhere}
+.wb-band .wb-band-title{margin-bottom:8px;font-size:40px;line-height:1.2;font-weight:700;color:#fff}
+.wb-band .wb-band-sub{font-size:14.7px;color:#C9D6E3}
+.wb-details{display:grid;gap:3px;margin:35px 0}
+.wb-details>div{display:grid;grid-template-columns:139px minmax(0,1fr);align-items:baseline}
+.wb-details dt{font-size:10px;font-weight:700;letter-spacing:1.07px;text-transform:uppercase;color:var(--wb-grey)}
+.wb-details dd{margin:0;font-size:13.3px;overflow-wrap:anywhere}
+.wb-callout{padding:11px 14px 12px 13px;border-left:4px solid var(--wb-primary);background:#F3F6FA}
+.wb-callout h2{margin:0;font-size:14.7px;line-height:1.3;font-weight:700;color:var(--wb-primary)}
+.wb-callout ol{margin:0;padding:0;list-style:none}
+.wb-callout li{display:grid;grid-template-columns:29px minmax(0,1fr);margin-top:5px;font-size:12.7px;line-height:1.35}
+.wb-callout li b{color:var(--wb-accent)}
+.wb-note{margin:24px 0 0;font-size:11.3px;color:var(--wb-grey)}
+/* contents: number, section (a link), dotted leader, count or progress */
+.wb-eyebrow{display:block;margin-bottom:3px;font-size:10.7px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;color:var(--wb-accent)}
+.wb-title{margin:0 0 5px;font-size:32px;line-height:1.2;font-weight:700;color:var(--wb-primary)}
+.wb-small{margin:0 0 19px;font-size:11.3px;color:var(--wb-grey)}
+.wb-contents ol{margin:0;padding:0;list-style:none}
+.wb-contents li{display:flex;align-items:baseline;font-size:14.7px;line-height:1.95}
+.wb-contents li b{flex:none;width:48px;font-size:13.3px;color:var(--wb-accent)}
+.wb-contents li a{min-width:0;color:var(--wb-ink)}
+.wb-contents li a:hover,.wb-contents li a:focus-visible{color:var(--wb-primary);text-decoration:underline}
+.wb-contents li i{flex:1 1 24px;height:0;margin:0 8px;border-bottom:2px dotted #AEB8C2}
+.wb-contents li span{flex:none;font-size:12.7px;color:var(--wb-grey)}
+/* section heading ("Workbook Section": 15 pt, 22 pt above it) and its intro */
+.wb-section-wrap{display:flow-root;margin-top:29px}
+.wb-body>.wb-block:first-child>.wb-section-wrap{margin-top:0}
+.wb-section{position:relative;display:flex;align-items:baseline;gap:6px;margin-bottom:8px;font-size:20px;line-height:1.25;font-weight:700;color:var(--wb-primary)}
+.wb-section-no{flex:none;color:var(--wb-accent)}
+.wb-section-title{flex:1;min-width:0;overflow-wrap:anywhere}
+.wb-section-title>button{all:unset;cursor:text}
+.wb-section-title>button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.doc-lock:disabled .wb-section-title>button{cursor:default}
+.wb-section-title>input{width:100%;box-sizing:border-box;min-height:0;padding:0;border:0;border-bottom:2px solid var(--teal);background:transparent;font:inherit;color:inherit;outline:0}
+.wb-section .doc-section-tools{flex:none;align-self:center}
+.wb-section:hover .doc-section-tools,.wb-section:focus-within .doc-section-tools{opacity:1}
+.wb-section.active::before{content:'';position:absolute;left:-14px;top:3px;bottom:3px;width:3px;border-radius:2px;background:var(--teal)}
+.wb-intro{margin:0 0 8px;font-size:12.7px;font-style:italic;color:var(--wb-grey)}
+/* the table "Question / Diligence Topic | Seller Response": 3.9" | 3.1"; as in Word, the header row is at least
+   0.26" and a question row at least 0.55", each plus its cell margins (40 px and 72 px) */
+.wb-block{position:relative}
+.wb-table{border:1px solid var(--wb-line)}
+.wb-thead{display:grid;grid-template-columns:55.7% 44.3%;min-height:40px;background:var(--wb-primary);color:var(--wb-on-primary);font-size:12px;line-height:1.3;font-weight:700}
+.wb-thead span{display:flex;align-items:center;padding:5px 8px}
+.wb-thead span+span{border-left:1px solid var(--wb-line)}
+.wb .wb-row{grid-template-columns:55.7% 44.3%;min-height:72px;border-top:1px solid var(--wb-line)}
+.wb .wb-row .doc-cell{padding:8px 8px 11px}
+.wb .wb-row .doc-cell+.doc-cell{border-left:1px solid var(--wb-line)}
+.wb .wb-q{display:grid;grid-template-columns:40px minmax(0,1fr);align-items:start;gap:0}
+.wb .wb-a{flex-direction:column;align-items:stretch;gap:0;background:var(--wb-fill)}
+.wb .sv-acell{gap:4px}
+.wb-num{padding-top:2px;font-size:12.7px;line-height:18.6px;font-weight:700;color:var(--wb-primary)}
+.wb-num svg{color:var(--wb-grey);vertical-align:-2px}
+.wb .sv-qcell .wb-num{padding-top:0}
+.wb-q-text{display:flex;flex-direction:column;min-width:0}
+.wb .doc-cell textarea{flex:none;font:13.3px/1.4 var(--wb-font);color:var(--wb-ink)}
+.wb .wb-a>textarea::placeholder{color:transparent}
+.wb .wb-row:hover .wb-a>textarea::placeholder,.wb .wb-a>textarea:focus::placeholder{color:#97A3AE}
+.wb-q-tags{display:flex;flex-wrap:wrap;gap:2px 8px;padding-left:2px}
+.wb-optional{font-size:11.3px;color:var(--wb-grey)}
+.wb .doc-tag{margin:0;padding:0;border-radius:0;background:none;font-size:11.3px;color:var(--wb-grey);white-space:normal}
+.wb .doc-tag.on-hover{display:none;position:absolute;top:-9px;left:46px;z-index:2;padding:0 6px;border:1px solid var(--wb-line);border-radius:4px;background:#fff;font-size:10.5px;line-height:16px;white-space:nowrap}
+.wb .wb-row:hover .doc-tag.on-hover,.wb .wb-row:focus-within .doc-tag.on-hover{display:block}
+.wb .doc-tag.strict{color:#B24443}
+/* a suggested answer: the "SUGGESTED — PLEASE CONFIRM" label (7.5 pt), then the answer in italics, as in Word */
+.wb-label{display:block;margin:2px 2px 1px;font-size:10px;line-height:1.3;font-weight:700;letter-spacing:.2px;color:#9A5B13}
+.wb-na{margin:0;padding:2px;font-size:13.3px;line-height:1.4}
+.wb-na .plain-link{display:block;margin-top:4px;font-size:11.3px;visibility:hidden}
+.wb .wb-row:hover .wb-na .plain-link,.wb .wb-row:focus-within .wb-na .plain-link{visibility:visible}
+.wb .wb-a>.wb-label+textarea,.wb .wb-label+.sv-fieldbox .sv-field{font-style:italic}
+/* where a suggestion came from: the first item of the row's floating tools */
+.wb-source{align-self:center;margin-right:2px;padding:0 6px 0 4px;border-right:1px solid var(--wb-line);font-size:10.5px;line-height:16px;color:var(--wb-grey);white-space:nowrap}
+/* editing aids: a row's tools float on its top border; "add" buttons and note hints show when pointed at */
+.wb .doc-row-tools{position:absolute;top:-13px;right:6px;z-index:3;padding:2px;border:1px solid var(--wb-line);border-radius:6px;background:#fff;box-shadow:0 2px 6px #1b40501f;opacity:0;pointer-events:none}
+.wb .wb-row:hover .doc-row-tools,.wb .wb-row:focus-within .doc-row-tools{opacity:1;pointer-events:auto}
+.wb .doc-row.highlight .doc-cell{background:#fff6d6}
+.wb .note-row{background:none}
+.wb .note-row .wb-q textarea{font-style:italic;color:var(--wb-grey)}
+.wb .note-hint{margin:2px;font-size:11.3px;visibility:hidden}
+.wb .wb-row:hover .note-hint,.wb .wb-row:focus-within .note-hint{visibility:visible}
+.wb .doc-add-row{position:absolute;top:100%;left:0;z-index:2;gap:2px;opacity:0;transition:opacity .12s}
+.wb .wb-block:hover .doc-add-row,.wb .doc-add-row:focus-within{opacity:1}
+.wb .doc-add{width:auto;padding:3px 7px;border:0;border-radius:5px;background:#fff;font-size:11px}
+.wb .doc-add:hover{background:#f6fbfa}
+/* seller portal: the fields in the Seller Response column */
+.wb .sv-qcell p{font:13.3px/1.4 var(--wb-font);color:var(--wb-ink)}
+.wb .sv-field,.wb .sv-na input,.wb .seller-table input{font-family:var(--wb-font);font-size:13.3px}
+.wb .sv-row.wide{grid-template-columns:minmax(0,1fr)}
+.wb .sv-row.wide .doc-cell+.doc-cell{border-left:0;border-top:1px dashed var(--wb-line)}
+.wb .sv-note-row{padding:8px 8px 11px;border-top:1px solid var(--wb-line);background:none;font:italic 13.3px/1.4 var(--wb-font);color:var(--wb-grey)}
+.wb .sv-note-row b{font-style:normal}
+.wb .sv-progress{flex:none;align-self:center;display:inline-flex;align-items:center;gap:3px;font-size:11.3px;font-weight:700;color:#A77414;white-space:nowrap}
+.wb .sv-progress.ok{color:#13A07D}
+.sv .wb-section{scroll-margin-top:96px}
+/* touch screens: no pointing, so the editing aids stay visible, in the flow */
+@media(hover:none){
+ .wb .doc-row-tools{position:static;align-self:flex-end;margin-top:6px;padding:0;border:0;background:none;box-shadow:none;opacity:1;pointer-events:auto}
+ .wb .doc-add-row{position:static;padding-top:4px;opacity:1}
+ .wb .wb-section .doc-section-tools{opacity:1}
+ .wb .wb-a>textarea::placeholder{color:#97A3AE}
+ .wb .note-hint{visibility:visible}
+}
+/* a page narrower than Letter (the editor beside its panes): slimmer margins and cover, so the table keeps its room */
+@container (max-width:760px){
+ .wb .doc-page{padding-left:max(16px,5%);padding-right:max(16px,5%)}
+ .wb .wb-q{grid-template-columns:34px minmax(0,1fr)}
+ .wb .doc-tag.on-hover{left:40px}
+ .wb-band{padding:30px 30px 28px}
+ .wb-band .wb-band-brand{margin-bottom:48px}
+ .wb-band .wb-band-title{font-size:32px}
+}
+/* a phone-width page: one column, question above answer */
+@container (max-width:420px){
+ .wb-thead,.wb .wb-row{grid-template-columns:minmax(0,1fr)}
+ .wb-thead span+span{display:none}
+ .wb .wb-row .doc-cell+.doc-cell{border-left:0;border-top:1px dashed var(--wb-line)}
+ .wb .doc-row-tools{position:static;align-self:flex-end;margin-top:6px;padding:0;border:0;background:none;box-shadow:none;opacity:1;pointer-events:auto}
+ .wb .doc-add-row{position:static;padding-top:4px;opacity:1}
+ .wb-band{min-height:0;padding:24px 22px 22px}
+ .wb-band .wb-band-brand{margin-bottom:36px}
+ .wb-band .wb-band-company{font-size:24px}
+ .wb-band .wb-band-title{font-size:30px}
+ .wb-details>div{grid-template-columns:minmax(0,1fr)}
+ .wb-runner{margin-bottom:20px}
+}

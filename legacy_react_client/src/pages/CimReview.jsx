@@ -14,7 +14,7 @@ import ImagePanel from '../components/ImagePanel.jsx';
 // The financial review itself lives in the Financial dashboard tool (?view=financials), not in this step.
 const SEV_TONE={critical:'error',major:'amber',minor:'muted',info:'muted'};
 const STAGES=['Waiting for information','Queued','Generating','Under automated QA','Ready for review','Approved'];
-const REV_LABEL={open:'Requested',fixed:'Applied',waived:'Closed',resolved:'Applied'};
+const REV_LABEL={open:'Requested',fixed:'Applied',waived:'Closed',resolved:'Applied',rejected:'Not applied'};
 
 export default function CimReview({deal,updateFrom,saveAction,busy,go}){
  const cim=deal.cim||{},validity=deal.validity||{};
@@ -112,7 +112,7 @@ export default function CimReview({deal,updateFrom,saveAction,busy,go}){
     <ul>{blockers.map(b=><li key={b.text}><span><strong>{b.text}</strong><small>{b.sub}</small></span><Button kind="outline" onClick={b.fn}>{b.cta} <ArrowRight size={14}/></Button></li>)}</ul>
     <p className="muted">The first-call recording is not required. Production starts automatically as soon as the last item is resolved.</p></div>}
 
-   {!hasCim&&!blockers.length&&<div className="cim-empty">{rendering?<><LoaderCircle className="spinner" size={22}/><b>Production agents are writing, designing and checking the CIM.</b><p className="muted">You can leave this page — it updates automatically.</p></>
+   {!hasCim&&!blockers.length&&<div className="cim-empty">{rendering?<><LoaderCircle className="spinner" size={22}/><b>Building the CIM from the approved interview and financials, then rendering the slides.</b><p className="muted">You can leave this page — it updates automatically.</p></>
     :<><FileText size={26}/><b>The CIM is produced automatically once the Seller Interview is submitted and the financial review is approved.</b><p className="muted">Both are ready. If production has not started yet, start it now.</p><Button onClick={startNow} loading={saveState.status==='saving'}>Start production now</Button></>}
     <Composition deal={deal}/></div>}
 
@@ -136,7 +136,7 @@ export default function CimReview({deal,updateFrom,saveAction,busy,go}){
       <div className="rev-row"><select aria-label="Page" value={revPage} onChange={e=>setRevPage(e.target.value)}><option value="current">This page ({cur+1}. {page.title||'Untitled'})</option><option value="all">Whole CIM</option>{pages.map((p,i)=><option key={i} value={i+1}>{i+1}. {p.title||'Untitled'}</option>)}</select><Button kind="outline" onClick={addRequest} disabled={revText.trim().length<5}><Plus size={14}/> Add revision request</Button></div>
       {queue.length>0&&<ul className="rev-queue">{queue.map(q=><li key={q.id}><span><b>{q.page?`Page ${q.page}`:'Whole CIM'}</b> {q.text}</span><button type="button" aria-label="Remove request" onClick={()=>storeQueue(queue.filter(x=>x.id!==q.id))}><X size={13}/></button></li>)}</ul>}
       {queue.length>0&&<small className="muted">Press <b>Regenerate CIM</b> below to apply {queue.length===1?'this request':`these ${queue.length} requests`}.</small>}
-      {(cim.revisionRequests||[]).length>0&&<details className="rev-history"><summary>Earlier requests ({cim.revisionRequests.length})</summary><ul>{cim.revisionRequests.map(r=><li key={r._id}><span>{r.page?<b>Page {r.page}: </b>:null}{r.instruction.replace(/^page\s*\d+\s*:\s*/i,'')}</span><StatePill tone={r.status==='fixed'?'good':'amber'}>{REV_LABEL[r.status]||r.status}</StatePill></li>)}</ul></details>}</div>
+      {(cim.revisionRequests||[]).length>0&&<details className="rev-history"><summary>Earlier requests ({cim.revisionRequests.length})</summary><ul>{cim.revisionRequests.map(r=><li key={r._id}><span>{r.page?<b>Page {r.page}: </b>:null}{r.instruction.replace(/^page\s*\d+\s*:\s*/i,'')}</span><StatePill tone={r.status==='fixed'?'good':r.status==='rejected'?'error':'amber'}>{REV_LABEL[r.status]||r.status}</StatePill></li>)}</ul></details>}</div>
 
     </section>
     </div>

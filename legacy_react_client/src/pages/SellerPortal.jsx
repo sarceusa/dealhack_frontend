@@ -2,8 +2,9 @@ import React,{useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import {useParams} from 'react-router-dom';
 import {CheckCircle2,FileDown,Upload,Plus,ShieldCheck,AlertTriangle,ChevronDown,ArrowRight,Check,ListChecks,FileUp} from 'lucide-react';
 import {api,uploadFile,downloadFile,dateTime} from '../lib/api.js';
-import {paginate} from '../lib/interviewPages.js';
+import {paginate,questionNumbers,workbookPages} from '../lib/interviewPages.js';
 import {Notice,Loading,Button,TextField,StatePill} from '../components/UI.jsx';
+import {Cover,Contents,RunningHeader,RunningFooter,SectionHeading,TableHead,SUGGESTED_LABEL,workbookStyle,useFitHeight} from '../components/Workbook.jsx';
 
 const MIN_NA_REASON=3;
 const THANK_YOU='Thank you. Your completed Seller Interview has been submitted to your broker for further processing. No additional action is required at this time.';
@@ -19,6 +20,14 @@ function issueOf(q){
 function count(list){const required=list.filter(q=>q.required!==false&&q.kind!=='note');return {total:required.length,complete:required.filter(q=>!issueOf(q)).length}}
 const payload=answers=>({answers:answers.filter(q=>q.kind!=='note').map(q=>({id:q.id,answer:q.answer,confirmed:q.confirmed,notApplicable:q.notApplicable,naReason:q.notApplicable?(q.naReason||''):''}))});
 const startedKey=token=>`dh:sellerStarted:${token.slice(0,16)}`;
+// The cover's "How to complete this workbook" for the pages on screen (the Word file has its own, for Word).
+const sellerSteps=broker=>[
+  'Type your answer in each yellow field. Everything saves automatically, and you can come back any time with the same link.',
+  `Answers marked "${SUGGESTED_LABEL}" were drafted from information you already shared with your broker. Check each one, correct anything that is inaccurate, and press Confirm.`,
+  'If a question does not apply, choose N/A and give a short reason. Questions marked Optional may be left blank.',
+  `Press FINISH when every required question is complete, to send the interview to ${broker||'your broker'}.`];
+// Until the server sends the workbook design (it deploys separately), the pages use the interview's own details.
+const fallbackBook=interview=>({mark:interview.brand,primary:'#1F4E79',onPrimary:'#FFFFFF',company:interview.companyName,subtitle:'',details:[],steps:[],note:'',version:'',intros:{}});
 
 // Like DocuSign: a welcome screen, then one document with a sticky action bar (progress, sections, FINISH) and a
 // yellow START/NEXT tag that walks the seller from one outstanding required question to the next.
@@ -28,26 +37,36 @@ export default function SellerPortal(){
   const [saving,setSaving]=useState(false),[dirty,setDirty]=useState(false),[done,setDone]=useState(false);
   const [suggestion,setSuggestion]=useState({text:'',answer:''}),[upload,setUpload]=useState(null),[outstanding,setOutstanding]=useState(null),[finishing,setFinishing]=useState(false);
   const [started,setStarted]=useState(()=>!!localStorage.getItem(startedKey(token))),[target,setTarget]=useState(null);
-  const listRef=useRef(null),finishRef=useRef(null),seeded=useRef({});
+  const listRef=useRef(null),finishRef=useRef(null),deskRef=useRef(null),seeded=useRef({});
 
   useEffect(()=>{api.get(`/seller/${token}`).then(r=>{setInterview(r.interview);setAnswers(r.interview.questions.map(q=>({...q})));seeded.current=Object.fromEntries(r.interview.questions.map(q=>[q.id,q.answer||'']));if(r.interview.status==='submitted')setDone(true)}).catch(e=>setError(e.message))},[token]);
 
   const progress=count(answers);
-  const numbers=useMemo(()=>Object.fromEntries(answers.map((q,i)=>[q.id,i+1])),[answers]);
+  const layoutKey=answers.map(q=>q.id).join();
+  // Questions are numbered within their section ("2.3"), as in the Word file; notes have no number.
+  const numbers=useMemo(()=>{const labels=questionNumbers(answers);return Object.fromEntries(answers.map((q,i)=>[q.id,labels[i]]))},[layoutKey]);
   const sections=useMemo(()=>{const map=new Map();answers.forEach(q=>{const name=q.section||'Questions';if(!map.has(name))map.set(name,{name,first:q.id,items:[],total:0,done:0});const s=map.get(name);s.items.push(q);if(q.required!==false&&q.kind!=='note'){s.total++;if(!issueOf(q))s.done++}});return [...map.values()]},[answers]);
   const open=answers.filter(q=>issueOf(q));
-  const layoutKey=answers.map(q=>q.id).join();
-  // Pages: a first estimate, then (desktop) real row heights decide the breaks, so every page is one Letter page.
-  const estimate=useMemo(()=>paginate(answers,{pageUnits:10,firstPageUnits:6,units:q=>1+Math.floor((q.text||'').length/80)+(q.kind==='table'?2:0)}),[layoutKey]);
-  const [measured,setMeasured]=useState(null),[vw,setVw]=useState(()=>window.innerWidth);
-  const pages=measured&&measured.key===layoutKey?measured.pages:estimate;
+  // Pages, as in the Word file: the cover, the contents, then the question pages. The question pages are a first
+  // estimate, then (desktop) real heights decide the breaks, so every page is one Letter page.
+  const estimate=useMemo(()=>paginate(answers,{pageUnits:10,firstPageUnits:10,sectionUnits:2,continuedUnits:1,units:q=>1+Math.floor((q.text||'').length/80)+(q.kind==='table'?2:0)}),[layoutKey]);
+  const [measured,setMeasured]=useState(null),[vw,setVw]=useState(()=>window.innerWidth),[,remeasure]=useState(0);
+  const questionPages=measured&&measured.key===layoutKey?measured.pages:estimate;
+  const pages=useMemo(()=>workbookPages(questionPages),[questionPages]);
   useEffect(()=>{let t=0;const on=()=>{clearTimeout(t);t=setTimeout(()=>setVw(window.innerWidth),150)};window.addEventListener('resize',on);return ()=>{clearTimeout(t);window.removeEventListener('resize',on)}},[]);
+  // While the seller is in one of the document's fields the breaks hold still (the page grows instead): a row that
+  // moved to the next page would be a new text box, and the cursor and whatever is typed next would be lost. They are
+  // measured again once the seller leaves the fields (NEXT, FINISH, a click anywhere else): see the desk's onBlur.
   useLayoutEffect(()=>{
-    if(!started||done||vw<WIDE)return;
+    if(!started||done||vw<WIDE||deskRef.current?.contains(document.activeElement))return;
     const next=measurePages(answers);if(!next)return;
-    if(JSON.stringify(next)!==JSON.stringify(pages))setMeasured({key:layoutKey,pages:next});
+    if(JSON.stringify(next)!==JSON.stringify(questionPages))setMeasured({key:layoutKey,pages:next});
   });
   const sectionNo=useMemo(()=>Object.fromEntries(sections.map((s,i)=>[s.name,i+1])),[sections]);
+  const book=interview?.workbook||(interview?fallbackBook(interview):null);
+  const contents=sections.map((s,i)=>({name:s.name,number:i+1,asked:s.items.filter(q=>q.kind!=='note').length,total:s.total,done:s.done}));
+  const contentStatus=s=>s.total===0?`${s.asked} question${s.asked===1?'':'s'}`:s.done===s.total?'Complete':`${s.done} of ${s.total} complete`;
+  const openSection=n=>document.getElementById(`seller-s-${n}`)?.scrollIntoView({behavior:'smooth',block:'start'});
   const complete=progress.total>0&&progress.complete===progress.total;
 
   const update=(id,k,v)=>{setAnswers(x=>x.map(q=>q.id===id?{...q,[k]:v,...(k==='answer'?{confirmed:false,notApplicable:false}:{}),...(k==='notApplicable'&&v?{confirmed:false}:{})}:q));setDirty(true);setOutstanding(o=>o?o.filter(x=>x.id!==id):o)};
@@ -77,7 +96,7 @@ export default function SellerPortal(){
   }
   async function addSuggestion(){setError('');try{const r=await api.post(`/seller/${token}/suggestions`,suggestion);setInterview(r.interview);setSuggestion({text:'',answer:''});setNotice('Your additional question was submitted for broker review.')}catch(e){setError(e.message)}}
   async function uploadDoc(){if(!upload)return;setError('');try{await uploadFile(`/seller/${token}/files`,upload);setUpload(null);setNotice('Supporting file uploaded successfully.')}catch(e){setError(e.message)}}
-  const word=()=>downloadFile(`/seller/${token}/interview.docx`,'Seller_Interview.docx');
+  const word=()=>downloadFile(`/seller/${token}/interview.docx`);
   // Method 2: the seller fills the downloaded Word file and uploads it; its Seller Response column fills the fields.
   async function importWord(file,confirmed){setError('');setNotice('');
     if(dirty){const r=await api.patch(`/seller/${token}/answers`,payload(answers));setInterview(r.interview);setDirty(false)}
@@ -119,25 +138,26 @@ export default function SellerPortal(){
       </div>
       :<>
         {error&&<Notice tone="error">{error}</Notice>}{notice&&<Notice tone="success" onClose={()=>setNotice('')}>{notice}</Notice>}
-        {outstanding&&outstanding.length>0&&<div className="sv-paper sv-outstanding" ref={listRef} data-testid="seller-outstanding"><h3><AlertTriangle size={17}/> {outstanding.length} required question{outstanding.length===1?'':'s'} still to complete</h3><p className="muted">Complete these and press FINISH again, or use the yellow NEXT tag to go through them one by one.</p><ol>{outstanding.slice(0,12).map(o=><li key={o.id}><a href={`#seller-q-${o.id}`} onClick={e=>{e.preventDefault();show(o.id)}}>Question {o.number}: {o.text}</a><small>{o.section} · {o.reason}</small></li>)}</ol>{outstanding.length>12&&<p className="muted">…and {outstanding.length-12} more.</p>}</div>}
+        {outstanding&&outstanding.length>0&&<div className="sv-paper sv-outstanding" ref={listRef} data-testid="seller-outstanding"><h3><AlertTriangle size={17}/> {outstanding.length} required question{outstanding.length===1?'':'s'} still to complete</h3><p className="muted">Complete these and press FINISH again, or use the yellow NEXT tag to go through them one by one.</p><ol>{outstanding.slice(0,12).map(o=><li key={o.id}><a href={`#seller-q-${o.id}`} onClick={e=>{e.preventDefault();show(o.id)}}>Question {numbers[o.id]||o.number}: {o.text}</a><small>{o.section} · {o.reason}</small></li>)}</ol>{outstanding.length>12&&<p className="muted">…and {outstanding.length-12} more.</p>}</div>}
         {answers.length===0?<div className="sv-paper"><p className="muted">The broker is preparing your questionnaire. No questions are available yet.</p></div>
-        :<div className="sv-desk">{pages.map(page=><div className="doc-page sv-page" key={page.number} data-page={page.number}>
-          {page.number===1&&<div className="doc-header">
-            <div className="word-letterhead"><span>{interview.brand}</span><span>CONFIDENTIAL · SELLER INTERVIEW</span></div>
-            <h1>Seller Interview</h1><h3>{interview.companyName}</h3>
-            <div className="word-editor-note">Fill in each yellow field, or upload this document completed in Word. Press <b>Confirm</b> to accept an answer your broker suggested, or <b>N/A</b> with a short reason when a question does not apply.</div>
-          </div>}
-          <div className="doc-table sv-table">
-            <div className="doc-table-head"><span>Question / Diligence Topic</span><span>Seller Response</span></div>
-            {page.blocks.map((block,b)=>{const s=sections.find(x=>x.name===block.section);return <React.Fragment key={b}>
-              <div className="doc-section-row sv-section-row" id={block.continued?undefined:`seller-s-${sectionNo[block.section]}`}><span>{sectionNo[block.section]}. {block.section}{block.continued&&<em> (continued)</em>}</span>{s?.total>0&&<small className={s.done===s.total?'ok':''}>{s.done===s.total?<><Check size={12}/> Complete</>:`${s.done} of ${s.total}`}</small>}</div>
-              {block.indexes.map(i=>{const q=answers[i];return q.kind==='note'
-                ?<div className="sv-note-row" id={`seller-q-${q.id}`} key={q.id}><b>Note from your broker:</b> {q.text}</div>
-                :<Question key={q.id} q={q} n={numbers[q.id]} issue={issueOf(q)} isTarget={target===q.id} suggested={!!q.answer&&q.answer===seeded.current[q.id]&&!q.confirmed}
-                    onTag={goNext} onFocus={()=>setTarget(t=>issueOf(q)?q.id:t)} update={(k,v)=>update(q.id,k,v)} onDone={()=>advance(q.id)}/>})}
-            </React.Fragment>})}
-          </div>
-          <div className="doc-page-footer"><span>{interview.brand} · Seller Interview · {interview.companyName}</span><span>Page {page.number} of {pages.length}</span></div>
+        :<div className="sv-desk wb" ref={deskRef} style={workbookStyle(book)} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))remeasure(n=>n+1)}}>{pages.map(page=><div className={`doc-page sv-page wb-page wb-page-${page.kind}`} key={page.number} data-page={page.number}>
+          {page.kind==='cover'?<Cover book={book} steps={sellerSteps(book.broker)}/>:<>
+            <RunningHeader book={book}/>
+            <div className="wb-body">{page.kind==='contents'
+              ?<Contents book={book} sections={contents} status={contentStatus} onOpen={s=>openSection(s.number)}/>
+              :page.blocks.map((block,b)=>{const s=sections.find(x=>x.name===block.section);return <div className="wb-block" key={b}>
+                {!block.continued&&<SectionHeading number={sectionNo[block.section]} intro={book.intros?.[block.section]} id={`seller-s-${sectionNo[block.section]}`} data-section-head={block.section}
+                  aside={s?.total>0&&<small className={'sv-progress'+(s.done===s.total?' ok':'')}>{s.done===s.total?<><Check size={12}/> Complete</>:`${s.done} of ${s.total} complete`}</small>}>{block.section}</SectionHeading>}
+                <div className="wb-table"><TableHead/>
+                {block.indexes.map(i=>{const q=answers[i];return q.kind==='note'
+                  ?<div className="sv-note-row" id={`seller-q-${q.id}`} key={q.id}><b>Note from your broker:</b> {q.text}</div>
+                  :<Question key={q.id} q={q} n={numbers[q.id]} issue={issueOf(q)} isTarget={target===q.id} suggested={!!q.answer&&q.answer===seeded.current[q.id]&&!q.confirmed}
+                      onTag={goNext} onFocus={()=>setTarget(t=>issueOf(q)?q.id:t)} update={(k,v)=>update(q.id,k,v)} onDone={()=>advance(q.id)}/>})}
+                </div>
+              </div>})}
+            </div>
+            <RunningFooter book={book} page={page.number} total={pages.length}/>
+          </>}
         </div>)}</div>}
         <div className="sv-paper sv-after">
           <div className="sv-optional-grid">
@@ -154,27 +174,31 @@ export default function SellerPortal(){
 
 // Letter page (8.5 x 11 in at 96 dpi). Below WIDE the pages keep their natural height (phones).
 const PAGE_HEIGHT=1056,WIDE=860;
-// Word-style page breaks from the rendered heights: fill each page up to the footer, never leave a section heading
-// alone at the bottom, and repeat a "(continued)" heading on the next page. A row taller than a page gets its own page.
+const SECTION_GAP=29,TABLE_EDGES=2; // px: the space above a section that follows another (CSS .wb-section-wrap); a table's top and bottom border
+// Word-style page breaks from the rendered heights, for the question pages: fill each page's body (between the running
+// header and footer), never leave a section heading alone at the bottom, and repeat the table header when a section
+// continues on the next page. A row taller than a page gets its own page.
 function measurePages(answers){
-  const first=document.querySelector('.sv-page');if(!first)return null;
-  const table=first.querySelector('.sv-table'),head=table?.querySelector('.doc-table-head'),foot=first.querySelector('.doc-page-footer'),sec=first.querySelector('.sv-section-row');
-  if(!table||!head||!foot||!sec)return null;
-  const css=getComputedStyle(first),top=parseFloat(css.paddingTop),bottom=parseFloat(css.paddingBottom),gap=18;
-  const body=PAGE_HEIGHT-bottom-foot.offsetHeight-gap-head.offsetHeight-2; // 2 = table borders
-  const firstCap=body-(table.getBoundingClientRect().top-first.getBoundingClientRect().top);
-  const otherCap=body-top;
-  const secH=sec.offsetHeight;
+  const page=document.querySelector('.sv-page.wb-page-questions');if(!page)return null;
+  const runner=page.querySelector('.wb-runner'),body=page.querySelector('.wb-body'),foot=page.querySelector('.wb-footer'),head=page.querySelector('.wb-thead');
+  if(!runner||!body||!foot||!head)return null;
+  const px=(el,prop)=>parseFloat(getComputedStyle(el)[prop])||0;
+  const capacity=PAGE_HEIGHT-px(page,'paddingTop')-px(page,'paddingBottom')-runner.offsetHeight-px(runner,'marginBottom')-foot.offsetHeight-px(body,'paddingBottom');
+  const tableHead=head.offsetHeight+TABLE_EDGES;
+  const headings={};
+  document.querySelectorAll('.sv-page .wb-section-wrap').forEach(el=>{const name=el.querySelector('[data-section-head]')?.dataset.sectionHead;if(name)headings[name]=el.offsetHeight});
   const heights=answers.map(q=>document.getElementById(`seller-q-${q.id}`)?.offsetHeight||44);
-  const pages=[];let page=null,block=null,left=0;
-  const newPage=()=>{page={number:pages.length+1,blocks:[]};pages.push(page);left=pages.length===1?firstCap:otherCap;block=null};
+  const pages=[];let current=null,block=null,left=0;
+  const newPage=()=>{current={number:pages.length+1,blocks:[]};pages.push(current);left=capacity;block=null};
   newPage();
   answers.forEach((q,i)=>{const section=q.section||'Questions',h=heights[i];
     if(!block||block.section!==section){
-      if(page.blocks.length&&left<secH+h)newPage();
-      block={section,continued:false,indexes:[]};page.blocks.push(block);left-=secH;
+      const cost=(headings[section]??40)+tableHead;
+      if(current.blocks.length&&left<SECTION_GAP+cost+h)newPage();
+      if(current.blocks.length)left-=SECTION_GAP;
+      block={section,continued:false,indexes:[]};current.blocks.push(block);left-=cost;
     }else if(left<h&&block.indexes.length){
-      newPage();block={section,continued:true,indexes:[]};page.blocks.push(block);left-=secH;
+      newPage();block={section,continued:true,indexes:[]};current.blocks.push(block);left-=tableHead;
     }
     block.indexes.push(i);left-=h});
   return pages;
@@ -183,8 +207,7 @@ function measurePages(answers){
 // One question as a row of the Word table: question on the left, the DocuSign-style field on the right.
 // Required and incomplete fields are yellow; the target row carries the NEXT tag in the page margin.
 function Question({q,n,issue,isTarget,suggested,onTag,onFocus,update,onDone}){
-  const ref=useRef(null),naRef=useRef(null);
-  useLayoutEffect(()=>{const el=ref.current;if(!el)return;el.style.height='auto';el.style.height=Math.max(40,el.scrollHeight+2)+'px'},[q.answer]);
+  const ref=useFitHeight(q.answer,40),naRef=useRef(null);
   const required=q.required!==false;
   const confirm=()=>{update('confirmed',!q.confirmed);if(!q.confirmed)onDone()};
   const field=q.notApplicable?<div className="sv-na">
@@ -193,13 +216,13 @@ function Question({q,n,issue,isTarget,suggested,onTag,onFocus,update,onDone}){
     </div>
     :q.kind==='table'?<TableAnswer q={q} onChange={v=>update('answer',v)}/>
     :<textarea ref={ref} className="sv-field" value={q.answer||''} rows={1} onChange={e=>update('answer',e.target.value)} placeholder={required?'Required — type your answer':'Optional'} aria-label={`Answer to question ${n}`}/>;
-  return <div className={'doc-row sv-row'+(issue?' need':required?' ok':'')+(isTarget?' target':'')+(q.kind==='table'?' wide':'')} id={`seller-q-${q.id}`} onFocus={onFocus}>
+  return <div className={'doc-row sv-row wb-row'+(issue?' need':required?' ok':'')+(isTarget?' target':'')+(q.kind==='table'?' wide':'')} id={`seller-q-${q.id}`} onFocus={onFocus}>
     {isTarget&&<button type="button" className="sv-tag" onClick={onTag}>NEXT</button>}
-    <div className="doc-cell sv-qcell"><span className="doc-num">{n}</span><p>{q.text}{required?(issue?<span className="sv-req">Required</span>:<span className="sv-done"><Check size={12}/></span>):<span className="sv-opt">Optional</span>}</p></div>
-    <div className="doc-cell sv-acell">
+    <div className="doc-cell sv-qcell wb-q"><span className="wb-num">{n}</span><p>{q.text}{required?(issue?<span className="sv-req">Required</span>:<span className="sv-done"><Check size={12}/></span>):<span className="sv-opt">Optional</span>}</p></div>
+    <div className="doc-cell sv-acell wb-a">
+      {suggested&&!q.notApplicable&&<span className="wb-label" title="Drafted from information you already shared with your broker: please check, edit and confirm">{SUGGESTED_LABEL}</span>}
       <div className="sv-fieldbox">{field}</div>
       {!q.notApplicable&&<div className="sv-q-actions">
-        {suggested&&<span className="sv-hint">Suggested by your broker</span>}
         {q.answer?.trim()&&<button type="button" className={'sv-confirm'+(q.confirmed?' on':'')} onClick={confirm}>{q.confirmed?<><Check size={13}/> Confirmed</>:'Confirm'}</button>}
         {q.allowNa!==false&&<button type="button" className="sv-na-link" onClick={()=>{update('notApplicable',true);setTimeout(()=>naRef.current?.focus(),30)}}>N/A</button>}
       </div>}
