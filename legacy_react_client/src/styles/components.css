@@ -1,0 +1,108 @@
+/* Building blocks shared by every screen. Loaded after legacy.css, so a rule here replaces the legacy rule with the same
+   selector. Element selectors carry :where(:not(.wb *)) so they never reach the Word pages (.wb), which keep the
+   legacy values (see word.css). */
+
+/* Legacy variables, pointed at the new tokens, so legacy rules not yet restyled follow the new colours (word.css puts
+   the old values back inside the Word pages). --teal is left alone: the Word pages' editing aids read it. --mint is set
+   again because legacy.css's :root, loaded after tokens.css, resets it to a pale tint; FINISH DOCUMENT's ready state
+   uses it. */
+:root{--navy:var(--text);--navy2:#2B2D33;--dark:var(--text);--muted:var(--text-3);--border:var(--line);--soft:var(--subtle);--red:var(--bad);--shadow:none;--mint:#5CE4C3;
+ font-family:var(--font-ui);color:var(--text);background:var(--sidebar)}
+h1:where(:not(.wb *)),h2:where(:not(.wb *)),h3:where(:not(.wb *)),h4:where(:not(.wb *)){font-family:inherit;letter-spacing:-.011em;font-weight:600;color:var(--text)}
+p:where(:not(.wb *)){color:var(--text-2)}
+::selection{background:#D5E2FC}
+:is(button,a,input,textarea,select,summary):focus-visible:where(:not(.wb *)){outline:2px solid var(--accent);outline-offset:1px}
+input:where(:not(.wb *)),textarea:where(:not(.wb *)),select:where(:not(.wb *)){color:var(--text)}
+kbd{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 4px;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;background:var(--surface);color:var(--text-3);font:500 10.5px/1 var(--font-ui)}
+
+/* page heading */
+.eyebrow{color:var(--text-3);font-weight:500;font-size:11.5px;letter-spacing:.04em;margin-bottom:4px}
+.eyebrow.light{color:var(--text-3)}
+.section-head{align-items:flex-end;gap:16px;margin-bottom:20px}
+.section-head h1{font-size:22px;line-height:1.3;font-weight:600;color:var(--text);margin:0 0 4px}
+.section-head p{font-size:13.5px;color:var(--text-2)}
+.section-actions{gap:8px}
+
+/* buttons: near-black primary, white outline, quiet ghost; green (mint) only for done/ready */
+.btn{min-height:var(--h-control);padding:0 12px;gap:6px;border-radius:var(--r-sm);font-size:13px;font-weight:500;letter-spacing:0;background:var(--text);color:#fff;border:1px solid transparent;transition:background-color .12s,border-color .12s,color .12s,box-shadow .12s}
+.btn:hover:not(:disabled){filter:none;transform:none;background:#2B2D33}
+.btn.primary{background:var(--text)}
+.btn.outline{background:var(--surface);border-color:var(--line-strong);color:var(--text);box-shadow:var(--shadow-card)}
+.btn.outline:hover:not(:disabled){background:var(--hover);border-color:var(--line-strong)}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--text-2)}
+.btn.ghost:hover:not(:disabled){background:var(--hover);color:var(--text)}
+.btn.mint{background:var(--mint);color:var(--mint-ink)}
+.btn.mint:hover:not(:disabled){background:#4FD9B7}
+.btn:disabled{opacity:.5}
+.btn svg{color:currentColor}
+.plain-link:where(:not(.wb *)){color:var(--accent-ink);font-weight:500;font-size:13px;gap:5px}
+.plain,.iconbtn{border-radius:var(--r-sm)}
+
+/* cards */
+.panel{border:1px solid var(--line);border-radius:var(--r-md);box-shadow:var(--shadow-card);background:var(--surface)}
+.form-panel{padding:20px 24px}
+.panel-heading{margin-bottom:16px}
+.panel-heading h3{font-size:15px;font-weight:600;color:var(--text)}
+.panel-heading small{color:var(--text-3);margin-top:3px;font-size:12.5px}
+
+/* notices: tinted, never auto-closing */
+.notice{border-radius:var(--r-md);padding:10px 12px;font-size:13px;line-height:1.5;gap:9px;border:1px solid var(--accent-line);background:var(--accent-soft);color:#1F3F7A}
+.notice.info{background:var(--accent-soft);border-color:var(--accent-line);color:#1F3F7A}
+.notice.success{background:var(--good-soft);border-color:var(--good-line);color:var(--good)}
+.notice.error{background:var(--bad-soft);border-color:var(--bad-line);color:var(--bad)}
+.notice.warn{background:var(--warn-soft);border-color:var(--warn-line);color:var(--warn)}
+.notice>svg{margin-top:1px}
+
+/* status pills: colour from the status tone only; the dot is drawn here, so the pill's text stays the status name */
+.pill{gap:6px;height:auto;min-height:22px;padding:3px 8px;border-radius:var(--r-sm);font-size:12px;font-weight:500;line-height:16px;background:var(--gray-soft);color:var(--text-2);--dot:var(--gray-dot)}
+.pill:where(:not(.wb *))::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--dot);flex:none}
+.pill.muted{background:var(--gray-soft);color:var(--text-2);--dot:var(--gray-dot)}
+.pill.good{background:var(--good-soft);color:var(--good);--dot:var(--good-dot)}
+.pill.amber{background:var(--warn-soft);color:var(--warn);--dot:var(--warn-dot)}
+.pill.error,.pill.bad{background:var(--bad-soft);color:var(--bad);--dot:var(--bad-dot)}
+.pill.info{background:var(--accent-soft);color:var(--accent-ink);--dot:var(--accent)}
+.tiny-pill{font-size:12px;color:var(--text-2);border:1px solid var(--line);border-radius:var(--r-sm);padding:2px 8px;background:var(--surface)}
+
+/* form fields: the label text stays the first child of .fieldlabel */
+.fieldlabel{font-weight:500;font-size:12.5px;color:var(--text-2);margin-bottom:6px}
+.fieldlabel b{color:var(--bad)}
+.formfield input:where(:not(.wb *)),.formfield textarea:where(:not(.wb *)),.formfield select:where(:not(.wb *)),.form-panel textarea:where(:not(.wb *)),.form-panel input:not([type=checkbox]):not([type=radio]):not([type=file]):where(:not(.wb *)),.form-panel select:where(:not(.wb *)){border:1px solid var(--line-strong);border-radius:var(--r-sm);padding:6px 10px;font-size:13.5px;line-height:1.45;background:var(--surface);min-height:var(--h-control);box-shadow:var(--shadow-card);transition:border-color .12s,box-shadow .12s}
+.formfield input:focus,.formfield textarea:focus,.formfield select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(47,111,235,.14)}
+.formfield input:disabled{background:var(--subtle);color:var(--text-3)}
+.formfield>small{color:var(--text-3);font-size:12px;margin-top:5px}
+.checkbox-row{color:var(--text-2);font-weight:500;font-size:13px}
+.checkbox-row input,.radio-row input{accent-color:var(--accent)}
+.counter{color:var(--text-3);font-weight:500}
+.counter.bad{color:var(--bad)}
+
+/* stat tiles, empty and loading states */
+.stat{padding:14px 16px;border:1px solid var(--line);border-radius:var(--r-md);box-shadow:var(--shadow-card);background:var(--surface)}
+.stat>span{color:var(--text-2);font-size:12.5px;font-weight:500}
+.stat strong{font-family:inherit;font-size:24px;font-weight:600;letter-spacing:-.02em;margin:4px 0 2px;font-variant-numeric:tabular-nums;color:var(--text)}
+.stat small{color:var(--text-3);font-size:12px}
+.empty{padding:44px 20px;color:var(--text-3)}
+.empty-icon{width:40px;height:40px;border-radius:var(--r-md);background:var(--gray-soft);color:var(--text-3);font-size:18px;margin-bottom:10px}
+.empty strong{color:var(--text);font-size:14px;font-weight:600}
+.empty p{font-size:13px;color:var(--text-2)}
+.loading{color:var(--text-3);font-size:13px}
+
+@media(max-width:720px){.section-head{align-items:flex-start}.form-panel{padding:16px}}
+
+/* small data tables (deal tools, consoles). Not the seller's answer tables, which sit in the Word page (.wb). */
+.mini-table:where(:not(.wb *)) th{padding:8px 10px;border-bottom:1px solid var(--line);background:transparent;color:var(--text-3);font-size:12px;font-weight:500;letter-spacing:0;text-transform:none}
+.mini-table:where(:not(.wb *)) td{padding:9px 10px;border-bottom:1px solid var(--line);color:var(--text);font-size:13px;line-height:1.45}
+.mini-table:where(:not(.wb *)) tbody tr:last-child td{border-bottom:0}
+.mini-table:where(:not(.wb *)) .num{font-variant-numeric:tabular-nums}
+.mini-table:where(:not(.wb *)) input,.mini-table:where(:not(.wb *)) select{border:1px solid var(--line-strong);border-radius:var(--r-sm);padding:5px 8px;font-size:13px;background:var(--surface);color:var(--text)}
+.subsection{border-top-color:var(--line)}
+.subsection h4{font-size:14px;font-weight:600}
+.subsection>p{font-size:12.5px;color:var(--text-2)}
+.tool-actions select,.tool-actions>input,.panel-heading>select{border-color:var(--line-strong);border-radius:var(--r-sm);min-height:var(--h-control);padding:5px 10px;font-size:13px}
+.page-bottom{border-top-color:var(--line)}
+.page-bottom>span{color:var(--text-3);font-size:12px}
+.scroll-box{border-color:var(--line);border-radius:var(--r-md)}
+.scroll-box thead th{background:var(--surface)}
+
+/* Old rules still name DM Sans / Manrope for these; outside the Word pages they use the UI font. Inside the Word page
+   (.wb) nothing changes: its REQUIRED/OPTIONAL tags keep Manrope 800, the one old font weight still loaded. */
+:is(.doc-toolbar strong,.doc-cell textarea,.sv-qcell p,.sv-field,.sv-note-row,.sv-req,.sv-opt,.sv-method-no):where(:not(.wb *)){font-family:var(--font-ui)}

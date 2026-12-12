@@ -1,5 +1,6 @@
 import React,{useEffect,useState} from 'react';
-import {Plus,Sparkles,FileUp,FileText,CheckCircle2,AlertTriangle,X,RotateCcw,Loader2} from 'lucide-react';
+import {Plus,FileUp,FileText,CheckCircle2,AlertTriangle,X,RotateCcw,Loader2,ArrowRight} from 'lucide-react';
+import {maxStep} from '../lib/menus.js';
 import {api,uploadFile,downloadFile,money} from '../lib/api.js';
 import {useSaver,useUnsavedGuard,useAutosave} from '../lib/save.js';
 import {Button,Notice,TextField,StatePill,SaveState,StaleBanner} from '../components/UI.jsx';
@@ -88,13 +89,6 @@ export default function FinancialReview({deal,updateFrom,go}){
 
  const addYear=()=>setRows(x=>sortRows([...x,blankRow(nextYear())]));
  const addTtm=()=>setRows(x=>[...x,blankRow(TTM)]);
- // Prototype "Load sample extraction": fictional figures for every period without revenue, never verified, so the
- // broker sees how the calculated rows work and must check each figure before approving.
- const loadSample=()=>{const src=files.find(f=>f.category==='financial');let n=0;
-  setRows(x=>x.map((r,i)=>{if(!empty(r.revenue))return r;n++;const base=900000+i*120000;
-   return {...r,revenue:base,grossProfit:Math.round(base*0.58),sde:Math.round(base*0.16)+95000+Math.round(base*0.03)+6000,sourceFileId:src?._id||null,sourceNote:'Sample extraction (fictional) — check against the statement',brokerVerified:false}}));
-  };
-
 
  const finFiles=files.filter(f=>f.category==='financial');
  const periods=rows.map(r=>period(isTtm(r)?TTM:r.year));
@@ -127,18 +121,18 @@ export default function FinancialReview({deal,updateFrom,go}){
    <ol className="fin-flow" aria-label="Financial review status">{FLOW.map((label,i)=><li key={label} className={i<step||approved&&i===4?'done':i===step?'current':''}>{label}</li>)}</ol>
   </section>
 
-  {approved?<div className="fin-ok"><CheckCircle2 size={18}/> Financial information is complete and approved for CIM production.</div>
+  {approved?<div className="fin-ok"><CheckCircle2 size={18}/><span>Financial information is complete and approved for CIM production.</span>{go&&maxStep(deal)>=3&&<Button kind="outline" onClick={()=>go(3)}>Go to step 3 · Review & approve CIM <ArrowRight size={15}/></Button>}</div>
    :reasons.length>0&&<div className="fin-blockers"><b><AlertTriangle size={15}/> Financial items blocking CIM production</b><ul>{reasons.map((r,i)=><li key={i}>{r}</li>)}</ul></div>}
 
   <div className="fin-body"><div className="fin-layout">
    <div className="fin-main">
     <section className="fin-panel">
      <div className="fin-panel-head"><div><h4>Period figures</h4><small className="muted">Blank = not entered, never $0. Negatives: -25000 or (25,000).</small></div>
-      <div className="fin-head-tools"><Button kind="outline" onClick={loadSample} disabled={!rows.some(r=>empty(r.revenue))} title={rows.some(r=>empty(r.revenue))?'Fill empty periods with fictional sample figures':'Every period already has figures'}><Sparkles size={14}/> Load sample extraction</Button><Button kind="outline" onClick={addYear}><Plus size={14}/> Year</Button><Button kind="outline" onClick={addTtm} disabled={hasTtm} title={hasTtm?'Only one TTM period':'Trailing twelve months'}><Plus size={14}/> TTM</Button></div></div>
+      <div className="fin-head-tools"><Button kind="outline" onClick={addYear}><Plus size={14}/> Year</Button><Button kind="outline" onClick={addTtm} disabled={hasTtm} title={hasTtm?'Only one TTM period':'Trailing twelve months'}><Plus size={14}/> TTM</Button></div></div>
 
      <>
       {problem&&<p className="fin-problem"><AlertTriangle size={14}/> {problem} — not saved yet.</p>}
-      {rows.some(r=>String(r.sourceNote||'').startsWith('Sample extraction'))&&<p className="fin-problem"><AlertTriangle size={14}/> Sample figures (fictional) — check each one against the statement before ticking Verified.</p>}
+      {rows.some(r=>String(r.sourceNote||'').startsWith('Sample extraction'))&&<p className="fin-problem"><AlertTriangle size={14}/> Sample figures (fictional) from an old test button — replace them with the statement's figures; they cannot be approved.</p>}
       <div className="fin-grid-wrap"><table className="fin-grid" style={{minWidth:(innerWidth<620?110:180)+rows.length*120}}>
        <thead><tr><th>Line item</th>{rows.map((r,i)=><th key={r._id||i}><div className="fin-period">
         {isTtm(r)?<select value={r.ttmEnd||''} onChange={e=>setRow(i,'ttmEnd',e.target.value||null)} aria-label="TTM ending month"><option value="">TTM · month…</option>{[...new Set([...(r.ttmEnd&&!TTM_MONTHS.includes(r.ttmEnd)?[r.ttmEnd]:[]),...TTM_MONTHS])].map(m=><option key={m} value={m}>TTM · {monthName(m)}</option>)}</select>

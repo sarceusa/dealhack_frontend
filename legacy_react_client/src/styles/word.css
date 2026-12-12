@@ -1,0 +1,8 @@
+/* The Word-design pages (.wb) of the interview editor and the seller portal: page geometry that JavaScript relies
+   on (816 x 1056 page, SECTION_GAP, row heights). Loaded last and kept as is through the redesign. */
+
+/* Inside the Word pages the legacy variables and text selection keep their old values: components.css points the
+   legacy variables at the new tokens for the rest of the app, and the pages' own rules (fields, tables, chart pickers)
+   still read them. */
+.wb{--navy:#10283b;--navy2:#1c3649;--dark:#112b40;--muted:#708195;--border:#dfe8ee;--soft:#f7fafb;--red:#b84449;--shadow:0 12px 34px rgba(23,45,60,.045)}
+.wb ::selection{background:#c3eadf}

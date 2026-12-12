@@ -1,0 +1,116 @@
+/* Seller page (SellerPortal.jsx), signer-style: a slim white bar with the brand mark, "{n} of {m} required complete"
+   and FINISH DOCUMENT, the welcome and finish cards, and the Word page on a neutral canvas. The Word page itself is
+   unchanged (word.css). The yellow fields, the yellow NEXT tag and the green ready states are the client's and keep
+   their colours. */
+.seller-app{background:var(--canvas)}
+.sv-bar{border-bottom-color:var(--line);box-shadow:0 1px 2px rgba(17,18,22,.04)}
+.sv-bar-id .brandmark{width:32px;height:32px;border-radius:var(--r-md);background:var(--text);color:#fff;font-size:15px;font-weight:600;box-shadow:none}
+.sv-bar-id b{color:var(--text);font-size:14.5px;font-weight:600}
+.sv-bar-id small{color:var(--text-3);font-size:12px}
+.sv-bar-count{color:var(--text-2);font-size:12.5px}
+.sv-bar-count b{color:var(--text);font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+.sv-meter{background:var(--active)}
+.sv-meter span{background:var(--good-dot)}
+.seller-secure{color:var(--text-3);font-size:12px}
+.sv-float{font-weight:700;box-shadow:0 1px 2px rgba(17,18,22,.1),0 8px 24px rgba(17,18,22,.18)}
+
+/* welcome: how to answer */
+.sv-welcome h1{color:var(--text);font-size:26px;font-weight:600}
+.sv-welcome-stats div{border-color:var(--line);border-radius:var(--r-md);background:var(--surface)}
+.sv-welcome-stats b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
+.sv-welcome-stats span{color:var(--text-3);font-size:12px}
+.sv-method{border-color:var(--line);border-radius:var(--r-lg);background:var(--surface);box-shadow:var(--shadow-card)}
+.sv-method h3{color:var(--text);font-weight:600}
+.sv-method p{color:var(--text-2)}
+.sv-method-no{background:var(--text);font:600 12px var(--font-ui)}
+
+/* finished */
+.seller-done{border-color:var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow-card)}
+.seller-done svg{color:var(--good-dot)}
+.seller-done h2{font-weight:600}
+/* the grey canvas behind the Word pages (colour only; its padding is part of the frozen page geometry) */
+.sv-desk{background:#E4E4E8;border-radius:var(--r-lg)}
+@media(max-width:390px){.seller-secure{font-size:11px}}
+
+/* the bar's tools (Sections menu, Word upload), the save note and the optional sections after the document. Kept out of
+   the Word page (.wb): its REQUIRED/OPTIONAL tags and marks keep their own look. */
+.sv-icon:where(:not(.wb *)),.sv-sections summary:where(:not(.wb *)){border-color:var(--line-strong);border-radius:var(--r-sm);color:var(--text-2);font-weight:500}
+.sv-icon:where(:not(.wb *)):hover,.sv-sections summary:where(:not(.wb *)):hover{background:var(--hover)}
+.sv-sections-list:where(:not(.wb *)){border-color:var(--line);border-radius:var(--r-md);box-shadow:var(--shadow-pop)}
+.sv-sections-list>button:where(:not(.wb *)){border-radius:var(--r-sm);color:var(--text)}
+.sv-sections-list>button:where(:not(.wb *)):hover{background:var(--hover)}
+.sv-sections-list b.ok:where(:not(.wb *)){color:var(--good)}
+.sv-done:where(:not(.wb *)){background:var(--good-soft);color:var(--good)}
+.sv-save:where(:not(.wb *)){color:var(--good)}
+.sv-save.busy:where(:not(.wb *)){color:var(--warn)}
+.sv-paper:where(:not(.wb *)){border-color:var(--line);box-shadow:var(--shadow-card)}
+.sv-optional-grid h3:where(:not(.wb *)){color:var(--text);font-weight:600}
+.sv-opt:where(:not(.wb *)){color:var(--text-3);font-weight:600}
+.sv-doc-end:where(:not(.wb *)){border-top-color:var(--text)}
+.sv-doc-end small:where(:not(.wb *)){color:var(--text-3)}
+
+/* ---- Concept 07: a white top row that scrolls away, then a navy band that stays (progress, menus, FINISH DOCUMENT);
+   from 1280px a Sections rail at the left, from 1440px the broker, Word and files cards at the right. The Word pages
+   keep their 816px width, so their page breaks do not change. ---- */
+.sv{--sv-top-h:56px;--sv-band-h:60px;--sv-navy:#17263D}
+.sv-bar,.sv-bar.active{display:block;grid-template-columns:none;min-height:0;padding:0;background:var(--surface)}
+.sv-bar.active{top:calc(-1 * var(--sv-top-h));border-bottom:0;box-shadow:0 1px 2px rgba(17,18,22,.06),0 6px 16px rgba(17,18,22,.08)}
+.sv-bar-top{display:flex;align-items:center;justify-content:space-between;gap:16px;height:var(--sv-top-h);padding:0 20px;box-sizing:border-box}
+.sv-bar.active .sv-bar-top{border-bottom:1px solid var(--line)}
+.sv-bar-tools{display:flex;align-items:center;gap:10px;flex:none}
+.sv-bar-top .sv-icon{width:34px;height:34px}
+.sv-band{display:flex;align-items:center;gap:20px;min-height:var(--sv-band-h);padding:8px 20px;box-sizing:border-box;background:var(--sv-navy);color:#fff}
+.sv-band-text{flex:1;min-width:0;margin:0;font-size:13px;line-height:1.45;color:rgba(255,255,255,.86);max-width:620px}
+.sv-band .sv-bar-progress{flex:0 1 340px;min-width:200px;margin-left:auto}
+.sv-band .sv-bar-count{color:rgba(255,255,255,.75)}
+.sv-band .sv-bar-count b{color:#fff}
+.sv-band .sv-save{color:rgba(255,255,255,.6)}
+.sv-band .sv-save.busy{color:#F5C451}
+.sv-band .sv-meter{background:rgba(255,255,255,.18)}
+.sv-band .sv-meter span{background:#F5C451}
+.sv-band .sv-bar-actions{flex:none}
+.sv-band .sv-sections>summary{height:36px;border-color:rgba(255,255,255,.32);background:transparent;color:#fff}
+.sv-band .sv-sections>summary:hover{background:rgba(255,255,255,.1)}
+.sv-band .btn.sv-finish{min-height:38px;background:#F5C451;border-color:transparent;color:#3D2C00;font-weight:700}
+.sv-band .btn.sv-finish.ready{background:#5CE4C3;color:#0E4039}
+.sv-band .sv-finish-wrap:focus-visible{outline:2px solid #fff;outline-offset:2px}
+
+.sv-main.wide{max-width:none;padding:20px 16px 110px}
+.sv-layout.has-rail{display:grid;grid-template-columns:200px 876px;gap:20px;justify-content:center;align-items:start}
+.sv-layout.has-side{grid-template-columns:200px 876px 260px}
+.sv-center{min-width:0;margin-left:20px} /* room for the NEXT tag that sits in the page margin */
+.sv-rail,.sv-side{position:sticky;top:calc(var(--sv-band-h) + 16px);max-height:calc(100vh - var(--sv-band-h) - 32px);overflow:auto}
+.sv-rail h4{margin:0 0 6px;padding:0 10px;font-size:12px;font-weight:500;color:var(--text-3)}
+.sv-rail nav{display:grid;gap:1px}
+.sv-rail-sec{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:9px;align-items:center;width:100%;padding:7px 10px;border:0;border-radius:var(--r-md);background:transparent;color:var(--text);font-size:13px;text-align:left;cursor:pointer}
+.sv-rail-sec:hover{background:var(--hover)}
+.sv-rail-sec.on{background:var(--surface);box-shadow:var(--shadow-card);font-weight:600}
+.sv-rail-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sv-rail-sec em{font-style:normal;color:var(--text-3);font-size:11.5px;font-variant-numeric:tabular-nums}
+.sv-rail-left{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.sv-rail-left ol{list-style:none;margin:0;padding:0}
+.sv-rail-left button{display:flex;align-items:center;gap:7px;width:100%;padding:5px 10px;border:0;border-radius:var(--r-sm);background:transparent;color:var(--text-2);font-size:12.5px;text-align:left;cursor:pointer}
+.sv-rail-left button:hover{background:var(--hover);color:var(--text)}
+.sv-rail-left button::before{content:'';flex:none;width:6px;height:6px;border-radius:2px;background:var(--warn-dot)}
+.sv-rail-left button b{flex:none;font-weight:500;color:var(--text-3);font-variant-numeric:tabular-nums}
+.sv-rail-left button span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sv-rail-left small{display:block;padding:4px 10px;color:var(--text-3);font-size:12px}
+.sv-side{display:grid;gap:14px}
+.sv-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:16px}
+.sv-card h3{margin:0 0 6px;font-size:14px;font-weight:600;color:var(--text)}
+.sv-card p{margin:0 0 12px;font-size:12.5px;line-height:1.55;color:var(--text-2)}
+.sv-broker{display:flex;align-items:center;gap:12px}
+.sv-broker div{min-width:0}
+.sv-broker b{display:block;font-size:14px;font-weight:600;color:var(--text)}
+.sv-broker small{display:block;color:var(--text-3);font-size:12px}
+.sv-side .sv-word-actions{grid-template-columns:1fr}
+.sv-side .file-uploader{display:grid;gap:8px;margin:0}
+.sv-side .file-uploader input[type=file]{min-width:0}
+.sv-optional-grid.single{grid-template-columns:minmax(0,1fr)}
+@media(max-width:1100px){.sv-band-text{display:none}.sv-band .sv-bar-progress{flex:1;max-width:420px;margin-left:0}}
+@media(max-width:620px){.sv{--sv-top-h:52px}.sv-bar-top,.sv-band{padding-left:12px;padding-right:12px}.sv-band{flex-wrap:wrap;gap:8px 10px}.sv-band .sv-bar-progress{flex:1 1 100%;min-width:0;max-width:none}.sv-band .sv-bar-count{flex-wrap:nowrap;white-space:nowrap}.sv-band .sv-bar-actions{flex:1 1 100%}.sv-band .sv-finish-wrap{margin-left:auto}.sv-band .sv-save{display:none}.sv-band .sv-sections>summary{padding:0 9px}}
+
+/* The row "Next required" jumped to: the same left marker as the broker's selected row. (A frame on the row was hidden
+   under the answer cell's fill, so only the question cell looked framed.) */
+.wb .sv-row.target{box-shadow:none}
+.wb .sv-row.target::before{content:'';position:absolute;top:4px;bottom:4px;left:-11px;width:3px;border-radius:2px;background:var(--accent)}

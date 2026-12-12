@@ -10,6 +10,9 @@ export async function request(path,method='GET',data){
  return payload;
 }
 export const api={get:p=>request(p),post:(p,d)=>request(p,'POST',d),patch:(p,d)=>request(p,'PATCH',d),del:p=>request(p,'DELETE')};
+// The last save as the tab closes: a small request (text: JSON, under 64 KB) the browser finishes after the page is
+// gone (keepalive). Nothing comes back to the page. True when the browser took it.
+export function sendOnExit(path,method,text){try{fetch('/api'+path,{method,keepalive:true,credentials:'include',headers:{...csrfHeaders(method),'Content-Type':'application/json'},body:text}).catch(()=>{});return true}catch{return false}}
 export async function uploadFile(path,file,category,extra={}){const body=new FormData();body.append('file',file);if(category)body.append('category',category);for(const [k,v] of Object.entries(extra))if(v)body.append(k,v);const res=await fetch('/api'+path,{method:'POST',credentials:'include',headers:csrfHeaders('POST'),body});const data=await res.json().catch(()=>({}));if(!res.ok)throw new Error(data.error||'Upload failed');return data;}
 // Without a name, the file is saved under the name the server gives (Content-Disposition).
 function serverFileName(res){const m=/filename="?([^";]+)"?/i.exec(res.headers.get('Content-Disposition')||'');return m?m[1]:''}

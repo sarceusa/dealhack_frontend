@@ -1,0 +1,66 @@
+/* Financial dashboard (FinancialReview.jsx): the review bar with its status track, the period grid, add-backs, the
+   documents list and the chart. Same layout as before; colours and type from the tokens. The chart's series colours
+   are set in FinancialReview.jsx. */
+.fin-reviewbar{border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface);box-shadow:var(--shadow-card);padding:12px 16px}
+.fin-reviewbar-actions .checkbox-row,.fin-settings .checkbox-row,.fin-head-tools .checkbox-row{font-size:12.5px}
+
+/* status track: done stages green, the current stage blue, later stages grey */
+.fin-flow{gap:6px;margin-top:12px}
+.fin-flow li{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--surface);color:var(--text-3);font-size:12px;font-weight:500}
+.fin-flow li::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--gray-dot)}
+.fin-flow li.done{border-color:var(--good-line);background:var(--good-soft);color:var(--good)}
+.fin-flow li.done::before{background:var(--good-dot)}
+.fin-flow li.current{border-color:var(--accent-line);background:var(--accent-soft);color:var(--accent-ink)}
+.fin-flow li.current::before{background:var(--accent)}
+
+.fin-blockers{border-color:var(--bad-line);border-radius:var(--r-md);background:var(--bad-soft)}
+.fin-blockers b{color:var(--bad)}
+.fin-blockers ul{color:#7A2E2A}
+.fin-ok{border-color:var(--good-line);border-radius:var(--r-md);background:var(--good-soft);color:var(--good);font-weight:500;font-size:13px}
+/* the way back into the workflow once the financials are approved */
+.fin-ok{flex-wrap:wrap}
+.fin-ok>span{flex:1 1 260px}
+.fin-ok>.btn{flex:none;margin:-4px 0}
+
+.fin-layout{gap:16px}
+.fin-panel{border-color:var(--line);border-radius:var(--r-md);box-shadow:var(--shadow-card)}
+.fin-panel-head h4{font-size:14px;font-weight:600;color:var(--text)}
+.fin-panel-head small{color:var(--text-3);font-size:12px}
+.fin-currency{color:var(--text-2);font-size:12.5px}
+.fin-note{color:var(--text-3);font-size:12.5px}
+
+/* period grid */
+.fin-grid th,.fin-grid td{border-bottom-color:var(--line)}
+.fin-period>select{font-weight:600;color:var(--text);border-color:var(--line-strong);border-radius:var(--r-sm)}
+.fin-num{border-color:var(--line-strong);border-radius:var(--r-sm);font-size:13px;color:var(--text)}
+.fin-num:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(47,111,235,.14)}
+.fin-grid td.missing .fin-num,.fin-src input.missing{background:var(--warn-soft);border-color:var(--warn-line)}
+.fin-grid td.missing .fin-num::placeholder,.fin-src input.missing::placeholder{color:var(--warn)}
+.fin-calc th,.fin-calc td{background:var(--subtle)}
+.fin-calc td{font-weight:600;color:var(--text)}
+.fin-src th{color:var(--text-2)}
+.fin-src td select,.fin-src td input:not([type=checkbox]){border-color:var(--line-strong);font-size:12px}
+.fin-check{color:var(--warn);font-size:12px;font-weight:500}
+.fin-check.on{color:var(--good)}
+.fin-check input{accent-color:var(--accent)}
+.fin-del{color:var(--text-3)}
+.fin-del:hover{color:var(--bad);background:var(--bad-soft)}
+
+/* documents and upload */
+.fin-docs button{border-color:var(--line);border-radius:var(--r-sm);background:var(--surface);color:var(--text);font-size:12.5px}
+.fin-docs button:hover{border-color:var(--line-strong);background:var(--hover)}
+.fin-drop{border:1px dashed var(--line-strong);border-radius:var(--r-md);background:var(--subtle);color:var(--text);font-weight:500}
+.fin-drop small{color:var(--text-3);font-weight:400}
+.fin-drop:hover,.fin-drop.over{border-color:var(--accent);background:var(--accent-soft)}
+.fin-drop svg{color:var(--text-3)}
+
+/* chart */
+.fin-chart figcaption{color:var(--text);font-weight:500}
+.fin-legend{color:var(--text-2);font-size:12px}
+.fin-axis{fill:var(--text-3)}
+.fin-tip{border-radius:var(--r-sm);background:var(--text);color:#fff;box-shadow:var(--shadow-pop)}
+.fin-grid-wrap{border-color:var(--line);border-radius:var(--r-md)}
+.fin-grid thead th{background:var(--subtle);color:var(--text-3);font-weight:500}
+.fin-grid tbody th{background:var(--subtle);color:var(--text);font-weight:500}
+.fin-calc th small{color:var(--text-3)}
+.fin-drop small{color:var(--text-3)}

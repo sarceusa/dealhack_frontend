@@ -1,0 +1,272 @@
+/* Deal page (DealWorkspace.jsx). Two layouts:
+   - the overview (step 1) and the four tools: record header (avatar, name, status and attribute chips), record tabs,
+     and on the overview the Deal path card, the intake and the Details / Approvals rail;
+   - steps 2–6, document pages: one slim header (the deal, the page name, the status, the six steps, About, Tools), then
+     the step's own sticky bar (.action-dock), its document and its review rail.
+   Loaded after legacy.css: the old banner, tile and pill rules are replaced here. */
+
+/* record header: the status pill stays in .section-head .deal-status (first chip) */
+.record-head{align-items:center;gap:20px;margin-bottom:10px}
+.record-id{display:flex;align-items:center;gap:14px;min-width:0}
+.record-id>div{min-width:0}
+.record-id>.avatar{border-radius:var(--r-lg);font-weight:600}
+.record-head h1{margin:0 0 8px;font-size:24px;line-height:1.2;letter-spacing:-.02em;overflow-wrap:anywhere}
+.record-chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.rec-chip{display:inline-flex;align-items:center;height:24px;padding:0 9px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--surface);color:var(--text-2);font-size:12.5px;font-weight:500;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.record-chips .deal-status{flex-direction:row;align-items:center;gap:8px;margin-right:4px}
+.record-chips .deal-status .pill{min-height:24px;padding:3px 9px;font-size:12.5px}
+.record-chips .deal-status small{color:var(--text-3);font-size:12px;text-align:left}
+.record-head .section-actions{flex:none}
+.flow-switch{white-space:nowrap}
+.flow-switch svg{color:var(--text-3)}
+.crumb-deal{display:inline-flex;align-items:center;gap:6px}
+.crumb-deal .avatar{flex:none;border-radius:5px;font-weight:600}
+/* On the overview and the tools the deal in the top bar is a link to the overview; its name ends in "…" (full name in the
+   tooltip) only when the bar runs out of room. */
+.crumb-deal.crumb-deal-btn{max-width:none;overflow:visible}
+.crumb-deal.crumb-deal-btn span{max-width:360px}
+
+/* record tabs: Overview and the four deal tools */
+.record-tabs{display:flex;align-items:center;gap:12px;margin:0 0 14px;box-shadow:inset 0 -1px 0 var(--line)}
+.record-tabs .tool-tabs{flex:1;min-width:0;margin:0;box-shadow:none}
+.tool-tabs{display:flex;flex-wrap:nowrap;gap:2px;margin:0;padding:0;overflow-x:auto;scrollbar-width:none}
+.tool-tabs::-webkit-scrollbar{display:none}
+.tool-tab{position:relative;display:inline-flex;align-items:center;gap:7px;flex:none;height:40px;padding:0 10px;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--text-2);font-size:13.5px;font-weight:500;white-space:nowrap}
+.tool-tab svg{color:var(--text-3)}
+.tool-tab:hover{color:var(--text);border-color:var(--line-strong)}
+.tool-tab.current,.tool-tab.current:hover{background:transparent;color:var(--text);border-color:var(--text)}
+.tool-tab.current svg{color:var(--text)}
+.tool-tab:focus-visible{outline-offset:-3px}
+.tool-tab .stale-dot{position:static;display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--warn-dot);box-shadow:none}
+
+/* overview: Deal path and intake beside the Details / Approvals rail */
+.deal-ov{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:28px;align-items:start}
+.deal-ov-main{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;min-width:0} /* one column that can shrink: the deal path scrolls inside its card on phones */
+.deal-path{padding:14px 20px 16px;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface);box-shadow:var(--shadow-card)}
+.path-head{display:flex;align-items:center;gap:6px;min-height:24px;margin:0 0 12px;font-size:14px}
+.path-head>b{font-weight:600;color:var(--text)}
+.path-head>span{color:var(--text-3)}
+.path-head .flow-progress{display:flex;align-items:center;gap:10px;margin-left:auto}
+.flow-progress i{display:block;width:120px;height:6px;border-radius:6px;background:var(--active);overflow:hidden}
+.flow-progress b{display:block;height:100%;border-radius:6px;background:var(--good-dot)}
+.flow-progress small{color:var(--text-2);font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.deal-path .stepnav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;margin:0;padding:0;overflow:visible}
+.deal-path .stepnav-item{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;min-height:0;margin:0;padding:0 6px 2px;border:0;border-radius:var(--r-md);background:transparent;box-shadow:none;color:var(--text-2);text-align:center;cursor:pointer}
+.deal-path .stepnav-item::before{content:'';position:absolute;z-index:0;top:14px;left:calc(-50% + 18px);right:calc(50% + 18px);height:2px;border-radius:2px;background:var(--line-strong)}
+.deal-path .stepnav-item:first-child::before{display:none}
+.deal-path .stepnav-item.done::before,.deal-path .stepnav-item.current::before{background:var(--text)}
+.deal-path .stepnav-item:hover,.deal-path .stepnav-item.current{background:transparent;box-shadow:none}
+.deal-path .stepnav-item .path-dot{position:relative;z-index:1;display:grid;place-items:center;width:30px;height:30px;margin-bottom:6px;border:1.5px solid var(--line-strong);border-radius:50%;background:var(--surface);color:var(--text-2);font-size:12.5px;font-weight:600;transition:border-color .12s,box-shadow .12s}
+.deal-path .stepnav-item:not(.locked):hover .path-dot{border-color:var(--text-2)}
+.deal-path .stepnav-item.done .path-dot{border-color:var(--text);background:var(--text);color:#fff}
+.deal-path .stepnav-item.current .path-dot{border-color:var(--accent);background:var(--surface);color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
+.deal-path .stepnav-item.locked{cursor:not-allowed}
+.deal-path .stepnav-item.locked .path-dot{border-style:dashed;color:var(--text-3)}
+.deal-path .stepnav-item strong{display:block;max-width:100%;padding:0 4px;color:var(--text);font-size:13px;font-weight:500;line-height:1.3}
+.deal-path .stepnav-item.current strong{font-weight:600}
+.deal-path .stepnav-item.locked strong{color:var(--text-3)}
+.deal-path .stale-dot{position:absolute;top:0;left:calc(50% + 10px);width:8px;height:8px;border-radius:50%;background:var(--warn-dot);box-shadow:0 0 0 2px var(--surface)}
+.path-cap{font-size:12px;font-weight:500;line-height:1.3}
+.path-cap.good{color:var(--good)}.path-cap.amber{color:var(--warn)}.path-cap.error{color:var(--bad)}.path-cap.muted{color:var(--text-3)}
+.path-next{display:flex;align-items:center;gap:12px;margin:14px 0 0;padding:12px 14px;border:1px solid var(--accent-line);border-radius:var(--r-md);background:var(--accent-soft);color:var(--text)}
+.path-next>svg{flex:none;width:30px;height:30px;padding:7px;border-radius:var(--r-sm);background:var(--accent);color:#fff}
+.path-next>div{flex:1;min-width:0}
+.path-next b{display:block;font-size:13.5px;font-weight:600;line-height:1.4}
+.path-next span{display:block;margin-top:2px;color:var(--text-2);font-size:12.5px;line-height:1.5}
+.path-next .btn{flex:none}
+.deal-ov-rail{padding:2px 0 0 24px;border-left:1px solid var(--line)}
+.rail-sec{margin:0 0 18px;padding:0 0 18px;border-bottom:1px solid var(--line)}
+.rail-sec h4{margin:0 0 10px;color:var(--text);font-size:13px;font-weight:600}
+.rail-sec p{margin:0;color:var(--text-2);font-size:12.5px;line-height:1.6}
+.stage-aside .aside-status{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:28px;margin:0;color:var(--text-2);font-size:12.5px}
+.stage-aside .aside-status .pill{flex:none;min-height:0;padding:0;border:0;background:transparent;font-size:12.5px;font-weight:500}
+.rail-dl{margin:0}
+.rail-dl>div{display:grid;grid-template-columns:84px minmax(0,1fr);gap:10px;padding:4px 0;font-size:12.5px;line-height:1.45}
+.rail-dl dt{color:var(--text-3)}
+.rail-dl dd{margin:0;color:var(--text);overflow-wrap:break-word;min-width:0}
+.rail-note{display:flex;align-items:flex-start;gap:8px;margin:0;color:var(--text-3);font-size:12px;line-height:1.55}
+.rail-note svg{flex:none;margin-top:2px}
+.deal-ov-main .deal-summary{padding:14px 20px 16px}
+
+/* document pages (steps 2–6): the page has the whole width */
+.main-content:has(>.doc-head),.main-content:has(.doc-head){padding-top:14px}
+.doc-head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-direction:row;margin:0 0 12px;min-height:40px}
+.doc-id{display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 auto}
+.doc-crumb{display:inline-flex;align-items:center;gap:8px;min-width:0;height:32px;margin:0 0 0 -6px;padding:0 6px;border:0;border-radius:var(--r-sm);background:transparent;color:var(--text-2);font-size:14px;font-weight:500;cursor:pointer}
+.doc-crumb:hover{background:var(--hover);color:var(--text)}
+.doc-crumb span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px}
+.doc-crumb .avatar{flex:none;border-radius:6px;font-weight:600}
+.doc-sep{flex:none;color:var(--text-3)}
+.doc-head h1{margin:0;font-size:16px;font-weight:600;line-height:1.3;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.doc-head .deal-status{display:inline-flex;flex-direction:row;align-items:center;gap:8px;min-width:0;margin-left:6px}
+.doc-head .deal-status .pill{flex:none;white-space:nowrap}
+.doc-head .deal-status small{color:var(--text-3);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.doc-head-nav{display:flex;align-items:center;gap:8px;flex:none}
+/* when the row is short of room the status note shrinks first, then the company name; the page name stays whole */
+.doc-head h1{flex:none;max-width:42%}
+.doc-crumb{flex:0 1 auto}
+.doc-head .deal-status{flex:0 3 auto}
+/* Steps 2–6: the workflow status line, a row of its own under the header. The six steps, each a numbered dot and its
+   name (done: dark with a tick; current: accent; locked: dashed with a lock), joined by a line that is dark as far as the
+   deal has got. The same buttons as the overview's Deal path; "Step n of 6" at the right. */
+.flow-line{container:flow-line/inline-size;display:flex;align-items:center;gap:20px;min-height:48px;margin:0 calc(-1*var(--page-x));padding:0 var(--page-x);border-bottom:1px solid var(--line);background:var(--surface)}
+/* who is looking (owner's read-only review, a brand administrator on a broker's deal): a chip, its sentence on hover */
+.role-chip{display:inline-flex;flex:none;align-items:center;gap:5px;height:24px;padding:0 9px;border:1px solid var(--accent-line);border-radius:999px;background:var(--accent-soft);color:var(--accent-ink);font-size:12px;font-weight:500;white-space:nowrap;cursor:help}
+.role-chip svg{flex:none;color:var(--accent)}
+.role-chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.flow-line>.role-chip{margin-left:-8px}
+.flow-line>small{flex:none;color:var(--text-3);font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.flow-line .stepnav{display:flex;align-items:center;flex:1 1 auto;gap:0;min-width:0;margin:0;padding:0;overflow-x:auto;scrollbar-width:none}
+.flow-line .stepnav::-webkit-scrollbar{display:none}
+.flow-line .stepnav-item{position:relative;flex:none;display:inline-flex;align-items:center;gap:8px;min-height:0;height:32px;margin:0;padding:0 8px 0 4px;border:0;border-radius:var(--r-sm);background:transparent;box-shadow:none;color:var(--text-2);font-size:13px;cursor:pointer}
+.flow-line .stepnav-item:not(.locked):hover{background:var(--hover);color:var(--text)}
+/* (the legacy .stepnav-item strong is 10px and clamped to two lines) */
+.flow-line .stepnav-item strong{display:block;overflow:visible;color:inherit;font-size:13px;font-weight:500;line-height:1.3;white-space:nowrap;-webkit-line-clamp:none}
+.flow-line .nm-short{display:none}
+.flow-line .stepnav-item.current{color:var(--text)}
+.flow-line .stepnav-item.current strong{font-weight:600}
+.flow-line .stepnav-item.locked{color:var(--text-3);cursor:not-allowed}
+.flow-line .path-dot{display:grid;place-items:center;flex:none;box-sizing:border-box;width:22px;height:22px;border:1.5px solid var(--line-strong);border-radius:50%;background:var(--surface);color:var(--text-2);font-size:11.5px;font-weight:600}
+.flow-line .stepnav-item.done .path-dot{border-color:var(--text);background:var(--text);color:#fff}
+.flow-line .stepnav-item.current .path-dot{border-color:var(--accent);background:var(--accent);color:#fff;box-shadow:0 0 0 3px var(--accent-soft)}
+.flow-line .stepnav-item.locked .path-dot{border-style:dashed;color:var(--text-3)}
+.flow-line .stale-dot{position:absolute;top:3px;left:21px;width:7px;height:7px;border-radius:50%;background:var(--warn-dot);box-shadow:0 0 0 2px var(--surface)}
+/* the joining lines share the row's free width, so the six steps spread across the page */
+.flow-sep{flex:1 1 24px;min-width:16px;height:2px;margin:0 8px;border-radius:1px;background:var(--line-strong)}
+.flow-sep.done{background:var(--text)}
+.doc-head+.flow-line{border-top:1px solid var(--line)}
+.flow-line~.notice{margin:10px 0}
+/* messages from the step bar and from actions (errors, confirmations, "step 3 opens after step 2") float over the top
+   of the page instead of pushing the step down, so a fill-screen step never starts to scroll */
+.deal-toasts{position:fixed;z-index:60;top:calc(var(--topbar-h) + 22px);left:calc(var(--side-w) + (100vw - var(--side-w))/2);display:grid;gap:8px;width:min(680px,calc(100vw - var(--side-w) - 48px));transform:translateX(-50%);pointer-events:none}
+.deal-toasts>.notice{align-items:center;margin:0;pointer-events:auto;box-shadow:var(--shadow-pop)}
+.deal-toasts>.notice>.plain{display:grid;place-items:center;flex:none;width:26px;height:26px;margin-left:auto;padding:0;border-radius:var(--r-sm)}
+.deal-toasts>.notice>.plain:hover{background:rgba(17,18,22,.06)}
+@media(max-width:990px){.deal-toasts{top:calc(var(--topbar-h) + 10px);left:50%;width:calc(100vw - 24px)}}
+/* header menus: About this step, Tools */
+.head-menu{position:relative}
+.head-menu>summary{list-style:none;cursor:pointer}
+.head-menu>summary::-webkit-details-marker{display:none}
+.head-menu>summary.icon-only{width:var(--h-control);padding:0;justify-content:center}
+.head-menu[open]>summary{background:var(--active)}
+.menu-pop{position:absolute;right:0;top:calc(100% + 6px);z-index:30;display:grid;gap:2px;min-width:220px;padding:6px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface);box-shadow:var(--shadow-pop)}
+.menu-pop button{display:flex;align-items:center;gap:9px;width:100%;height:32px;padding:0 10px;border:0;border-radius:var(--r-sm);background:transparent;color:var(--text);font-size:13px;font-weight:500;text-align:left;cursor:pointer}
+.menu-pop button:hover{background:var(--hover)}
+.menu-pop button svg{color:var(--text-3)}
+/* Tools: the overview and the four tools, then "About this step" */
+.tools-menu .menu-pop{width:300px}
+.menu-pop>[role=menu]{display:grid;gap:2px}
+.menu-about{display:grid;gap:4px;margin-top:4px;padding:10px 10px 6px;border-top:1px solid var(--line)}
+.menu-about b{display:flex;align-items:center;gap:6px;color:var(--text);font-size:13px;font-weight:600}
+.menu-about b svg{color:var(--text-3)}
+.menu-about p{margin:0;color:var(--text-2);font-size:12.5px;line-height:1.6}
+/* the read-only and other notices sit between the header and the step */
+.doc-fieldset{display:block;min-width:0}
+.doc-head~.notice{margin:0 0 10px}
+/* Wide screens: the step page's header is the top bar itself (DealWorkspace). Left, after My deals: the deal (back to
+   the overview), the page and the deal's status; right: the six steps and Tools. "DealHack ›" makes room for it, and
+   the workspace badge does too below 1600px. The step's own bar then starts right under the top bar. */
+.top-left{flex:1 1 auto}
+.top-right{flex:none}
+.top-slot{display:flex;align-items:center;gap:10px;margin-right:6px}
+.top-slot:empty{display:none}
+.topbar:has(.top-slot:not(:empty)){z-index:15} /* its Tools menu opens over the step's sticky bar (z-index 12) */
+.top-slot .head-menu>summary{min-height:30px;height:30px;padding:0 10px}
+.topbar .section-head.crumb-page{display:inline-flex;flex-direction:row;align-items:center;gap:6px;min-width:0;margin:0}
+.crumb-page>svg{flex:none;color:var(--line-strong)}
+.crumb-deal-btn{display:inline-flex;align-items:center;gap:6px;min-width:0;height:28px;margin:0 -4px;padding:0 4px;border:0;border-radius:var(--r-sm);background:transparent;color:var(--text-2);font:inherit;cursor:pointer}
+.crumb-deal-btn:hover{background:var(--hover);color:var(--text)}
+.crumb-deal-btn span{min-width:0;max-width:260px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.crumb-deal-btn .avatar{flex:none;border-radius:5px;font-weight:600}
+.topbar .crumb-page h1{flex:none;margin:0;color:var(--text);font-size:13.5px;font-weight:600;line-height:1.3;letter-spacing:0;white-space:nowrap}
+.topbar .crumb-page .deal-status,.topbar .crumb-slot>.deal-status{flex:none;flex-direction:row;margin:0 0 0 4px}
+/* the workflow steps (2–6) are full-window workspaces: no 1580px cap (legacy.css), so they reach the top bar's edges */
+.main-content:has(>.doc-fieldset){max-width:none}
+.main-content:has(>.doc-fieldset):not(:has(>.doc-head)){padding-top:0}
+.main-content:has(>.doc-fieldset):not(:has(>.doc-head))>.notice{margin:0 0 10px}
+.main-content:has(>.doc-fieldset):not(:has(>.doc-head))>.notice:first-child{margin-top:12px}
+.main-content:has(>.doc-fieldset):not(:has(>.doc-head)) .doc-fieldset .action-dock,.main-content:has(>.flow-line) .doc-fieldset .action-dock{border-top-color:transparent}
+@media(max-width:1299px){.topbar:has(.crumb-slot .deal-status) .environment{display:none}}
+/* Not enough room for every step's full name (the bar's own width decides, so the sidebar counts): the current step
+   keeps its full name and the others take their short one; narrower still, the others show the dot only (the full
+   name is in the tooltip). */
+@container flow-line (max-width:1380px){.flow-line .stepnav-item:not(.current) .nm-full{display:none}.flow-line .stepnav-item:not(.current) .nm-short{display:inline}}
+@container flow-line (max-width:1080px){.flow-line>small{display:none}.flow-line>.role-chip{gap:0;padding:0 6px;font-size:0}}
+@container flow-line (max-width:880px){.flow-line .stepnav-item:not(.current) strong{display:none}.flow-line .stepnav-item:not(.current){padding:0 4px}}
+
+@media(max-width:1250px){.deal-ov{grid-template-columns:minmax(0,1fr) 260px;gap:22px}.deal-ov-rail{padding-left:18px}.doc-head .deal-status small{display:none}.doc-head .deal-status{flex:none}}
+@media(max-width:1100px){
+ .deal-ov{grid-template-columns:minmax(0,1fr)}
+ .deal-ov-rail{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px;padding:18px 0 0;border-left:0;border-top:1px solid var(--line)}
+ .deal-ov-rail .rail-note{grid-column:1/-1}
+ .doc-head{flex-wrap:wrap}
+}
+@media(max-width:900px){.deal-path .stepnav{display:flex;overflow-x:auto;scrollbar-width:none;padding:6px 0 2px}.deal-path .stepnav::-webkit-scrollbar{display:none}.deal-path .stepnav-item{flex:0 0 116px}}
+@media(max-width:720px){
+ .record-head{flex-direction:row;align-items:flex-start;gap:12px}
+ .record-head h1{font-size:21px}
+ .record-head .section-actions{display:none}
+ .deal-path{padding:12px 12px 14px}
+ .path-head .flow-progress i{width:56px}
+ .path-next{flex-wrap:wrap}
+ .path-next .btn{width:100%}
+ .deal-ov-rail{grid-template-columns:minmax(0,1fr)}
+ .doc-head{flex-direction:column;align-items:stretch;gap:8px}
+ .doc-id{flex-wrap:wrap;row-gap:4px}
+ .doc-head .deal-status{margin-left:0}
+ .doc-head-nav{justify-content:space-between}
+ .tools-menu .menu-pop{width:min(300px,calc(100vw - 40px))}
+ .crumb-deal,.crumb-deal+svg,.crumb-slot>.deal-status{display:none}
+ .flow-line>small{display:none}
+ .flow-sep{min-width:8px;margin:0 2px}
+}
+/* step 1: the deal's intake as an attribute sheet */
+.deal-summary{padding:20px 24px}
+.deal-summary .summary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 32px;margin:0 0 14px;padding:0;border-top:1px solid var(--line)}
+.deal-summary .summary-grid>div{display:grid;grid-template-columns:132px minmax(0,1fr);align-items:baseline;gap:12px;padding:8px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none}
+.deal-summary .summary-grid span{margin:0;color:var(--text-3);font-size:12.5px}
+.deal-summary .summary-grid strong{font-size:13.5px;font-weight:500;color:var(--text)}
+.deal-summary .desc-panel{border:1px solid var(--line);border-radius:var(--r-md);background:var(--subtle);padding:14px 16px}
+.deal-summary .desc-panel strong{font-size:13px;font-weight:600}
+.deal-summary .desc-panel p{margin-top:6px;font-size:13.5px;line-height:1.6;color:var(--text-2)}
+.deal-summary .page-bottom{justify-content:flex-end;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+
+@media(max-width:720px){
+ .record-head{align-items:flex-start;gap:12px}
+ .record-head .section-actions{max-width:none}
+ .record-head .deal-status{align-items:flex-start}
+ .record-head .deal-status small{text-align:left}
+ .deal-summary{padding:16px}
+ .deal-summary .summary-grid{grid-template-columns:1fr}
+ .deal-summary .summary-grid>div{grid-template-columns:116px minmax(0,1fr)}
+}
+
+/* deal tools: Research & completeness, Buyer Q&A, Delivery bundle */
+.score-badge{display:inline-flex;align-items:baseline;gap:3px;padding:8px 12px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--subtle);box-shadow:none}
+.score-badge strong{font:600 26px/1 var(--font-ui);letter-spacing:-.02em;color:var(--text);font-variant-numeric:tabular-nums}
+.score-badge small{color:var(--text-3);font-size:12px;font-weight:500}
+.meter{height:6px;border-radius:6px;background:var(--active);overflow:hidden}
+.meter i{border-radius:6px;background:var(--good-dot)}
+.topic-grid{gap:12px}
+.topic-card{border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface);box-shadow:var(--shadow-card);padding:14px}
+.topic-head{gap:10px;margin-bottom:10px}
+.topic-head b{font-size:13.5px;font-weight:600;color:var(--text)}
+.topic-head .pill{max-width:62%;text-align:left}
+.internal-line{margin:0 0 8px;padding-left:10px;border-left:2px solid var(--line);color:var(--text-2);font-size:13px;line-height:1.5}
+.internal-line small{margin-bottom:2px;color:var(--text-3);font-size:11.5px}
+.finding-row p{color:var(--text);font-size:13px}
+.finding-row small{color:var(--text-3);font-size:11.5px}
+.auto-research b{color:var(--text)}
+.qa-item{border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface);box-shadow:var(--shadow-card);padding:12px 14px}
+.qa-item-head b{color:var(--text);font-size:13px;font-weight:600}
+.qa-item input,.qa-item textarea{border-color:var(--line-strong);border-radius:var(--r-sm);padding:7px 10px;font-size:13.5px;color:var(--text)}
+.qa-item input:focus,.qa-item textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(47,111,235,.14)}
+.approval-bar{border-top-color:var(--line)}
+.approval-bar p{color:var(--text-2);font-size:12.5px}
+.approval-bar small{color:var(--text-3);font-size:12px}
+
+/* the small marks on step tabs (✓, counts) */
+.step-mark{font-weight:600}
+.step-mark.good{background:var(--good-soft);color:var(--good)}
+.step-mark.bad{background:var(--bad-soft);color:var(--bad)}
+.step-mark.muted{background:var(--gray-soft);color:var(--text-2)}

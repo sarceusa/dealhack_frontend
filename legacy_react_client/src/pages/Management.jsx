@@ -1,6 +1,6 @@
 import React,{useEffect,useState} from 'react';import {Link,useNavigate,useSearchParams} from 'react-router-dom';
-import {ArrowRight,ChevronLeft,ChevronRight,Save,Plus,UserPlus,Search,Lock,Check} from 'lucide-react';
-import {api,dateTime,INDUSTRIES} from '../lib/api.js';
+import {ArrowRight,ChevronLeft,ChevronRight,Save,Plus,UserPlus,Search,Lock,Check,ImagePlus} from 'lucide-react';
+import {api,dateTime,INDUSTRIES,uploadFile} from '../lib/api.js';
 import {SectionHead,Notice,Loading,Stat,StatePill,Empty,Button,TextField,Field,SaveState,UnsavedBanner} from '../components/UI.jsx';
 import {useSaver,useUnsavedGuard,useAutosave} from '../lib/save.js';
 import {useAuth} from '../App.jsx';
@@ -80,20 +80,22 @@ function ColorField({label,value,onChange,placeholder}){return <Field label={lab
 const Section=({title,note,children})=><section className="settings-section"><div className="settings-section-head"><h4>{title}</h4>{note&&<small className="muted">{note}</small>}</div>{children}</section>;
 // Brand settings. Admin emails and calendar apply at once; representation, domain, opener, channels and CIM colours
 // are brand rules: an administrator's change waits for the owner (Owner → Approvals).
-function BrandForm({brand,onSaved,onDirty}){const {user}=useAuth();const owner=user.role==='owner';const init=raw=>{const p=raw.pendingChanges?.changes||{};const b={...raw,...p,cimTheme:p.cimTheme||raw.cimTheme};return {adminEmails:b.adminEmails.join(', '),rep:repRows(b.representation),calendarSheetId:b.calendarSheetId,calendarTab:b.calendarTab,primary:b.cimTheme.primary||'',accent:b.cimTheme.accent||'',domain:b.domain,opener:b.opener,channels:b.channels,timezone:b.calendarRules?.timezone||'',holidays:(b.calendarRules?.holidays||[]).join(', ')}};
+function BrandForm({brand,onSaved,onDirty}){const {user}=useAuth();const owner=user.role==='owner';const init=raw=>{const p=raw.pendingChanges?.changes||{};const b={...raw,...p,cimTheme:p.cimTheme||raw.cimTheme};return {adminEmails:b.adminEmails.join(', '),ownerEmails:(b.ownerEmails||[]).join(', '),representationBrand:b.representationBrand||'',rep:repRows(b.representation),calendarSheetId:b.calendarSheetId,calendarTab:b.calendarTab,primary:b.cimTheme.primary||'',accent:b.cimTheme.accent||'',domain:b.domain,opener:b.opener,channels:b.channels,timezone:b.calendarRules?.timezone||'',holidays:(b.calendarRules?.holidays||[]).join(', '),cimNotice:b.cimNotice||'',cimAbout:b.cimAbout||''}};
  const [f,setF]=useState(()=>init(brand)),[msg,setMsg]=useState(null),[saveState,runSave]=useSaver();const busy=saveState.status==='saving';const set=(k,v)=>setF(x=>({...x,[k]:v}));
  const dirty=JSON.stringify(f)!==JSON.stringify(init(brand));useUnsavedGuard(dirty);useEffect(()=>{onDirty?.(dirty)},[dirty]);
  const setRep=(i,k,v)=>set('rep',f.rep.map((r,j)=>j===i?{...r,[k]:v}:r));
  const save=async(e,auto)=>{e?.preventDefault();if(!auto)setMsg(null);const theme={};if(f.primary)theme.primary=f.primary;if(f.accent)theme.accent=f.accent;
   const representation=Object.fromEntries(f.rep.filter(r=>r.industry&&(r.noun||r.specialty)).map(r=>[r.industry,{noun:r.noun,specialty:r.specialty}]));
-  try{const r=await runSave(()=>api.patch(`/admin/brands/${brand._id}`,{adminEmails:f.adminEmails,representation,calendarSheetId:f.calendarSheetId,calendarTab:f.calendarTab,cimTheme:theme,domain:f.domain,opener:f.opener,channels:f.channels,calendarRules:{...brand.calendarRules,timezone:f.timezone,holidays:f.holidays}}));if(!r)return;onSaved(r.brand);if(!auto)setF(init(r.brand));setMsg({tone:'success',text:r.notice})}catch(err){setMsg({tone:'error',text:err.message})}};
+  try{const r=await runSave(()=>api.patch(`/admin/brands/${brand._id}`,{adminEmails:f.adminEmails,ownerEmails:f.ownerEmails,representationBrand:f.representationBrand,representation,calendarSheetId:f.calendarSheetId,calendarTab:f.calendarTab,cimTheme:theme,domain:f.domain,opener:f.opener,channels:f.channels,calendarRules:{...brand.calendarRules,timezone:f.timezone,holidays:f.holidays},cimNotice:f.cimNotice,cimAbout:f.cimAbout}));if(!r)return;onSaved(r.brand);if(!auto)setF(init(r.brand));setMsg({tone:'success',text:r.notice})}catch(err){setMsg({tone:'error',text:err.message})}};
  useAutosave({dirty,delay:2500,deps:[f],save:()=>save(null,true)});
  const pending=brand.pendingChanges,rule=owner?null:'Brand rule: waits for owner approval.';
  return <form className="panel form-panel brand-settings" onSubmit={save}><div className="panel-heading"><div><span className="eyebrow">BRAND SETTINGS</span><h3>{brand.name}</h3><small className="muted">{owner?'Changes apply at once and are recorded in the audit log.':'Contacts and calendar apply at once; brand rules wait for the owner.'}</small></div><SaveState state={saveState}/></div><UnsavedBanner dirty={dirty} state={saveState} auto/>{msg&&<Notice tone={msg.tone} onClose={()=>setMsg(null)}>{msg.text}</Notice>}
   {pending&&<Notice tone="warn">Waiting for owner approval since {dateTime(pending.createdAt)}: {Object.keys(pending.changes).join(', ')}.{owner&&<> <Link to="/owner/approvals" className="plain-link">Review in Approvals <ArrowRight size={13}/></Link></>}</Notice>}
   <Section title="Contacts & domain"><div className="form-grid">
-   <TextField label="Admin email recipients" value={f.adminEmails} onChange={v=>set('adminEmails',v)} hint="Comma-separated. Receives the Listing Info for Admin (decision Q3)." placeholder="listings@brand.com"/>
-   <TextField label="Brand domain" value={f.domain} onChange={v=>set('domain',v)} placeholder="websiteclosers.com" hint={rule}/></div></Section>
+   <TextField label="Admin email recipients" value={f.adminEmails} onChange={v=>set('adminEmails',v)} hint="Comma-separated. Receives the Listing Info for Admin and the 24-hour listing reminder." placeholder="listings@brand.com"/>
+   <TextField label="Owner / leadership emails" value={f.ownerEmails} onChange={v=>set('ownerEmails',v)} hint="Comma-separated. Also receive the Listing Info for Admin and the 24-hour listing reminder." placeholder="owner@brand.com"/>
+   <TextField label="Brand domain" value={f.domain} onChange={v=>set('domain',v)} placeholder="websiteclosers.com" hint={rule}/>
+   <TextField label="Representation brand line" value={f.representationBrand} onChange={v=>set('representationBrand',v)} placeholder="WebsiteClosers.com" hint={<>Printed under "This Company is Represented by:" in the Listing Info for Admin. Empty: the brand name.{rule?<> {rule}</>:null}</>}/></div></Section>
   <Section title="Marketplace" note={rule}><div className="form-grid">
    <TextField label="Marketplace opener" wide value={f.opener} onChange={v=>set('opener',v)} hint="Every marketplace description must start with this phrase. Leave empty for none."/>
    <Field label="Default publication channels" wide><span className="chip-group">{CHANNELS.map(ch=>{const on=f.channels.includes(ch);return <label key={ch} className={'chip-toggle'+(on?' on':'')}><input type="checkbox" checked={on} onChange={e=>set('channels',e.target.checked?[...f.channels,ch]:f.channels.filter(c=>c!==ch))}/>{on&&<Check size={13}/>}{ch}</label>})}</span></Field></div></Section>
@@ -106,10 +108,28 @@ function BrandForm({brand,onSaved,onDirty}){const {user}=useAuth();const owner=u
    <ColorField label="Primary colour" value={f.primary} onChange={v=>set('primary',v)} placeholder="#0A3D62"/>
    <ColorField label="Accent colour" value={f.accent} onChange={v=>set('accent',v)} placeholder="#38B2AC"/></div>
    <div className="cim-preview" style={{background:HEX.test(f.primary)?f.primary:'#0A3D62'}} aria-hidden="true"><span className="cim-preview-rule" style={{background:HEX.test(f.accent)?f.accent:'#38B2AC'}}/><small>CONFIDENTIAL INFORMATION MEMORANDUM</small><b>{brand.name}</b></div></Section>
+  <Section title="CIM logo & brand pages" note={<>The brand writes these pages; the AI never does. A CIM without them leaves the page out and shows a Major finding the broker must clear.{rule&&<> {rule}</>}</>}>
+   <BrandLogo brand={brand} owner={owner} onSaved={onSaved}/>
+   <div className="form-grid">
+    <TextField label="Important Notice" wide rows={6} value={f.cimNotice} onChange={v=>set('cimNotice',v)} hint="The confidentiality and disclaimer page after the cover. Blank lines start new paragraphs. Up to 4,000 characters." maxLength={4000}/>
+    <TextField label="About Us" wide rows={5} value={f.cimAbout} onChange={v=>set('cimAbout',v)} hint="The brand's own page, before the Seller Interview appendix. Up to 4,000 characters." maxLength={4000}/></div></Section>
   <Section title="Representation by business type" note={<>“This {'{noun}'} is Represented by: {brand.name} – {'{specialty}'}”. Empty rows use the built-in default (Q5).{rule&&<> {rule}</>}</>}>
    {f.rep.length?<table className="mini-table rep-table"><thead><tr><th>Business type</th><th>Noun</th><th>Specialty line</th><th></th></tr></thead><tbody>{f.rep.map((r,i)=><tr key={i}><td><select value={r.industry} onChange={e=>setRep(i,'industry',e.target.value)}><option value="">Choose…</option>{INDUSTRIES.map(x=><option key={x}>{x}</option>)}</select></td><td><input value={r.noun} onChange={e=>setRep(i,'noun',e.target.value)} placeholder="Company"/></td><td><input value={r.specialty} onChange={e=>setRep(i,'specialty',e.target.value)} placeholder="Technology Business Brokers"/></td><td><Button type="button" kind="ghost" onClick={()=>set('rep',f.rep.filter((_,j)=>j!==i))}>Remove</Button></td></tr>)}</tbody></table>:<p className="muted">No custom lines. Every business type uses the default.</p>}
    <Button type="button" kind="outline" onClick={()=>set('rep',[...f.rep,{industry:'',noun:'',specialty:''}])}><Plus size={15}/> Add business type</Button></Section>
   <div className="page-bottom sticky-save"><span>{dirty?'Unsaved changes save automatically in a moment.':'All changes saved.'}</span><Button type="submit" loading={busy} disabled={!dirty&&!busy}><Save size={15}/> Save {brand.name}</Button></div></form>}
+
+// The brand's logo on every CIM (cover card and footer). The owner uploads or removes it; administrators see it.
+function BrandLogo({brand,owner,onSaved}){
+ const [busy,setBusy]=useState(false),[msg,setMsg]=useState(null),[stamp,setStamp]=useState(Date.now());
+ const done=r=>{onSaved(r.brand);setStamp(Date.now());setMsg({tone:'success',text:r.notice})};
+ const upload=async e=>{const file=e.target.files?.[0];e.target.value='';if(!file)return;setBusy(true);setMsg(null);try{done(await uploadFile(`/admin/brands/${brand._id}/logo`,file))}catch(err){setMsg({tone:'error',text:err.message})}finally{setBusy(false)}};
+ const remove=async()=>{if(!window.confirm(`Remove the ${brand.name} logo from new CIMs?`))return;setBusy(true);setMsg(null);try{done(await api.del(`/admin/brands/${brand._id}/logo`))}catch(err){setMsg({tone:'error',text:err.message})}finally{setBusy(false)}};
+ return <div className="brand-logo">{msg&&<Notice tone={msg.tone} onClose={()=>setMsg(null)}>{msg.text}</Notice>}
+  <div className="brand-logo-row">{brand.hasLogo?<img className="brand-logo-img" src={`/api/admin/brands/${brand._id}/logo?v=${stamp}`} alt={`${brand.name} logo`}/>:<span className="brand-logo-empty">No logo yet</span>}
+   {owner?<span className="brand-logo-actions"><label className={'btn outline'+(busy?' disabled':'')}><ImagePlus size={14}/> {brand.hasLogo?'Replace logo':'Upload logo'}<input type="file" accept="image/png,image/jpeg" hidden onChange={upload} disabled={busy}/></label>
+    {brand.hasLogo&&<Button type="button" kind="ghost" onClick={remove} loading={busy}>Remove</Button>}</span>
+   :<small className="muted">Only the owner changes the logo.</small>}</div>
+  <small className="muted">A .png with a transparent background works best (.jpg also accepted, up to 5 MB). It sits on a white card on the cover and small in each page's footer.</small></div>}
 
 // D36: the owner changes roles and administrator access; brand admins switch the access of their brokers off or on.
 // Your own access and the owner's account are not editable here; the server keeps at least one active admin per brand.
@@ -162,7 +182,7 @@ function InviteForm({onDone,onCancel}){const {user}=useAuth();const owner=user.r
 function Overview(){const nav=useNavigate(),[data,error]=useLoad('/admin/overview');if(error)return <Fail error={error}/>;if(!data)return <Loading/>;
  const max=Math.max(1,...data.stages.map(s=>s.count));
  return <div className="stack"><div className="stat-grid"><Stat label="Deals" value={data.total} sub={`${data.createdLast30} created in 30 days`}/><Stat label="Launched (30 days)" value={data.launchedLast30}/><Stat label="Open CIM findings" value={data.openFindings}/><Stat label="Failed or blocked jobs" value={data.failedJobs}/><Stat label="Failed emails" value={data.failedEmails}/></div>
-  <div className="panel form-panel"><h3>Deals by stage</h3><table className="mini-table stage-bars"><tbody>{data.stages.map(s=><tr key={s.stage}><td>{s.stage}</td><td className="bar-cell"><span className="bar" style={{width:`${s.count/max*100}%`}} title={`${s.stage}: ${s.count}`}/></td><td className="num">{s.count}</td></tr>)}</tbody></table></div>
+  <div className="panel form-panel"><h3>Deals by stage</h3><table className="mini-table stage-bars"><tbody>{data.stages.map(s=><tr key={s.stage}><td>{s.stage}</td><td className="bar-cell">{s.count>0&&<span className="bar" style={{width:`${s.count/max*100}%`}} title={`${s.stage}: ${s.count}`}/>}</td><td className="num">{s.count}</td></tr>)}</tbody></table></div>
   <div className="panel form-panel"><h3>Deals by brand</h3><table className="mini-table"><tbody>{data.brands.map(b=><tr key={b.brand}><td>{b.brand}</td><td className="num">{b.count}</td></tr>)}</tbody></table>
    <div className="tool-actions"><Button kind="outline" onClick={()=>nav('/admin/queue')}>Open work queue <ArrowRight size={15}/></Button><Button kind="outline" onClick={()=>nav('/admin/registry')}>Deal registry <ArrowRight size={15}/></Button></div></div></div>}
 

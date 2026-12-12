@@ -1,0 +1,78 @@
+/* Forms and small pages: Create deal (numbered section cards, file drop areas, a sticky action bar), Edit intake,
+   Notifications (inbox list), Settings (one narrow column) and Deal walkthrough (record rows). */
+
+/* Create deal: numbered section cards with a header bar */
+.intake-form{counter-reset:form-section}
+.intake-form>.panel{margin-bottom:16px;padding:0;counter-increment:form-section}
+.intake-form>.panel>.panel-heading{display:flex;align-items:center;gap:12px;margin:0;padding:14px 20px;border-bottom:1px solid var(--line)}
+.intake-form>.panel>.panel-heading::before{content:counter(form-section);display:grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;background:var(--text);color:#fff;font-size:12px;font-weight:600}
+.intake-form>.panel>.panel-heading>div,.intake-form>.panel>.panel-heading>h3{flex:1;min-width:0;margin:0}
+.intake-form>.panel>.panel-heading .eyebrow{display:block;margin-bottom:1px}
+.intake-form>.panel>.form-grid{padding:18px 20px 20px}
+.form-grid{column-gap:16px;row-gap:16px}
+
+/* the action bar stays in view at the bottom of a long form */
+.form-footer{border-top:1px solid var(--line)}
+.form-footer>span{color:var(--text-3);font-size:12.5px}
+.intake-form>.form-footer{position:sticky;bottom:0;z-index:4;margin-top:16px;padding:12px 0;background:rgba(255,255,255,.94);-webkit-backdrop-filter:saturate(1.4) blur(8px);backdrop-filter:saturate(1.4) blur(8px)}
+
+/* file pickers as drop areas; the input itself stays (the browser test sets files on it) */
+.formfield input[type=file]:where(:not(.wb *)){display:block;width:100%;min-height:0;padding:10px 12px;border:1px dashed var(--line-strong);border-radius:var(--r-md);background:var(--subtle);box-shadow:none;color:var(--text-3);font-size:12.5px;cursor:pointer;transition:border-color .12s,background-color .12s}
+.formfield input[type=file]:where(:not(.wb *)):hover{border-color:var(--accent);background:var(--accent-soft)}
+.formfield input[type=file]:where(:not(.wb *))::file-selector-button{height:28px;margin-right:10px;padding:0 10px;border:1px solid var(--line-strong);border-radius:var(--r-sm);background:var(--surface);color:var(--text);font:500 12.5px var(--font-ui);cursor:pointer}
+.file-selection>div{gap:10px;padding:8px 10px;border-color:var(--line);border-radius:var(--r-sm);background:var(--surface);color:var(--text);font-size:13px}
+.file-selection>div>svg{color:var(--text-3);flex:none}
+.file-selection small{color:var(--text-3);font-size:12px}
+.file-selection button{padding:2px 6px;border-radius:var(--r-sm);color:var(--bad);font-size:12.5px;font-weight:500}
+.file-selection button:hover{background:var(--bad-soft)}
+.notice.warning{background:var(--warn-soft);border-color:var(--warn-line);color:var(--warn)}
+.dup-warning a{color:inherit;text-decoration:underline;font-weight:500}
+
+/* Edit intake (deal step 1): a modal over the deal summary; the modal's footer holds Cancel and Save intake */
+dialog.modal.intake-modal{width:min(1000px,calc(100vw - 32px));max-height:calc(100vh - 48px)}
+@media(min-width:900px){.intake-edit>.form-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.intake-edit .checkbox-row{align-self:end;padding-bottom:10px}}
+.intake-edit>.form-grid{padding:16px 0 4px;row-gap:14px}
+.intake-edit>.subsection{margin:16px 0 0;padding-top:14px}
+.intake-edit>.notice{margin:14px 0 0}
+
+/* Notifications: an inbox list */
+.inbox-list{padding:0;overflow:hidden}
+.notice-row{gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);color:var(--text-2)}
+.notice-row:last-child{border-bottom:0}
+.notice-row:hover{background:var(--subtle)}
+.notice-row strong{color:var(--text-2);font-size:13.5px;font-weight:500}
+.notice-row.unread strong{color:var(--text);font-weight:600}
+.notice-row small{color:var(--text-3);font-size:12.5px}
+.notice-row>span{color:var(--text-3);font-size:12px;font-variant-numeric:tabular-nums}
+.notice-row .dot{width:7px;height:7px;background:var(--gray-dot)}
+.notice-row .dot.good{background:var(--good-dot)}
+.notice-row .dot.amber{background:var(--warn-dot)}
+.notice-row .dot.error{background:var(--bad-dot)}
+.inbox-list>.empty{padding:48px 20px}
+
+/* Settings: one readable column */
+.settings-page{max-width:860px}
+.settings-page>.panel{margin-bottom:16px}
+.settings-page .page-bottom{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+.settings-page .page-bottom>span{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;color:var(--text-2);font-size:12.5px}
+.settings-section{border-top-color:var(--line)}
+.settings-section-head h4{font-size:14px;font-weight:600}
+
+/* Deal walkthrough: record rows */
+.records.walk-records{--rec-cols:minmax(240px,1.3fr) minmax(240px,1.7fr) 150px 128px}
+.walk-resume{display:flex;align-items:center;gap:10px;color:var(--text-2);font-size:13px;line-height:1.4}
+.walk-resume>b{display:grid;place-items:center;flex:none;width:22px;height:22px;border-radius:50%;background:var(--accent-soft);color:var(--accent-ink);font-size:11.5px;font-weight:600}
+.walk-go{display:inline-flex;align-items:center;justify-content:flex-end;gap:6px;color:var(--text-2);font-size:12.5px;font-weight:500}
+.record-row:hover .walk-go{color:var(--text)}
+
+@media(max-width:720px){
+ .intake-form>.panel>.panel-heading{padding:12px 16px}
+ .intake-form>.panel>.form-grid{padding:14px 16px 16px}
+ .intake-form>.form-footer>span{display:none}
+ .notice-row{flex-wrap:wrap;padding:12px 14px}
+ .notice-row>span{order:3;width:100%;padding-left:19px}
+ .walk-records .record-row{grid-template-areas:'deal go' 'resume resume'}
+ .walk-records .walk-resume{grid-area:resume;padding-left:50px}
+ .walk-records .walk-go{grid-area:go;align-self:start;padding-top:4px}
+}
+.file-uploader input[type=file]{border-color:var(--line-strong);border-radius:var(--r-sm);color:var(--text-2)}

@@ -1,0 +1,4 @@
+/* Defaults at zero specificity (:where), so page rules always win over them. */
+/* An element with the hidden attribute stays hidden whatever display a class gives it (file inputs, step panes). */
+[hidden]{display:none!important}
+:where(button,[role=button],summary){-webkit-tap-highlight-color:transparent}

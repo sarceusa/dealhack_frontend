@@ -1,4 +1,4 @@
-import React from 'react';
+import React,{useLayoutEffect,useRef} from 'react';
 import {useSearchParams} from 'react-router-dom';
 import {Check,AlertCircle,Info,ChevronRight} from 'lucide-react';
 
@@ -24,16 +24,28 @@ function Mark({tone='muted',text}){
 // Pane that stays mounted while hidden, so unsaved edits survive a tab switch.
 export function Pane({show,children}){return <div className="step-pane" hidden={!show}>{children}</div>}
 
-// reasons: [{text,onClick?}] — why the primary action is not available yet. Empty → "ready".
-export function ActionDock({status,reasons=[],ready,children}){
- return <div className="action-dock" role="region" aria-label="Step actions">
-  <div className="dock-info"><div className="dock-status">{status}</div>
-   {reasons.length?<div className="dock-reasons"><span className="dock-reasons-label"><AlertCircle size={13}/> To continue:</span>{reasons.map(r=>r.onClick
+// The step's bar, at the top of the step and sticky under the app's top bar: the step's title or tabs (lead), its
+// status, its actions, and on a second line why the primary action is not available yet (reasons) or that it is ready.
+// reasons: [{text,onClick?}] — empty → "ready".
+// Its height is published as --dock-h so the step's rails can stick right under it.
+export function ActionDock({lead,status,reasons=[],ready,children}){
+ const ref=useRef(null);
+ useLayoutEffect(()=>{const el=ref.current,root=document.documentElement;if(!el||typeof ResizeObserver==='undefined')return;
+  const set=()=>root.style.setProperty('--dock-h',`${getComputedStyle(el).position==='sticky'?el.offsetHeight:0}px`);
+  const ro=new ResizeObserver(set);ro.observe(el);set();return()=>{ro.disconnect();root.style.removeProperty('--dock-h')}},[]);
+ return <div ref={ref} className="action-dock" role="region" aria-label="Step actions">
+  <div className="dock-row">{lead&&<div className="dock-lead">{lead}</div>}<div className="dock-status">{status}</div><div className="dock-actions">{children}</div></div>
+  {reasons.length?<div className="dock-info dock-reasons"><span className="dock-reasons-label"><AlertCircle size={13}/> To continue:</span>{reasons.map(r=>r.onClick
     ?<button type="button" key={r.text} className="dock-chip link" onClick={r.onClick}>{r.text}<ChevronRight size={12}/></button>
     :<span key={r.text} className="dock-chip">{r.text}</span>)}</div>
-    :ready?<div className="dock-ready"><Check size={13} strokeWidth={3}/> {ready}</div>:null}</div>
-  <div className="dock-actions">{children}</div>
+   :ready?<div className="dock-info"><div className="dock-ready"><Check size={13} strokeWidth={3}/> {ready}</div></div>:null}
  </div>;
+}
+
+// The step's progress track: [{label, state:'done'|'current'|'todo'|'bad'}] and an optional note. A row under the step's
+// bar, or a vertical list when placed in a rail card (.rail-track).
+export function StepTrack({items,note}){
+ return <div className="step-track"><ol>{items.map((t,i)=><li key={i} className={t.state}><span className="track-dot">{t.state==='done'?<Check size={10} strokeWidth={3.5}/>:null}</span>{t.label}</li>)}</ol>{note&&<span className="track-note">{note}</span>}</div>;
 }
 
 // Stale / warning / error notices of a step, grouped into one compact box. Hidden when every child renders nothing.

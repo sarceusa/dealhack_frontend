@@ -1,0 +1,110 @@
+/* Steps 4–6 (Listings.jsx, Launch.jsx, Relaunch.jsx): the listing checks rail, the Company Overview grid, the AI box,
+   the Listing Info for Admin sheet, channels, the email-blast calendar, the package check and launch states, and the
+   relaunch choices. Same layout as before; colours, radii and type from the tokens. */
+
+/* step 4 · listing content */
+.pane-title{font-size:14px;font-weight:600;color:var(--text);letter-spacing:-.01em}
+.pane-empty{border-color:var(--line-strong);border-radius:var(--r-md);background:var(--subtle);color:var(--text-2);font-size:13px}
+
+.listing-checks{border-color:var(--line);border-radius:var(--r-md);background:var(--surface);box-shadow:var(--shadow-card);font-size:12.5px}
+.lc-row{color:var(--text-2)}
+.lc-row b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
+.lc-row.bad b{color:var(--bad)}
+.lc-row.ok b{color:var(--good)}
+.lc-meter{height:4px;border-radius:2px;background:var(--gray-soft)}
+.lc-meter b{border-radius:2px;background:var(--accent)}
+.lc-meter b.bad{background:var(--bad-dot)}
+.lc-rules{color:var(--text-2)}
+.lc-rules li::marker{color:var(--text-3)}
+.lc-issues{border:1px solid transparent;border-radius:var(--r-sm);line-height:1.45}
+.lc-issues b{font-weight:600}
+.lc-issues.bad{border-color:var(--bad-line);background:var(--bad-soft);color:#7A2E2A}
+.lc-issues.bad b{color:var(--bad)}
+.lc-issues.warn{border-color:var(--warn-line);background:var(--warn-soft);color:#6B4300}
+.lc-issues.warn b{color:var(--warn)}
+.lc-issues.ok{border-color:var(--good-line);background:var(--good-soft);color:var(--good);font-weight:500}
+
+.overview-grid .ov-count{color:var(--text-3);font-size:11px;font-variant-numeric:tabular-nums}
+.relaunch-details{border-color:var(--line);border-radius:var(--r-md);background:var(--surface)}
+.relaunch-details summary{color:var(--text);font-weight:600;font-size:13px}
+.relaunch-compare .mini-table td{font-size:12.5px}
+
+/* "Ask AI to change…" */
+.ai-box>summary{color:var(--text);font-size:13px;font-weight:500}
+.ai-box>summary svg{color:var(--accent)}
+.ai-box .field>span{display:block;margin-bottom:6px;color:var(--text-2);font-size:12.5px;font-weight:500}
+.ai-box-preview{border-color:var(--accent-line);border-radius:var(--r-md);background:var(--subtle)}
+
+/* listing versions */
+.vv-titles b{color:var(--text);font-weight:600}
+.vv-titles small{color:var(--text-2)}
+.vv-text{border-left:2px solid var(--line-strong);color:var(--text);font-size:13.5px}
+
+/* step 5 · Listing Info for Admin, a document sheet */
+.admin-info-doc{border-color:var(--line);border-radius:var(--r-lg);background:var(--surface);box-shadow:var(--shadow-card)}
+.admin-doc-title{border-bottom:1px solid var(--line-strong)}
+.admin-doc-title h3{font-size:18px;font-weight:600;letter-spacing:-.01em;color:var(--text)}
+.admin-doc-title small{color:var(--text-2);font-size:12.5px}
+.admin-row{border-bottom-color:var(--line);font-size:13px;color:var(--text)}
+.admin-row b{color:var(--text-2);font-weight:500}
+.admin-row strong{font-weight:600}
+.admin-row small{color:var(--text-3);font-size:12px}
+
+.channel-chip{border-color:var(--line-strong);border-radius:var(--r-sm);background:var(--surface);color:var(--text-2);font-size:12.5px;font-weight:500}
+.channel-chip:hover{background:var(--hover)}
+.channel-chip.on{border-color:var(--accent-line);background:var(--accent-soft);color:var(--accent-ink);font-weight:500}
+.channel-chip input{accent-color:var(--accent)}
+.integration-status>div{border-color:var(--line);border-radius:var(--r-md);background:var(--surface);color:var(--text-2);font-size:12px}
+.integration-status b{color:var(--text);font-weight:600;font-size:13px}
+.integration-status svg{color:var(--text-3)}
+.override-box{border-color:var(--line-strong);border-radius:var(--r-md)}
+.override-box summary{color:var(--text);font-weight:600;font-size:12.5px}
+
+/* the slot in the action dock (Management's calendar chips are styled with the consoles) */
+.dock-status .slot-chip{border-color:var(--accent-line);border-radius:var(--r-sm);background:var(--accent-soft);color:var(--accent-ink);font-weight:500;font-size:12.5px}
+.dock-status .slot-chip.new{border-color:var(--warn-line);background:var(--warn-soft);color:var(--warn)}
+
+/* email-blast calendar: free slots green, taken grey, this deal's slot blue, the picked slot ringed amber */
+.launch-calendar .cal-head .tool-actions b{color:var(--text);font-size:13px;font-weight:600}
+.cal-dow{color:var(--text-3);font-weight:500}
+.cal-day{border-color:var(--line);border-radius:var(--r-sm);background:var(--surface)}
+.cal-day.weekend{background:var(--subtle)}
+.cal-day.holiday{border-color:var(--warn-line);background:var(--warn-soft)}
+.cal-holiday{color:var(--warn)}
+.cal-num{color:var(--text-3);font-variant-numeric:tabular-nums}
+.cal-slot{border-radius:4px;font-weight:500}
+.cal-slot.free{border-color:var(--good-line);background:var(--good-soft);color:var(--good)}
+.cal-slot.free:not(:disabled):hover{border-color:var(--good-dot)}
+.cal-slot.taken{background:var(--gray-soft);color:var(--text-3)}
+.cal-slot.mine{border-color:var(--accent);background:var(--accent);color:#fff}
+.cal-slot.picked{outline:2px solid var(--warn-dot);outline-offset:1px}
+
+/* package check and launch states */
+.check-list li{color:var(--text)}
+.check-list li b{font-weight:500}
+.check-list li.ok svg{color:var(--good-dot)}
+.check-list li.bad svg{color:var(--bad-dot)}
+.check-list li small{color:var(--bad)}
+.launch-ladder li b{color:var(--text);font-weight:500}
+.launch-ladder li small{color:var(--text-2)}
+.launch-ladder li .n{border-color:var(--line-strong);background:var(--surface);color:var(--text-3);font-weight:600}
+.launch-ladder li.done .n{border-color:var(--good-line);background:var(--good-soft);color:var(--good)}
+.launch-ladder li.stale .n,.launch-ladder li.failed .n{border-color:var(--bad-line);background:var(--bad-soft);color:var(--bad)}
+.event-box{border-top-color:var(--line)}
+.plain-list li{color:var(--text);font-size:13px}
+
+/* step 6 · relaunch */
+.option-box>b{color:var(--text);font-size:13px;font-weight:600}
+.radio-row{border-color:var(--line);border-radius:var(--r-md);background:var(--surface);transition:border-color .12s,background-color .12s}
+.radio-row:hover{background:var(--subtle)}
+.radio-row:has(input:checked){border-color:var(--accent);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent)}
+.radio-row strong{color:var(--text);font-size:13px;font-weight:600}
+.radio-row small{color:var(--text-2);font-size:12.5px}
+.relaunch-areas .checkbox-row strong{color:var(--text);font-weight:600}
+.relaunch-preview{border:1px solid var(--line);border-radius:var(--r-md);background:var(--subtle);font-size:13px}
+.relaunch-preview>b{color:var(--text);font-weight:600}
+.relaunch-preview .tone-good{color:var(--good)}
+.relaunch-preview .tone-bad{color:var(--bad)}
+.relaunch-preview .tone-amber{color:var(--warn)}
+.history-entry{border-bottom-color:var(--line);color:var(--text-2);font-size:13px}
+.history-entry b{color:var(--text);font-weight:600}

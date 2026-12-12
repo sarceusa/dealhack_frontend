@@ -1,0 +1,110 @@
+/* Admin and Owner consoles (Management.jsx, Owner.jsx), Listing examples, Coming soon / Access denied and the deal
+   switcher. Same layout as before; colours, radii and type from the tokens. The CIM colour preview keeps the brand's
+   own colours: it shows what the CIM will look like. */
+
+/* switches and toggle chips */
+.switch{color:var(--text-2);font-weight:500;font-size:12.5px}
+.switch-track{background:var(--line-strong)}
+.switch-track:after{box-shadow:0 1px 2px rgba(17,18,22,.2)}
+.switch input:checked+.switch-track{background:var(--accent)}
+.switch input:focus-visible+.switch-track{box-shadow:0 0 0 3px rgba(47,111,235,.25)}
+.chip-toggle{position:relative;border-color:var(--line-strong);border-radius:var(--r-sm);background:var(--surface);color:var(--text-2);font-size:12.5px;font-weight:500}
+.chip-toggle:hover{background:var(--hover)}
+.chip-toggle.on{border-color:var(--accent-line);background:var(--accent-soft);color:var(--accent-ink)}
+.chip-toggle:focus-within{box-shadow:0 0 0 3px rgba(47,111,235,.2)}
+
+/* Brokers & access */
+.um-toolbar{border-color:var(--line)}
+.um-search{border-color:var(--line-strong);border-radius:var(--r-sm);background:var(--surface);color:var(--text-3)}
+.um-search:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px rgba(47,111,235,.14)}
+.um-table th{color:var(--text-3);font-size:12px;font-weight:500;text-transform:none;letter-spacing:0;border-bottom-color:var(--line)}
+.um-table td{border-bottom-color:var(--line)}
+.um-table tr:hover td{background:var(--subtle)}
+.um-table tr.flash td{background:var(--accent-soft)}
+.um-person small{color:var(--text-3);font-size:12px}
+.um-avatar{background:var(--gray-soft);color:var(--text-2);font-weight:600;font-size:12.5px}
+.um-brand{color:var(--text);font-weight:500}
+.um-access-row.off .um-brand{color:var(--text-3)}
+.um-when{color:var(--text-2);font-variant-numeric:tabular-nums}
+.lock-note{color:var(--text-3)}
+.invite-card{border-color:var(--line);border-radius:var(--r-md);background:var(--subtle)}
+
+/* Brand settings */
+.brand-rows{border-top-color:var(--line)}
+.brand-row{border-bottom-color:var(--line);border-radius:var(--r-sm)}
+.brand-row:hover{background:var(--subtle)}
+.brand-row.selected{background:var(--accent-soft);box-shadow:inset 2px 0 0 var(--accent)}
+.brand-row-main small{color:var(--text-3);font-size:12px}
+.brand-dot{border-radius:var(--r-sm);box-shadow:inset 0 0 0 1px rgba(17,18,22,.1)}
+.settings-section{border-top-color:var(--line)}
+.settings-section-head h4{font-size:14px;font-weight:600;color:var(--text)}
+.settings-section-head small,.settings-section-head span{color:var(--text-3)}
+.brand-logo-img{border-color:var(--line);border-radius:var(--r-sm)}
+.brand-logo-empty{border-color:var(--line-strong);border-radius:var(--r-md);background:var(--subtle);color:var(--text-2)}
+.sticky-save{background:var(--surface);border-top:1px solid var(--line)}
+.sticky-save>span{color:var(--text-3)}
+
+/* calendars (Listing calendars tab): one chip per booked slot */
+.month-grid>b{color:var(--text-3);font-size:11px;font-weight:500;text-transform:none}
+.month-grid .day{border-color:var(--line);border-radius:var(--r-sm);background:var(--surface)}
+.month-grid .day>small{color:var(--text-3);font-weight:500;font-variant-numeric:tabular-nums}
+.month-grid .slot-chip{border:0;border-radius:4px;background:var(--good-soft);color:var(--good);font-weight:500}
+.month-grid .slot-chip.reserved{background:var(--warn-soft);color:var(--warn)}
+.month-grid .slot-chip:disabled{background:var(--gray-soft);color:var(--text-3)}
+
+/* owner console */
+.decision-row,.budget-row{border-top-color:var(--line)}
+.decision-row p{color:var(--text);font-size:13px}
+.decision-edit textarea{border-color:var(--line-strong);border-radius:var(--r-sm);font-size:13px}
+.decision-edit textarea:focus{border-color:var(--accent);outline:0;box-shadow:0 0 0 3px rgba(47,111,235,.14)}
+.budget-row>b{color:var(--text);font-weight:600;font-size:13px}
+.audit-data{color:var(--text-2);font-size:11px}
+.stage-bars .bar{background:var(--accent)}
+.change-list{color:var(--text-2);font-size:12.5px}
+.email-frame{border-color:var(--line);border-radius:var(--r-md)}
+.small-line{color:var(--text-3);font-size:12px}
+.danger-text:where(:not(.wb *)){color:var(--bad)!important}
+
+/* Listing examples */
+@media(min-width:701px){.reference-filters{flex-wrap:nowrap}.form-panel .reference-filters select{width:auto;flex:0 0 180px}.reference-filters .btn{flex:none}}
+.reference-search{border-color:var(--line-strong);border-radius:var(--r-sm);background:var(--surface);color:var(--text-3);padding:0 10px}
+.reference-search:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px rgba(47,111,235,.14)}
+.reference-filters .reference-search input:not([type=checkbox]):not([type=radio]):not([type=file]){border:0;box-shadow:none;background:transparent;padding:6px 0}
+.reference-topline{color:var(--text-3);font-size:12px}
+.reference-list{border-top-color:var(--line)}
+.reference-row{border-bottom-color:var(--line);color:var(--text)}
+.reference-row:hover{background:var(--subtle)}
+.reference-row.selected{background:var(--accent-soft)}
+.reference-num{border-radius:var(--r-sm);background:var(--gray-soft);color:var(--text-2);font-weight:600}
+.reference-row-main small,.reference-tags small,.reference-pagination small{color:var(--text-3)}
+.reference-meta{color:var(--text-2)}
+.reference-meta span{border-radius:var(--r-sm);background:var(--gray-soft)}
+.reference-fields>div{border-color:var(--line);border-radius:var(--r-md);background:var(--surface)}
+.reference-fields b{color:var(--text-2);font-weight:500;font-size:12px}
+.reference-fields p{color:var(--text);font-size:13px}
+.reference-source{color:var(--text-3);font-size:11px}
+
+/* Coming soon / Access denied, and the deal switcher on those pages */
+.coming-soon{color:var(--text-2)}
+.coming-soon strong{color:var(--text);font-weight:600}
+.deal-switcher{border-color:var(--line);border-radius:var(--r-sm);background:var(--surface);color:var(--text-3);font-weight:500;font-size:12px}
+.deal-switcher select{color:var(--text);font-weight:500;font-size:13px}
+
+/* deal rows in the work queue, calendars and deliveries */
+.deal-row{border-top-color:var(--line)}
+.deal-row:hover{background:var(--subtle)}
+.deal-logo{border-radius:var(--r-sm);background:var(--gray-soft);color:var(--text-2);font-weight:600;font-size:14px}
+.deal-title strong{color:var(--text);font-size:13px;font-weight:600}
+.deal-title small{color:var(--text-3);font-size:12px}
+.deal-row>svg:last-child{color:var(--text-3)}
+/* Work queue rows hold five things (initial, deal, listing and package states, arrow): tablets keep them on one line;
+   phones put the two states under the deal name instead of squeezing them into the arrow's column. */
+@media(max-width:900px){.deal-row.manager-row{grid-template-columns:38px minmax(0,1fr) auto auto 18px;gap:12px}}
+@media(max-width:560px){
+ .deal-row.manager-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
+ .deal-row.manager-row>.deal-logo{flex:none;width:38px}
+ .deal-row.manager-row>.deal-title{flex:1 1 calc(100% - 86px);min-width:0}
+ .deal-row.manager-row>svg:last-child{flex:none}
+ .deal-row.manager-row>.pill{order:1}
+ .deal-row.manager-row>.deal-title+.pill{margin-left:48px}
+}

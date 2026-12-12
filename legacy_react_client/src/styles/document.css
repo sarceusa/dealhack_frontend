@@ -1,0 +1,59 @@
+/* Interview editor (InterviewEditor.jsx) around the Word page, PandaDoc-style: a white document bar, the section list,
+   the page on a grey canvas, a white status bar, and the client handoff below. Only colours, borders and type change
+   here: the widths and paddings that set the Word page's width (.doc-body columns, .doc-desk padding) stay as they
+   were, and nothing inside the page (.wb) is touched. */
+.doc-frame{border-color:var(--line);border-radius:var(--r-lg);background:#EDEDF0;box-shadow:var(--shadow-card)}
+
+/* document bar */
+.doc-toolbar{border-bottom-color:var(--line);border-radius:var(--r-lg) var(--r-lg) 0 0;background:var(--surface)}
+.doc-toolbar strong{font:600 14px/1.3 var(--font-ui);color:var(--text)}
+.doc-toolbar small{color:var(--text-3);font-size:12px}
+
+/* section and page list */
+.doc-nav{border-right-color:var(--line);background:var(--sidebar)}
+.doc-search{border-color:var(--line-strong);border-radius:var(--r-sm);color:var(--text-3)}
+.doc-nav-tabs{border-radius:var(--r-sm);background:var(--active)}
+.doc-nav-tabs button{border-radius:5px;color:var(--text-2);font:500 11.5px var(--font-ui);letter-spacing:.02em}
+.doc-nav-tabs button.on{background:var(--surface);color:var(--text);box-shadow:0 1px 2px rgba(17,18,22,.12)}
+.doc-section-item{border-radius:var(--r-sm)}
+.doc-section-item:hover{background:var(--hover);border-color:transparent}
+.doc-section-item.current{background:var(--surface);border-color:var(--line);box-shadow:inset 2px 0 0 var(--accent)}
+.doc-section-item input{border-color:var(--accent);font:600 11.5px var(--font-ui)}
+.doc-section-link b{color:var(--text);font-weight:600}
+.doc-section-link span{color:var(--text-3)}
+.doc-section-tools button:where(:not(.wb *)){border-color:var(--line);color:var(--text-3)}
+.doc-section-tools button:where(:not(.wb *)):hover{border-color:var(--accent-line);color:var(--accent)}
+.doc-section-tools button.danger:where(:not(.wb *)):hover{border-color:var(--bad-line);color:var(--bad)}
+.doc-add-section{border-color:var(--line-strong);border-radius:var(--r-sm);color:var(--text-2);font-weight:500}
+.doc-add-section:hover{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-ink)}
+.doc-pages button,.doc-results button{border-radius:var(--r-sm);color:var(--text)}
+.doc-pages button:hover,.doc-results button:hover{border-color:transparent;background:var(--hover)}
+.doc-pages button.current{border-color:var(--line);background:var(--surface);box-shadow:inset 2px 0 0 var(--accent)}
+.doc-pages span,.doc-results span,.doc-results small{color:var(--text-3)}
+
+/* status bar */
+.doc-statusbar{border-top-color:var(--line);border-radius:0 0 var(--r-lg) var(--r-lg);background:var(--surface)}
+.doc-pager{color:var(--text-2)}
+.doc-pager button{border-color:var(--line-strong);border-radius:var(--r-sm);color:var(--text)}
+.doc-pager button:hover:not(:disabled){background:var(--hover)}
+.doc-goto input{border-color:var(--line-strong);border-radius:var(--r-sm);font-size:12.5px}
+
+/* menus and panels around the document */
+.more-menu-list{border-color:var(--line);border-radius:var(--r-md);box-shadow:var(--shadow-pop)}
+.more-menu-list button,.more-menu-list label{border-radius:var(--r-sm);color:var(--text);font-size:13px;font-weight:500}
+.more-menu-list button:hover,.more-menu-list label:hover{background:var(--hover)}
+.version-panel{border-color:var(--line);border-radius:var(--r-md);background:var(--surface)}
+.version-panel tr.current td{background:var(--accent-soft)}
+.version-view{background:var(--subtle)}
+.version-fields dt{color:var(--text-3);font-size:11.5px;font-weight:500;letter-spacing:.02em}
+.version-fields dd{color:var(--text)}
+.blank-document:where(:not(.wb *)){color:var(--text-3);font-size:13px}
+
+/* client handoff: send panel, link box, delivery ladder */
+.send-panel{border-color:var(--line);border-radius:var(--r-md);background:var(--surface);box-shadow:var(--shadow-card)}
+.send-panel small{color:var(--text-3);font-size:12px}
+.link-box{border-color:var(--line);border-radius:var(--r-md);background:var(--subtle)}
+.link-box input{border-color:var(--line-strong);border-radius:var(--r-sm)}
+.link-box small{color:var(--text-3);font-size:12px}
+.invite-card{border-color:var(--line);border-radius:var(--r-md);background:var(--subtle)}
+.send-actions small.muted{color:var(--warn);font-size:12px}

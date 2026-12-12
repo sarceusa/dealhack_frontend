@@ -1,0 +1,25 @@
+/* Design tokens. Every new rule reads these; the Word pages (.wb) keep their own values (word.css). */
+:root{
+ --font-ui:'Inter','Segoe UI',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif;
+ /* surfaces */
+ --canvas:#F7F7F8;--surface:#FFFFFF;--sidebar:#FBFBFC;--subtle:#FAFAFB;--hover:#F2F2F4;--active:#EBEBEF;
+ /* lines */
+ --line:#E8E8EC;--line-strong:#D9D9DF;
+ /* text */
+ --text:#17181C;--text-2:#5E616B;--text-3:#8A8D96;
+ /* accent */
+ --accent:#2F6FEB;--accent-soft:#EEF3FE;--accent-ink:#1D56C9;--accent-line:#C9D9FB;
+ /* tints: done/ready, attention, error, neutral */
+ --good:#17804D;--good-soft:#E8F5EE;--good-line:#C3E5D1;--good-dot:#22A05F;
+ --warn:#985A00;--warn-soft:#FDF4E3;--warn-line:#F1DDB4;--warn-dot:#E3940C;
+ --bad:#C2352F;--bad-soft:#FDEDEB;--bad-line:#F4CDC8;--bad-dot:#E5484D;
+ --gray-soft:#F1F1F3;--gray-dot:#A2A5AD;
+ /* the green "done" button (✓ SENT, FINISH DOCUMENT when ready) */
+ --mint:#5CE4C3;--mint-ink:#0E4039;
+ /* shape and size */
+ --r-sm:6px;--r-md:8px;--r-lg:10px;
+ --shadow-card:0 1px 2px rgba(17,18,22,.04);
+ --shadow-pop:0 1px 2px rgba(17,18,22,.06),0 12px 32px rgba(17,18,22,.12);
+ --h-control:32px;--h-row:40px;--h-nav:30px;
+ --side-w:240px;--topbar-h:52px;
+}

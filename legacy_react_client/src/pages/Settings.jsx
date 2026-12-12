@@ -11,7 +11,7 @@ export default function Settings(){
  if(!form)return error?<Notice tone="error">{error}</Notice>:<Loading/>;
  const save=async e=>{e.preventDefault();setBusy(true);setError('');setNotice('');try{take(await api.patch('/settings',form));setNotice('Settings saved.')}catch(err){setError(err.message)}finally{setBusy(false)}};
  const u=data.user;
- return <><SectionHead kicker="ACCOUNT" title="Settings" subtitle="Your profile, time zone and notification preference."/>
+ return <div className="settings-page"><SectionHead kicker="ACCOUNT" title="Settings" subtitle="Your profile, time zone and notification preference."/>
   {error&&<Notice tone="error" onClose={()=>setError('')}>{error}</Notice>}{notice&&<Notice tone="success" onClose={()=>setNotice('')}>{notice}</Notice>}
   <form className="panel form-panel" onSubmit={save}><div className="form-grid">
    <TextField label="Full name" required value={form.fullName} onChange={v=>setForm({...form,fullName:v})}/>
@@ -20,4 +20,4 @@ export default function Settings(){
    <Field label="Notifications" hint="In-app notices work now; notification emails start once an email provider is connected."><select value={form.notifyPref} onChange={e=>setForm({...form,notifyPref:e.target.value})}>{data.notifyOptions.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}</select></Field>
   </div><div className="page-bottom"><span>Role: <b>{u.role}</b> · {u.brands.join(', ')||'No brand'} · MFA <StatePill tone={u.mfaEnabled?'good':'amber'}>{u.mfaEnabled?'On':'Off'}</StatePill></span><Button type="submit" loading={busy}>Save settings</Button></div></form>
  <MfaPanel user={u} onUser={nu=>{setData(d=>({...d,user:nu}));setUser(nu)}}/>
- </>}
+ </div>}

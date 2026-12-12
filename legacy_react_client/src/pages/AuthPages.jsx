@@ -2,7 +2,7 @@ import React,{useEffect,useState} from 'react';import {Link,useParams,useNavigat
 import {api} from '../lib/api.js';import {Button,Notice,TextField,StatePill} from '../components/UI.jsx';
 
 // Forgot / reset password (public pages) and the two-factor setup panel used in Settings.
-function AuthCard({title,children}){return <div className="login-page"><div className="login-hero"><div className="login-logo">D</div><span className="eyebrow light">DEALHACK PLATFORM</span><h1>Account access</h1><p>Password links work once and expire after 72 hours.</p></div><div className="login-form-col"><div className="login-panel"><span className="eyebrow">ACCOUNT</span><h2>{title}</h2>{children}</div></div></div>}
+function AuthCard({title,children}){return <div className="login-page"><div className="login-center"><div className="login-brand"><span className="side-mark">D</span><span className="eyebrow">DEALHACK PLATFORM</span></div><div className="login-panel"><span className="eyebrow">ACCOUNT</span><h1>{title}</h1>{children}</div><div className="login-about"><p className="login-tagline">Account access</p><p>Password links work once and expire after 72 hours.</p></div></div></div>}
 
 export function ForgotPassword(){const [email,setEmail]=useState(''),[busy,setBusy]=useState(false),[done,setDone]=useState(''),[error,setError]=useState('');
  useEffect(()=>{api.get('/auth/me').catch(()=>{})},[]);// sets the CSRF cookie

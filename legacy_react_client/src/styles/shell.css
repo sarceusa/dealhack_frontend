@@ -1,0 +1,132 @@
+/* App frame: a light sidebar (Linear) beside an inset main panel with a slim header (Attio), and the signed-out pages.
+   The sidebar keeps the class .side (the phone drawer rules use it) and the header keeps .topbar (InterviewEditor reads
+   its height). */
+.app-shell{grid-template-columns:var(--side-w) minmax(0,1fr);background:var(--sidebar)}
+.side{background:var(--sidebar);color:var(--text-2);padding:12px 10px 10px;gap:0}
+.side-brand{display:flex;align-items:center;gap:9px;min-width:0;padding:4px 6px 12px;color:var(--text)}
+.side-mark{display:grid;place-items:center;flex:none;width:26px;height:26px;border-radius:7px;background:var(--text);color:#fff;font-size:14px;font-weight:700;letter-spacing:-.02em}
+.side-brand-text{display:grid;min-width:0;line-height:1.25}
+.side-brand-text b{font-size:14px;font-weight:600;letter-spacing:-.01em}
+.side-brand-text small{font-size:12px;color:var(--text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.side-search{display:flex;align-items:center;gap:8px;width:100%;height:30px;padding:0 5px 0 9px;margin:0 0 12px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--surface);color:var(--text-3);font-size:13px;text-align:left;box-shadow:var(--shadow-card)}
+.side-search:hover{border-color:var(--line-strong);color:var(--text-2)}
+.side-search>span{flex:1}
+.side-search kbd{min-width:0}
+.nav-group{margin:0 0 10px}
+.nav-group>summary{list-style:none}
+.nav-group>summary::-webkit-details-marker{display:none}
+.nav-label{display:flex;align-items:center;gap:4px;height:26px;padding:0 8px;border-radius:var(--r-sm);color:var(--text-3);font-size:12px;font-weight:500;cursor:pointer;user-select:none}
+.nav-label:hover{background:var(--hover);color:var(--text-2)}
+/* The group names are written in capitals; shown in sentence case (the text itself is unchanged). */
+.nav-label>span{display:inline-block;text-transform:lowercase}
+.nav-label>span::first-letter{text-transform:uppercase}
+.nav-label>svg{opacity:.75;transition:transform .15s}
+.nav-group:not([open])>.nav-label>svg{transform:rotate(-90deg)}
+.nav-list{display:grid;gap:1px;margin-top:2px}
+.nav-item{display:flex;align-items:center;gap:9px;height:var(--h-nav);padding:0 8px;border-radius:var(--r-sm);color:var(--text-2);font-size:13.5px;font-weight:500;min-width:0}
+.nav-item>svg{color:var(--text-3)}
+.nav-item>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nav-item:hover{background:var(--hover);color:var(--text)}
+.nav-item.active{background:var(--active);color:var(--text)}
+.nav-item.active>svg{color:var(--text)}
+.nav-hint{display:block;padding:2px 8px 4px;color:var(--text-3);font-size:12px;line-height:1.4}
+.nav-hint b{color:var(--text-2);font-weight:500}
+.side-foot{margin-top:auto;padding-top:12px;display:grid;gap:6px}
+.side-status{display:flex;gap:8px;align-items:flex-start;padding:10px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface);color:var(--text-3)}
+.side-status b{display:block;font-size:12px;font-weight:600;color:var(--text)}
+.side-status small{display:block;margin-top:2px;font-size:11.5px;line-height:1.45;color:var(--text-3)}
+.side-user{display:flex;align-items:center;gap:8px;min-width:0;padding:4px 2px 0 4px}
+.side-user-text{flex:1;min-width:0;display:grid;line-height:1.25}
+.side-user-text strong{font-size:13px;font-weight:500;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.side-user-text small{font-size:12px;color:var(--text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.side-user-text small::first-letter{text-transform:uppercase}
+.side-user .iconbtn{display:grid;place-items:center;width:28px;height:28px;padding:0;color:var(--text-3)}
+.side-user .iconbtn:hover{background:var(--hover);color:var(--text)}
+.avatar{display:inline-grid;place-items:center;flex:none;border-radius:var(--r-sm);font-weight:600;letter-spacing:0;line-height:1}
+.avatar.round{border-radius:50%}
+
+/* main panel and header */
+/* On wide screens the inset panel keeps its place and scrolls inside (the window never scrolls): the header stays put
+   under the panel's top edge, and nothing scrolls into the gap above it or shows through it. */
+/* position:relative makes the panel the box for absolutely placed children (hidden checkboxes, menus): without it they
+   escape the panel's scrolling, stay put when it scrolls and stretch the window, which then scrolls too. */
+.main-area{position:relative;margin:8px 8px 8px 0;height:calc(100vh - 16px);overflow-y:auto;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow-card)}
+.topbar{height:var(--topbar-h);padding:0 14px 0 20px;background:var(--surface);border-bottom:1px solid var(--line);border-radius:var(--r-lg) var(--r-lg) 0 0}
+.top-left,.top-right{gap:6px;min-width:0}
+.breadcrumbs{display:flex;align-items:center;gap:6px;min-width:0;font-size:13px;font-weight:500;color:var(--text-3)}
+.breadcrumbs b{margin:0;color:var(--text);font-size:13.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.breadcrumbs>svg,.crumb-slot>svg{color:var(--line-strong);flex:none}
+.breadcrumbs b{min-width:0}
+/* deal pages: My deals › company › step or tool (the last two come from the deal page through .crumb-slot) */
+.crumb-link{color:var(--text-3);white-space:nowrap}
+.crumb-link:hover{color:var(--text)}
+.crumb-slot{display:contents}
+.crumb-deal{min-width:0;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-2)}
+.environment{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 8px;margin-right:4px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--subtle);color:var(--text-2);font-size:12px;font-weight:500}
+.environment::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--warn-dot)}
+.iconbtn{color:var(--text-2)}
+.iconbtn:hover{background:var(--hover);color:var(--text)}
+.bell{width:30px;height:30px;margin:0;color:var(--text-2);border-radius:var(--r-sm)}
+.bell-count{top:1px;right:0;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--bad-dot);font-size:10px;font-weight:600;box-shadow:0 0 0 2px var(--surface)}
+.mobile-menu{width:30px;height:30px;place-items:center;padding:0}
+.main-content{padding:20px 32px 24px}
+
+/* header offsets: sticky bars sit right under the header */
+.doc-toolbar{top:var(--topbar-h)}
+.form-aside{top:calc(var(--topbar-h) + 18px)}
+.listing-checks{top:calc(var(--topbar-h) + 12px)}
+
+/* search and jump menu (components/CommandMenu.jsx) */
+.cmdk-overlay{position:fixed;inset:0;z-index:100;display:flex;justify-content:center;align-items:flex-start;padding:12vh 16px 16px;background:rgba(17,18,22,.22)}
+/* the search field and the key help keep their size; only the results list scrolls (the box clips, it never scrolls) */
+.cmdk{width:min(640px,100%);max-height:min(560px,76vh);display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow-pop);overflow:clip}
+.cmdk-input{flex:none;display:flex;align-items:center;gap:10px;padding:0 14px;height:50px;border-bottom:1px solid var(--line);color:var(--text-3)}
+.cmdk-input input{flex:1;min-width:0;border:0;outline:0;background:transparent;font-size:15px;color:var(--text)}
+.cmdk-input input::placeholder{color:var(--text-3)}
+.cmdk-list{flex:1 1 auto;min-height:0;overflow-y:auto;padding:6px}
+.cmdk-group+.cmdk-group{margin-top:6px}
+.cmdk-group-name{padding:6px 8px 4px;font-size:12px;font-weight:500;color:var(--text-3)}
+.cmdk-item{display:flex;align-items:center;gap:10px;min-height:36px;padding:6px 8px;border-radius:var(--r-sm);color:var(--text);font-size:13.5px;cursor:pointer}
+.cmdk-item>svg{color:var(--text-3)}
+.cmdk-item.active{background:var(--hover)}
+.cmdk-label{flex:1;min-width:0;display:flex;align-items:baseline;gap:8px;overflow:hidden;white-space:nowrap}
+.cmdk-label small{color:var(--text-3);font-size:12px;overflow:hidden;text-overflow:ellipsis}
+.cmdk-hint{flex:none;color:var(--text-3);font-size:12px}
+.cmdk-enter{color:var(--text-3)}
+.cmdk-note{padding:8px;font-size:13px;color:var(--text-3)}
+.cmdk-note.error{color:var(--bad)}
+.cmdk-foot{flex:none;display:flex;gap:16px;padding:8px 14px;border-top:1px solid var(--line);background:var(--subtle);color:var(--text-3);font-size:12px}
+.cmdk-foot span{display:inline-flex;align-items:center;gap:4px}
+
+/* signed-out pages: one centred card */
+.login-page{display:grid;grid-template-columns:1fr;place-items:center;min-height:100vh;padding:48px 16px;background:var(--canvas)}
+.login-center{display:grid;justify-items:center;gap:20px;width:100%;max-width:400px}
+.login-brand{display:flex;align-items:center;gap:10px}
+.login-brand .side-mark{width:32px;height:32px;border-radius:8px;font-size:17px}
+.login-brand .eyebrow{margin:0;color:var(--text-2)}
+.login-panel{width:100%;max-width:none;padding:28px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:0 1px 2px rgba(17,18,22,.04),0 8px 24px rgba(17,18,22,.06)}
+.login-panel h1{font-size:20px;line-height:1.3;margin:0 0 4px}
+.login-panel p{font-size:13.5px;margin:0 0 6px}
+.login-panel .formfield{margin:14px 0}
+.login-panel>.btn,.auth-form>.btn{width:100%;min-height:36px;margin-top:6px}
+.auth-form{gap:12px}
+.auth-form .formfield{margin:0}
+.forgot-link{margin-top:10px}
+.login-about{display:grid;gap:4px;max-width:400px;text-align:center}
+.login-about p{margin:0;font-size:12.5px;color:var(--text-3)}
+.login-about .login-tagline{font-size:13.5px;font-weight:500;color:var(--text-2)}
+.login-feature{display:block;margin-top:8px;color:var(--text-3);font-size:12px;line-height:1.5}
+.login-feature>svg{display:inline-block;vertical-align:-3px;margin-right:4px}
+
+@media(max-width:1250px){.main-content{padding:18px 24px 24px}}
+@media(max-width:990px){
+ .app-shell{grid-template-columns:1fr}
+ .side{width:264px;padding:12px 10px 10px;border-right:1px solid var(--line);box-shadow:var(--shadow-pop)}
+ .overlay{background:rgba(17,18,22,.28)}
+ .main-area{margin:0;height:auto;min-height:100vh;overflow:visible;border:0;border-radius:0;box-shadow:none}
+ .topbar{padding:0 12px;border-radius:0}
+ .mobile-menu{display:grid}
+ .doc-frame{--topbar-h:52px}
+}
+@media(max-width:720px){.topbar{height:var(--topbar-h);padding:0 10px}.environment{display:none}.crumb-deal,.crumb-deal+svg{display:none}.main-content{padding:16px 14px 32px}.login-panel{padding:22px 18px}}
+@media(max-width:390px){.topbar .breadcrumbs{font-size:12.5px}}

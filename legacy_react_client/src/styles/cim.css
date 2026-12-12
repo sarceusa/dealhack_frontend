@@ -1,0 +1,83 @@
+/* CIM review (CimReview.jsx) as a document viewer, and the step kit shared by steps 3–5 (StepKit.jsx): status strip,
+   page thumbnails, the page frame, side cards, the sticky action dock and the in-step tabs. Layout (the thumbnail
+   column, the .cim-thumbs list and its children) is unchanged; colours and type follow the tokens. The slide preview
+   (.cim-slide) stands for the generated CIM and keeps its own look. */
+
+/* status strip: done stages green, the current stage blue */
+.cim-status-strip li{color:var(--text-3);font-size:12px;font-weight:500}
+.cim-status-strip li+li:before{background:var(--line-strong)}
+.cim-status-strip li span{border:1px solid var(--line-strong);background:var(--surface);color:var(--text-3);font-size:11px;font-weight:600}
+.cim-status-strip li.done{color:var(--good)}
+.cim-status-strip li.done span{border-color:var(--good-line);background:var(--good-soft);color:var(--good)}
+.cim-status-strip li.current{color:var(--text);font-weight:600}
+.cim-status-strip li.current span{border-color:var(--accent);background:var(--accent);color:#fff;box-shadow:0 0 0 3px rgba(47,111,235,.16)}
+
+/* viewer: thumbnails beside the page */
+.cim-thumb{border-color:var(--line);border-radius:var(--r-md);background:var(--surface);transition:border-color .12s,box-shadow .12s}
+.cim-thumb:hover{border-color:var(--line-strong)}
+.cim-thumb img{border-color:var(--line)}
+.cim-thumb-blank{background:var(--subtle);color:var(--text-3)}
+.cim-thumb small{color:var(--text-2);font-size:11px}
+.cim-thumb.current{border-color:var(--accent);box-shadow:0 0 0 2px rgba(47,111,235,.2)}
+.cim-thumb.current small{color:var(--text);font-weight:500}
+.rev-tag{background:var(--warn-dot);font-weight:600}
+.cim-frame{border-radius:var(--r-lg);background:#EDEDF0}
+.cim-frame img{box-shadow:0 1px 2px rgba(17,18,22,.08),0 8px 24px rgba(17,18,22,.12)}
+.cim-pager span{color:var(--text-2);font-size:12.5px;font-weight:500;font-variant-numeric:tabular-nums}
+.cim-page{border-color:var(--line);border-radius:var(--r-md);background:var(--subtle)}
+
+
+.cim-blocks ul,.cim-block-text p{color:var(--text-2)}
+.cim-sub{color:var(--text)}
+.cim-empty{border-color:var(--line-strong);border-radius:var(--r-md);color:var(--text)}
+.cim-blockers{border-color:var(--warn-line);border-radius:var(--r-md);background:var(--warn-soft)}
+.cim-blockers>b{color:var(--warn)}
+.cim-blockers li{border-color:var(--warn-line);border-radius:var(--r-sm)}
+.cim-blockers li strong{color:var(--text);font-size:12.5px}
+.cim-blockers li small{color:var(--text-3)}
+
+/* side cards: revisions, downloads, QA checks, versions */
+.side-card{border-color:var(--line);border-radius:var(--r-md);box-shadow:var(--shadow-card);font-size:12.5px}
+.side-card h4,.side-card>summary{color:var(--text);font-size:13.5px;font-weight:600}
+.side-card h4 svg,.side-card>summary svg{color:var(--text-3)}
+.side-card textarea,.side-card select{border-color:var(--line-strong);border-radius:var(--r-sm);font-size:13px}
+.side-card textarea:focus,.side-card select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(47,111,235,.14);outline:0}
+.dl-list button{border-color:var(--line);border-radius:var(--r-sm);background:var(--surface);color:var(--text)}
+.dl-list button:hover{border-color:var(--line-strong);background:var(--hover)}
+.dl-list button>svg{color:var(--text-3)}
+.dl-list b{font-size:13px;font-weight:500}
+.dl-list small{color:var(--text-3);font-size:11.5px}
+.rev-queue li{border-color:var(--warn-line);border-radius:var(--r-sm);background:var(--warn-soft);font-size:12px}
+.rev-queue button{color:var(--warn)}
+.rev-history summary{color:var(--text-2);font-size:12px;font-weight:500}
+.rev-history li{color:var(--text-2);font-size:12px}
+.qa-pass{color:var(--good);font-weight:500}
+.qa-source{color:var(--text-3);font-size:11px;font-weight:500}
+.qa-summary{color:var(--text);font-size:12.5px;font-weight:500}
+.ver-list small{color:var(--text-3);font-size:11.5px}
+.research-cites summary b{color:var(--text)}
+
+/* sticky action dock */
+.action-dock{border-color:var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow-pop)}
+.action-dock .btn{min-height:34px}
+.dock-note{color:var(--text-3);font-size:12px}
+.dock-reasons-label{color:var(--warn);font-size:12px;font-weight:500}
+.dock-chip{border-color:var(--warn-line);border-radius:var(--r-sm);background:var(--warn-soft);color:var(--warn);font-size:12px}
+.dock-ready{color:var(--good);font-size:12px;font-weight:500}
+
+/* in-step tabs (segmented) */
+.step-tabs{border-color:var(--line);border-radius:var(--r-md);background:var(--active)}
+.step-tab{border-radius:var(--r-sm);color:var(--text-2);font-size:13px;font-weight:500}
+.step-tab:hover{background:rgba(255,255,255,.6);color:var(--text)}
+.step-tab.current{background:var(--surface);color:var(--text);box-shadow:0 1px 2px rgba(17,18,22,.12)}
+.step-tab-n{background:var(--surface);color:var(--text-3);font-size:11px;font-weight:600}
+.step-tab.current .step-tab-n{background:var(--accent);color:#fff}
+
+/* attention list and the "How this step works" fold */
+.attention-list{border-color:var(--warn-line);border-radius:var(--r-md)}
+.attention-list a{border-radius:var(--r-sm);background:var(--bad-soft);color:var(--bad);font-size:13px}
+.attention-list a:hover{background:#FBE1DE}
+.howto{color:var(--text-2);font-size:12.5px}
+.howto-body{border-radius:var(--r-md);background:var(--subtle);color:var(--text-2)}
+.img-empty{border-color:var(--line-strong);border-radius:var(--r-md);background:var(--subtle);color:var(--text-2)}
+.composition li small{color:var(--text-3)}
