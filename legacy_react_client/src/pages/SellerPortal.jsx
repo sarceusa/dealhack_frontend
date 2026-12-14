@@ -50,7 +50,7 @@ const sellerSteps=broker=>[
   `Press FINISH DOCUMENT when every required question is complete, to send the interview to ${broker||'your broker'}.`];
 // Until the server sends the workbook design (it deploys separately), the pages use the interview's own details.
 // Concept 07: from RAIL px wide a Sections rail sits left of the pages; from SIDE px the Word and file cards sit at the right.
-const RAIL=1280,SIDE=1440;
+const RAIL=1280,SIDE=1600;
 const fallbackBook=interview=>({mark:interview.brand,primary:'#1F4E79',onPrimary:'#FFFFFF',company:interview.companyName,subtitle:'',details:[],steps:[],note:'',version:'',intros:{}});
 
 // Like DocuSign: a welcome screen, then one document with a sticky action bar (progress, sections, FINISH DOCUMENT) and a
