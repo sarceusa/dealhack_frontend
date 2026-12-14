@@ -40,3 +40,15 @@ test('after the review it sums up what it found and what it corrected', () => {
   assert.equal(editorSummary({...base}), null);
   assert.equal(editorSummary(undefined), null);
 });
+
+test('the editor says when it looks at the page images and when it could not', () => {
+  const running = {state: 'running', round: 0, maxRounds: 2};
+  assert.equal(editorStatus({...running, step: 'images', done: 0, total: 2}).step,
+    'Principal Editor: looking at the page images (part 1 of 2)');
+  assert.equal(editorStatus({...running, step: 'images', done: 0, total: 1}).step, 'Principal Editor: looking at the page images');
+  const done = {state: 'done', version: 2, round: 0, counts: {critical: 0, major: 0, minor: 0}};
+  const skipped = 'Image review not run: no approved vision model. The page images had the automatic layout checks only.';
+  assert.equal(editorSummary({...done, images: {state: 'skipped', note: skipped}}),
+    `Principal Editor: no open problems on v2. ${skipped}`);
+  assert.equal(editorSummary({...done, images: {state: 'done', note: ''}}), 'Principal Editor: no open problems on v2.');
+});

@@ -404,6 +404,12 @@ dialog.page-edit-modal{width:min(1240px,calc(100vw - 32px));max-height:calc(100v
 small.pane-help{display:block;margin-top:6px}
 /* seller-proposed questions: a card in the side pane, the list in a modal */
 .seller-suggestions>.btn{width:100%}
+.editorial-review>.btn{width:100%}
+.editorial-review>.btn+.btn{margin-top:8px}
+.editorial-review h4 .pill{margin-left:auto}
+.editorial-list .plain-link{display:block;text-align:left;font-weight:500;overflow-wrap:anywhere}
+.editorial-list .finding-fix{color:var(--text)}
+.editorial-list small{display:block;margin-top:4px}
 .suggest-list{margin:0;padding:0;list-style:none}
 .suggest-list>li{display:flex;align-items:flex-start;gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}
 .suggest-list>li:last-child{border-bottom:0}
@@ -435,7 +441,7 @@ small.pane-help{display:block;margin-top:6px}
  .interview-stack .doc-statusbar{flex-wrap:wrap}
  .interview-stack .doc-nav{height:auto;align-self:stretch}
  .doc-pane{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));align-items:start;gap:16px 24px;height:auto;overflow:visible;border-left:0;border-top:1px solid var(--line)}
- .doc-pane>*+*,.doc-pane>.ai-edit-box,.doc-pane .version-panel,.doc-pane>.seller-suggestions{padding-top:0;border-top:0}
+ .doc-pane>*+*,.doc-pane>.ai-edit-box,.doc-pane .version-panel,.doc-pane>.seller-suggestions,.doc-pane>.editorial-review{padding-top:0;border-top:0}
 }
 @media(max-width:900px){
  .interview-stack .doc-body{grid-template-columns:minmax(0,1fr)}

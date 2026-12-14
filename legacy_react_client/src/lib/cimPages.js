@@ -79,4 +79,4 @@ export function drawnAs(page) {
 
 export const takesPicture = page => drawnAs(page) === 'text';
 
-export const revisionBody = q => ({instruction: q.text, page: q.page ?? null});
+export const revisionBody = q => ({instruction: q.text, page: q.page ?? null, ...(q.scope ? {scope: q.scope} : {})});

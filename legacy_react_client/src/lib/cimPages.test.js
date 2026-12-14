@@ -91,3 +91,9 @@ test('a revision request names its page, or null for the whole CIM', () => {
   assert.deepEqual(revisionBody({page: null, text: 'Formal tone'}), {instruction: 'Formal tone', page: null});
   assert.deepEqual(revisionBody({text: 'Formal tone'}), {instruction: 'Formal tone', page: null});
 });
+
+test('a revision request sends the scope the broker chose, and none when left to the suggestion', () => {
+  assert.deepEqual(revisionBody({page: 2, text: 'Use our brand colours', scope: 'brand'}),
+    {instruction: 'Use our brand colours', page: 2, scope: 'brand'});
+  assert.deepEqual(revisionBody({page: 2, text: 'Shorter', scope: ''}), {instruction: 'Shorter', page: 2});
+});

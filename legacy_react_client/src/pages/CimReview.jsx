@@ -37,7 +37,7 @@ export default function CimReview({deal,updateFrom,saveAction,busy,go}){
  // Revision instructions wait in a queue until REGENERATE CIM; the queue survives a reload (per deal and version).
  const qKey=`dh:cimrev:${deal._id}:${cim.number||0}`;
  const [queue,setQueue]=useState(()=>{try{return JSON.parse(localStorage.getItem(qKey)||'[]')}catch{return []}});
- const [revText,setRevText]=useState(''),[revPage,setRevPage]=useState('current'),[sending,setSending]=useState(false);
+ const [revText,setRevText]=useState(''),[revPage,setRevPage]=useState('current'),[revScope,setRevScope]=useState(''),[sending,setSending]=useState(false);
  useEffect(()=>{try{setQueue(JSON.parse(localStorage.getItem(qKey)||'[]'))}catch{setQueue([])}},[qKey]);
  const storeQueue=q=>{setQueue(q);if(q.length)localStorage.setItem(qKey,JSON.stringify(q));else localStorage.removeItem(qKey)};
 
@@ -72,7 +72,8 @@ export default function CimReview({deal,updateFrom,saveAction,busy,go}){
  const dl=(id,ext)=>downloadFile(`/deals/${deal._id}/files/${id}`,`${deal.code||'deal'}_CIM_v${cim.number}.${ext}`).catch(e=>setError(e.message));
  const outline=()=>downloadFile(`/deals/${deal._id}/cim/outline.txt`,`${deal.code||'deal'}_CIM_outline.txt`).catch(e=>setError(e.message));
 
- const addRequest=()=>{const page=revPage==='all'?null:revPage==='current'?cur+1:Number(revPage);storeQueue([...queue,{id:Date.now(),page,text:revText.trim()}]);setRevText('')};
+ const addRequest=()=>{const page=revPage==='all'?null:revPage==='current'?cur+1:Number(revPage);storeQueue([...queue,{id:Date.now(),page,text:revText.trim(),...(revScope?{scope:revScope}:{})}]);setRevText('');setRevScope('')};
+ const scopeLabel=v=>(cim?.scopes||[]).find(s=>s.value===v)?.label||'';
  const regenerate=async()=>{setError('');setSending(true);const left=[...queue];
   try{for(const q of queue){const r=await api.post(`/deals/${deal._id}/cim/revisions`,revisionBody(q));left.shift();storeQueue([...left]);updateFrom(r)}}
   catch(e){setError(e.message)}finally{setSending(false)}};
@@ -225,12 +226,12 @@ export default function CimReview({deal,updateFrom,saveAction,busy,go}){
        {qaAll&&qa.total>FIRST&&<button type="button" className="plain-link qa-all" onClick={()=>setQaAll(false)}>Show the first {FIRST}</button>}</>}
       <ResearchCites deal={deal}/></div>}
      {railTab==='revisions'&&<div className="rail-panel rev-card" role="tabpanel">
-      {queue.length>0&&<ul className="rev-queue">{queue.map(q=><li key={q.id}><span><b>{q.page?`Page ${q.page}`:'Whole CIM'}</b> {q.text}</span><button type="button" aria-label="Remove request" onClick={()=>storeQueue(queue.filter(x=>x.id!==q.id))}><X size={13}/></button></li>)}</ul>}
+      {queue.length>0&&<ul className="rev-queue">{queue.map(q=><li key={q.id}><span><b>{q.page?`Page ${q.page}`:'Whole CIM'}</b> {q.text}{q.scope&&<small className="muted"> · {scopeLabel(q.scope)}</small>}</span><button type="button" aria-label="Remove request" onClick={()=>storeQueue(queue.filter(x=>x.id!==q.id))}><X size={13}/></button></li>)}</ul>}
       {queue.length>0&&<small className="muted">Press <b>REGENERATE CIM</b> to apply {queue.length===1?'this request':`these ${queue.length} requests`}.</small>}
       <div className="rev-compose"><h4><PenLine size={15}/> Revision instructions</h4>
        <textarea rows={3} value={revText} onChange={e=>setRevText(e.target.value)} placeholder="e.g. Emphasize recurring revenue in the highlights"/>
-       <div className="rev-row"><select aria-label="Page" value={revPage} onChange={e=>setRevPage(e.target.value)}><option value="current">This page ({cur+1}. {page.title||'Untitled'})</option><option value="all">Whole CIM</option>{pages.map((p,i)=><option key={i} value={i+1}>{i+1}. {p.title||'Untitled'}</option>)}</select><Button kind="outline" onClick={addRequest} disabled={revText.trim().length<5}><Plus size={14}/> Add revision request</Button></div></div>
-      {(cim.revisionRequests||[]).length>0&&<details className="rev-history"><summary>Earlier requests ({cim.revisionRequests.length})</summary><ul>{cim.revisionRequests.map(r=><li key={r._id}><span>{r.page?<b>Page {r.page}: </b>:null}{r.instruction.replace(/^page\s*\d+\s*:\s*/i,'')}</span><StatePill tone={r.status==='fixed'?'good':r.status==='rejected'?'error':'amber'}>{REV_LABEL[r.status]||r.status}</StatePill></li>)}</ul></details>}</div>}
+       <div className="rev-row"><select aria-label="Page" value={revPage} onChange={e=>setRevPage(e.target.value)}><option value="current">This page ({cur+1}. {page.title||'Untitled'})</option><option value="all">Whole CIM</option>{pages.map((p,i)=><option key={i} value={i+1}>{i+1}. {p.title||'Untitled'}</option>)}</select><select aria-label="Applies to" title="Who this correction applies to. Owner learning groups repeated corrections by it." value={revScope} onChange={e=>setRevScope(e.target.value)}><option value="">Applies to: suggested</option>{(cim?.scopes||[]).map(s=><option key={s.value} value={s.value}>{s.label}</option>)}</select><Button kind="outline" onClick={addRequest} disabled={revText.trim().length<5}><Plus size={14}/> Add revision request</Button></div></div>
+      {(cim.revisionRequests||[]).length>0&&<details className="rev-history"><summary>Earlier requests ({cim.revisionRequests.length})</summary><ul>{cim.revisionRequests.map(r=><li key={r._id}><span>{r.page?<b>Page {r.page}: </b>:null}{r.instruction.replace(/^page\s*\d+\s*:\s*/i,'')}{r.scope&&<small className="muted"> · {scopeLabel(r.scope)}</small>}</span><StatePill tone={r.status==='fixed'?'good':r.status==='rejected'?'error':'amber'}>{REV_LABEL[r.status]||r.status}</StatePill></li>)}</ul></details>}</div>}
      {railTab==='versions'&&<div className="rail-panel" role="tabpanel"><ul className="ver-list">{versions.map(v=><li key={v.version}><button type="button" className="plain-link" onClick={()=>showVersion(v.version)}>v{v.version}</button><small>{new Date(v.createdAt).toLocaleString()}</small><StatePill tone={v.status==='approved'?'good':'muted'}>{v.status}</StatePill></li>)}</ul></div>}
      {/* Images stay mounted while another tab shows, so an upload in progress is not lost. */}
      <div className="rail-panel img-rail" role="tabpanel" hidden={railTab!=='images'}><ImagePanel deal={deal} pages={pages} updateFrom={updateFrom} onApply={hasCim&&!dirty&&cim.imagesCurrent===false?applyImages:null} applying={saveState.status==='saving'}/></div>

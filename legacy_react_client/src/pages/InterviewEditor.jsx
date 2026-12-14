@@ -1,5 +1,5 @@
 import React,{useEffect,useMemo,useState,useRef} from 'react';
-import {ChevronDown,FileDown,Upload,Plus,ArrowUp,ArrowDown,Trash2,Send,Copy,Check,CheckCircle2,ChevronRight,ChevronLeft,Search,Asterisk,Pencil,ListPlus,StickyNote,Table2,Ban,BadgeCheck,History,Eye,RotateCcw,X,Lock,LoaderCircle,Sparkles,AlertTriangle,ImagePlus,Image as ImageIcon,ChartColumn,CircleHelp,Heading1,UserRound,FileText,Ellipsis,BetweenHorizontalEnd,BetweenVerticalEnd,Rows3,Columns3} from 'lucide-react';
+import {ChevronDown,FileDown,Upload,Plus,ArrowUp,ArrowDown,Trash2,Send,Copy,Check,CheckCircle2,ChevronRight,ChevronLeft,Search,Asterisk,Pencil,ListPlus,StickyNote,Table2,Ban,BadgeCheck,History,Eye,RotateCcw,X,Lock,LoaderCircle,Sparkles,AlertTriangle,ImagePlus,Image as ImageIcon,ChartColumn,CircleHelp,Heading1,UserRound,FileText,Ellipsis,BetweenHorizontalEnd,BetweenVerticalEnd,Rows3,Columns3,ClipboardCheck} from 'lucide-react';
 import {api,uploadFile,downloadFile,dateTime,sendOnExit} from '../lib/api.js';
 import {useUnsavedGuard} from '../lib/save.js';
 import {exitBody} from '../lib/exitSave.js';
@@ -94,7 +94,8 @@ export default function InterviewEditor({deal,setDeal,updateFrom,saveAction,busy
  // While the AI step runs it writes into the interview, so the document is read-only (a stale save would undo it).
  const ai=deal.interview?.ai,aiBusy=ai?.state==='queued'||ai?.state==='running',[retrying,setRetrying]=useState(false);
  locked.current=submitted||aiBusy;
- useEffect(()=>{if(!aiBusy)return;const t=setInterval(()=>{api.get(`/deals/${deal._id}`).then(r=>setDeal(r.deal)).catch(()=>{})},4000);return()=>clearInterval(t)},[deal._id,aiBusy]);
+ const editorial=deal.interview?.editorial,reviewBusy=editorial?.state==='queued'||editorial?.state==='running';
+ useEffect(()=>{if(!aiBusy&&!reviewBusy)return;const t=setInterval(()=>{api.get(`/deals/${deal._id}`).then(r=>setDeal(r.deal)).catch(()=>{})},4000);return()=>clearInterval(t)},[deal._id,aiBusy,reviewBusy]);
  // When the AI step ends, show what it saved, even if no new version was made; nothing can be edited while it runs,
  // so only an empty row added before it started is dropped.
  const wasBusy=useRef(aiBusy);
@@ -435,6 +436,7 @@ export default function InterviewEditor({deal,setDeal,updateFrom,saveAction,busy
      {aiEdit&&!submitted&&!aiBusy&&<AiEditBox dealId={deal._id} rows={questions} activeSection={active} flush={flushEdits} onApply={applyAiEdits} onClose={()=>setAiEdit(false)}/>}
      {submitted&&<FollowupPanel deal={deal} setDeal={setDeal}/>}
      {showVersions&&<VersionHistory deal={deal} submitted={submitted||withSeller} dirty={dirty} aiBusy={aiBusy} onRestored={r=>{updateFrom(r);load(r.deal);setDirty(false);editing.current=false}} onClose={()=>setShowVersions(false)}/>}
+     <EditorialReview deal={deal} updateFrom={updateFrom} locked={aiBusy||submitted} flush={async()=>{if(dirty)await persist()}} onShow={id=>{const i=questions.findIndex(q=>q._id===id);if(i>=0)showQuestion(i)}}/>
      <section className="pane-card client-card" aria-label="Seller">
       <h4><UserRound size={15}/> Seller</h4>
       <div className="client-id"><Avatar name={deal.sellerName} id={deal.sellerEmail} size={32} round/><div><b>{deal.sellerName}</b><small>{deal.sellerEmail}</small></div></div>
@@ -491,6 +493,35 @@ function SellerSuggestions({deal,updateFrom}){const [open,setOpen]=useState(fals
    {error&&<Notice tone="error" onClose={()=>setError('')}>{error}</Notice>}
    <ol className="suggest-list">{list.map(s=><li key={s._id}><div><b>{s.text}</b><p>{s.answer||'No suggested answer'}</p></div>
     <div className="suggest-side"><StatePill tone={SUGGESTION_TONE[s.status]||'muted'}>{s.status}</StatePill>{s.status==='pending'&&['approved','declined'].map(decision=><Button key={decision} kind="outline" loading={busy===s._id+decision} disabled={!!busy} onClick={()=>review(s,decision)}>{decision}</Button>)}</div></li>)}</ol>
+  </Modal>}
+ </section>}
+
+// INT-05: the Editor Agent's review of the interview (interviews/editorial.py): code checks for repeated questions,
+// formatting and unsupported figures, and an AI pass for missing information, industry relevance and accuracy. It runs
+// after the AI suggestions are drafted and on "Run editorial review". Findings are advisory: the broker marks each
+// one Fixed or dismisses it, and none of them stops approval or sending. Each finding opens its question.
+const FINDING_TONE={major:'amber',minor:'muted'},FINDING_DONE={fixed:'Fixed',dismissed:'Dismissed'};
+function EditorialReview({deal,updateFrom,locked,flush,onShow}){const [open,setOpen]=useState(false),[busy,setBusy]=useState(''),[error,setError]=useState('');
+ const ed=deal.interview?.editorial;if(!ed||(ed.state==='off'&&!ed.canRun))return null;
+ const list=ed.findings||[],waiting=ed.counts?.open||0,running=ed.state==='queued'||ed.state==='running';
+ const run=async()=>{setBusy('run');setError('');try{await flush();updateFrom(await api.post(`/deals/${deal._id}/interview/review`))}catch(e){setError(e.message)}finally{setBusy('')}};
+ const mark=async(f,status)=>{setBusy(f._id+status);setError('');try{updateFrom(await api.patch(`/deals/${deal._id}/interview/review/${f._id}`,{status}))}catch(e){setError(e.message)}finally{setBusy('')}};
+ return <section className="pane-card editorial-review" aria-label="Editorial review">
+  <h4><ClipboardCheck size={15}/> Editorial review{waiting>0&&<StatePill tone={ed.counts.major?'amber':'muted'}>{waiting} open</StatePill>}</h4>
+  {running?<p className="pane-help"><LoaderCircle className="spinner" size={14}/> Reviewing the interview…</p>:ed.message&&(ed.state==='done'?<p className="pane-help">{ed.message}</p>:<Notice tone="error">{ed.message}</Notice>)}
+  {error&&!open&&<Notice tone="error" onClose={()=>setError('')}>{error}</Notice>}
+  {list.length>0&&<Button kind="outline" onClick={()=>{setError('');setOpen(true)}} aria-haspopup="dialog">{waiting?`Review ${waiting} finding${waiting===1?'':'s'}`:`View ${list.length} finding${list.length===1?'':'s'}`}</Button>}
+  {ed.canRun&&!locked&&!running&&<Button kind="outline" onClick={run} loading={busy==='run'}><ClipboardCheck size={14}/> {ed.state==='off'?'Run editorial review':'Run editorial review again'}</Button>}
+  <small className="pane-help">Advisory: findings never stop approval or sending.</small>
+  {open&&<Modal className="suggest-modal" title={<><ClipboardCheck size={16}/> Editorial review</>} sub="The Editor Agent's findings on this interview. Open a question to fix it, then mark the finding Fixed, or dismiss it." onClose={()=>setOpen(false)}
+   foot={close=><><small className="muted">{list.length} finding{list.length===1?'':'s'} · {waiting?`${waiting} open`:'all handled'}</small><span className="grow"/><Button kind="outline" onClick={close}>Close</Button></>}>
+   {error&&<Notice tone="error" onClose={()=>setError('')}>{error}</Notice>}
+   <ol className="suggest-list editorial-list">{list.map(f=><li key={f._id}><div>
+     <button type="button" className="plain-link" onClick={()=>{setOpen(false);onShow(f.questionId)}}>{f.section}: {f.question}</button>
+     <p>{f.message}</p>{f.fix&&<p className="finding-fix"><b>Suggested fix:</b> {f.fix}</p>}<small className="muted">{f.source==='editor'?'Editor Agent':'Automatic check'}</small></div>
+    <div className="suggest-side"><StatePill tone={f.status==='open'?FINDING_TONE[f.severity]:'good'}>{f.status==='open'?(f.severity==='major'?'Major':'Minor'):FINDING_DONE[f.status]}</StatePill>
+     {f.status==='open'?<><Button kind="outline" loading={busy===f._id+'fixed'} disabled={!!busy} onClick={()=>mark(f,'fixed')}><Check size={14}/> Fixed</Button><Button kind="outline" loading={busy===f._id+'dismissed'} disabled={!!busy} onClick={()=>mark(f,'dismissed')}>Dismiss</Button></>
+      :<Button kind="outline" loading={busy===f._id+'open'} disabled={!!busy} onClick={()=>mark(f,'open')}>Reopen</Button>}</div></li>)}</ol>
   </Modal>}
  </section>}
 

@@ -13,6 +13,9 @@ export function editorStatus(editor) {
     if (editor.step === 'reviewing') {
       step = editor.total > 1 ? `Principal Editor: reviewing the text (part ${Math.min(editor.done + 1, editor.total)} of ${editor.total})`
         : 'Principal Editor: reviewing the text';
+    } else if (editor.step === 'images') { // a vision model looks at the rendered page images (OM-07 B6, IMG-02)
+      step = editor.total > 1 ? `Principal Editor: looking at the page images (part ${Math.min(editor.done + 1, editor.total)} of ${editor.total})`
+        : 'Principal Editor: looking at the page images';
     } else if (editor.step === 'correcting') {
       step = `Principal Editor: correcting the pages it flagged (round ${(editor.round || 0) + 1} of ${editor.maxRounds || 2})`;
     } else step = 'Principal Editor: checking the rendered pages';
@@ -31,5 +34,6 @@ export function editorSummary(editor) {
   text += ` on v${editor.version}`;
   if (minor && blocking.length) text += ` (${minor} minor)`;
   if (editor.round) text += `, after ${plural(editor.round, 'automatic correction round')}`;
-  return `${text}.`;
+  // Skipped or incomplete image review (no approved vision model, or the AI could not run) is said, never hidden.
+  return editor.images?.note ? `${text}. ${editor.images.note}` : `${text}.`;
 }

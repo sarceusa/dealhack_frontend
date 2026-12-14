@@ -270,3 +270,4 @@
 .step-mark.good{background:var(--good-soft);color:var(--good)}
 .step-mark.bad{background:var(--bad-soft);color:var(--bad)}
 .step-mark.muted{background:var(--gray-soft);color:var(--text-2)}
+.qa-source{display:inline-flex;align-items:center;gap:4px;width:fit-content;color:var(--accent);font-size:12px;font-weight:600}
