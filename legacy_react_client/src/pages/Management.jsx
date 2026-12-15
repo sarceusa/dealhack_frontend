@@ -194,7 +194,47 @@ function Registry(){const nav=useNavigate(),[q,setQ]=useState(''),[brand,setBran
   {error&&<Fail error={error}/>}{!data?<Loading/>:data.deals.length?<table className="mini-table"><thead><tr><th>Code</th><th>Company</th><th>Brand</th><th>Broker</th><th>Stage</th><th>Updated</th><th></th></tr></thead><tbody>{data.deals.map(d=><tr key={d._id}><td>{d.code}</td><td>{d.company}{d.codeName&&<><br/><small className="muted">{d.codeName}</small></>}</td><td>{d.brand}</td><td>{d.broker}</td><td><StatePill tone="muted">{d.stage}</StatePill></td><td>{dateTime(d.updatedAt)}</td><td><Button kind="ghost" onClick={()=>nav(`/deals/${d._id}`)}>Open</Button></td></tr>)}</tbody></table>:<p className="muted">No deals match.</p>}</div>}
 
 const STATUS_TONE={proposed:'amber',approved:'good',deployed:'good',rejected:'muted',rolled_back:'error'};
-export function ProposalTable({proposals,act,isOwner}){return proposals.length?<table className="mini-table"><thead><tr><th>Correction</th><th>Scope</th><th>Status</th><th>Actions</th></tr></thead><tbody>{proposals.map(p=><tr key={p._id}><td><b>{p.title}</b><br/><small>{p.description}</small>{p.brandChanges&&<ul className="change-list">{Object.entries(p.brandChanges).map(([k,v])=><li key={k}><b>{k}</b>: <code>{typeof v==='string'?v:JSON.stringify(v)}</code></li>)}</ul>}{p.appliedAt&&<small className="muted">Applied {dateTime(p.appliedAt)} · </small>}{p.rejectionNote&&<><small className="danger-text">Rejected: {p.rejectionNote}</small><br/></>}<br/><small className="muted">{dateTime(p.createdAt)}{p.occurrences>1?` · seen in ${p.occurrences} deals`:''}</small></td><td>{p.scope}{p.brand&&<><br/><small>{p.brand}</small></>}</td><td><StatePill tone={STATUS_TONE[p.status]}>{p.status.replace('_',' ')}</StatePill>{p.decidedBy&&<><br/><small className="muted">by {p.decidedBy}</small></>}{p.commitSha&&<><br/><small className="muted">commit {p.commitSha}</small></>}</td><td className="tool-actions">{isOwner&&p.status==='proposed'&&<><Button kind="outline" onClick={()=>act(p,'approved')}>Approve</Button><Button kind="ghost" onClick={()=>act(p,'rejected')}>Reject</Button></>}{p.status==='approved'&&<Button kind="outline" onClick={()=>act(p,'deployed')}>Mark deployed</Button>}{isOwner&&p.status==='deployed'&&<Button kind="ghost" onClick={()=>act(p,'rolled_back')}>Roll back</Button>}</td></tr>)}</tbody></table>:<p className="muted">No corrections yet.</p>}
+export function ProposalTable({proposals,act,isOwner}) {
+ if(!proposals.length) return <p className="muted">No corrections yet.</p>;
+ return <div className="proposal-list" aria-label="Correction requests">
+  {proposals.map(p=>{
+   const brandChanges=Object.entries(p.brandChanges||{});
+   const hasActions=(isOwner&&p.status==='proposed')||p.status==='approved'||(isOwner&&p.status==='deployed');
+   return <article className="proposal-item" key={p._id}>
+    <div className="proposal-item-main">
+     <div className="proposal-item-heading">
+      <strong className="proposal-title">{p.title}</strong>
+      <StatePill tone={STATUS_TONE[p.status]}>{p.status.replace('_',' ')}</StatePill>
+     </div>
+     {p.description&&<p className="proposal-description">{p.description}</p>}
+     {brandChanges.length>0&&<details className="proposal-changes">
+      <summary>Review proposed brand changes ({brandChanges.length})</summary>
+      <dl>{brandChanges.map(([key,value])=><div key={key} className="proposal-change-row">
+       <dt>{key}</dt>
+       <dd><code>{typeof value==='string'?value:JSON.stringify(value)}</code></dd>
+      </div>)}</dl>
+     </details>}
+     {p.rejectionNote&&<p className="danger-text proposal-note">Rejected: {p.rejectionNote}</p>}
+     <div className="proposal-meta">
+      <span>Scope: <b>{p.scope}{p.brand?` · ${p.brand}`:''}</b></span>
+      <span>{dateTime(p.createdAt)}{p.occurrences>1?` · seen in ${p.occurrences} deals`:''}</span>
+      {p.decidedBy&&<span>Decision: {p.decidedBy}</span>}
+      {p.appliedAt&&<span>Applied: {dateTime(p.appliedAt)}</span>}
+      {p.commitSha&&<span>Commit: <code>{p.commitSha}</code></span>}
+     </div>
+    </div>
+    {hasActions&&<div className="proposal-actions">
+     {isOwner&&p.status==='proposed'&&<>
+      <Button kind="outline" onClick={()=>act(p,'approved')}>Approve</Button>
+      <Button kind="ghost" onClick={()=>act(p,'rejected')}>Reject</Button>
+     </>}
+     {p.status==='approved'&&<Button kind="outline" onClick={()=>act(p,'deployed')}>Mark deployed</Button>}
+     {isOwner&&p.status==='deployed'&&<Button kind="ghost" onClick={()=>act(p,'rolled_back')}>Roll back</Button>}
+    </div>}
+   </article>;
+  })}
+ </div>;
+}
 export async function actOnProposal(p,status){const body={status};if(status==='rejected'){const note=prompt('Why is this change rejected? (required)');if(!note||note.trim().length<5){alert('A rejection needs a note of at least 5 characters.');return null}body.note=note}if(status==='deployed'){const sha=prompt('Commit SHA that deployed this change');if(!sha)return null;body.commitSha=sha}return api.patch(`/admin/corrections/${p._id}`,body)}
 
 function Corrections(){const {user}=useAuth(),[data,error,setData]=useLoad('/admin/corrections'),[brands]=useLoad('/admin/brands'),[f,setF]=useState({title:'',description:'',scope:'platform',brandId:''}),[msg,setMsg]=useState(null),[busy,setBusy]=useState(false);

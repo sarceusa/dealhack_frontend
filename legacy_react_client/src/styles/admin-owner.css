@@ -108,3 +108,31 @@
  .deal-row.manager-row>.pill{order:1}
  .deal-row.manager-row>.deal-title+.pill{margin-left:48px}
 }
+
+/* Correction requests: compact cards instead of an oversized, uneven data table. */
+.proposal-list{display:grid;gap:12px;margin-top:16px;min-width:0}
+.proposal-item{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;min-width:0;padding:16px 18px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface)}
+.proposal-item-main{flex:1 1 auto;min-width:0}
+.proposal-item-heading{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:6px}
+.proposal-title{color:var(--text);font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.proposal-description{margin:0 0 10px;color:var(--text-2);font-size:13px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.proposal-meta{display:flex;flex-wrap:wrap;gap:5px 16px;margin-top:10px;color:var(--text-3);font-size:11.5px;line-height:1.5}
+.proposal-meta b{color:var(--text-2);font-weight:600}
+.proposal-meta code{overflow-wrap:anywhere}
+.proposal-actions{flex:0 0 auto;display:flex;align-items:center;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+.proposal-actions .btn{white-space:nowrap}
+.proposal-changes{max-width:760px;margin:10px 0 2px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--subtle);overflow:hidden}
+.proposal-changes summary{padding:9px 12px;cursor:pointer;color:var(--text-2);font-size:12px;font-weight:600}
+.proposal-changes summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.proposal-changes dl{margin:0;padding:4px 12px 12px;border-top:1px solid var(--line)}
+.proposal-change-row{display:grid;grid-template-columns:minmax(90px,145px) minmax(0,1fr);gap:12px;padding:6px 0;border-bottom:1px solid var(--line)}
+.proposal-change-row:last-child{border-bottom:0}
+.proposal-change-row dt{color:var(--text-2);font-size:12px;font-weight:600}
+.proposal-change-row dd{min-width:0;margin:0;color:var(--text);font-size:12px;overflow-wrap:anywhere}
+.proposal-change-row code{white-space:pre-wrap;overflow-wrap:anywhere}
+.proposal-note{margin:6px 0}
+@media(max-width:760px){
+ .proposal-item{flex-direction:column;gap:12px;padding:14px}
+ .proposal-actions{justify-content:flex-start;width:100%}
+ .proposal-change-row{grid-template-columns:1fr;gap:2px}
+}
