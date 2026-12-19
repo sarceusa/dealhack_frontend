@@ -3,8 +3,9 @@ import {api,money,downloadFile,dateTime} from '../lib/api.js';
 import {emailNote} from '../lib/invite.js';
 import {useAuth} from '../App.jsx';
 import {Button,Notice,TextField,StatePill,StaleBanner} from '../components/UI.jsx';
+import Modal from '../components/Modal.jsx';
 import {usePart,StepTabs,Pane,ActionDock,AttentionList,HowTo,StepTrack} from '../components/StepKit.jsx';
-import {CalendarDays,Mail,ChevronLeft,ChevronRight,CheckCircle2,XCircle} from 'lucide-react';
+import {CalendarDays,Mail,ChevronLeft,ChevronRight,CheckCircle2,XCircle,ArrowRight} from 'lucide-react';
 
 const channels=['Website','Facebook','Instagram','BizBuySell','Email blast'];
 const TIER_LABEL={showcase:'Showcase',diamond:'Diamond',needs_confirmation:'Needs confirmation'};
@@ -22,14 +23,18 @@ export default function Launch({deal,updateFrom,saveAction,busy,go}){
  // A slot that is already taken moves to the next free one on the server; its notice says which was reserved.
  async function save(){return saveAction(async()=>updateFrom(await api.patch(`/deals/${deal._id}/launch`,{...l,renewalInstructions:renewal})))}
  const pkg=deal.launchPackage;const events=launchRows(deal);
- const [part,setPart]=usePart(['info','schedule','package','status'],deal.launch?.blastDate?'package':'info');
+ const [part,setPart]=usePart(['info','schedule','package'],deal.launch?.blastDate?'package':'info');
  const slotText=(date,period)=>{if(!date)return '';const d=new Date(date+'T12:00:00');return `${period} · ${d.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short',year:'numeric'})}`};
  const changed=l.blastDate!==(deal.launch?.blastDate||'')||l.blastPeriod!==(deal.launch?.blastPeriod||'AM');
+ // Sent: reserved and sent to the administrator, nothing changed since. Then the next thing is step 6, used only when
+ // the listing needs refreshing; any change here (slot, channels, renewal) is sent again with the same button.
+ const sameList=(a,b)=>[...(a||[])].sort().join('|')===[...(b||[])].sort().join('|');
+ const edited=changed||(!!deal.launch&&(!sameList(l.channels,deal.launch.channels)||(isDiamond&&l.renewalInstructions!==(deal.launch.renewalInstructions||''))));
+ const sent=!!deal.launch?.blastDate&&!edited&&validity.schedule?.state!=='stale'&&validity.listing?.state!=='stale';
  const tabs=[
   {key:'info',label:'Listing info',mark:listings.status==='approved'&&validity.listing?.state!=='stale'?{tone:'good'}:{tone:'bad'}},
   {key:'schedule',label:'Schedule',mark:deal.launch?.blastDate&&!changed?{tone:'good'}:l.blastDate?{tone:'muted',text:'•'}:null},
-  {key:'package',label:'Package',mark:pkg?(pkg.complete?{tone:'good'}:{tone:'bad',text:String(pkg.missing.length)}):null},
-  {key:'status',label:'Status',mark:events.length?{tone:'muted',text:`${events.filter(e=>e.state==='done').length}/${events.length}`}:null}];
+  {key:'package',label:'Package',mark:pkg?(pkg.complete?{tone:'good'}:{tone:'bad',text:String(pkg.missing.length)}):null}];
  const reasons=[];
  if(listings.status!=='approved')reasons.push({text:'Approve the listing content',onClick:()=>go(4)});
  else if(validity.listing?.state==='stale')reasons.push({text:'Approved listing content is out of date',onClick:()=>go(4)});
@@ -39,15 +44,16 @@ export default function Launch({deal,updateFrom,saveAction,busy,go}){
  // Concept 10: the step bar, the tabs, then the tab's document and the rail (the launch states, the email blast, the
  // calendar and admin notification, how this step works).
  const at=events.findIndex(e=>e.state!=='done');
- const track=events.map((e,i)=>({label:e.label,state:e.state==='done'?'done':['stale','failed'].includes(e.state)?'bad':i===at?'current':'todo'}));
+ const track=events.map((e,i)=>({label:e.label,detail:e.detail,state:e.state==='done'?'done':['stale','failed'].includes(e.state)?'bad':i===at?'current':'todo'}));
  return <div className="stack launch-doc"><div className="panel form-panel step-panel launch-step">
-  <ActionDock lead={<><h3>Listing Info for Admin & Launch</h3><StatePill tone={validity.schedule?.state==='current'?'good':validity.schedule?.state==='stale'?'error':'amber'}>{deal.launch?.blastDate?`${deal.launch.blastPeriod} · ${deal.launch.blastDate}`:'No slot reserved'}</StatePill></>}
+  <ActionDock lead={<><h3>Listing Info for Admin & Launch</h3></>}
    status={<>{l.blastDate?<span className={'slot-chip'+(changed?' new':'')}><CalendarDays size={14}/>{slotText(l.blastDate,l.blastPeriod)}{changed&&deal.launch?.blastDate?' (not saved)':''}</span>:<StatePill tone="amber">No slot picked</StatePill>}{pkgMissing>0&&<button type="button" className="dock-chip link" onClick={()=>setPart('package')}>{pkgMissing} package item{pkgMissing>1?'s':''} missing</button>}</>}
-   reasons={reasons} ready={deal.launch?.blastDate&&!changed?'Slot reserved':'Ready to reserve'}>
-   {listings.formFileId&&<Button kind="outline" onClick={()=>downloadFile(`/deals/${deal._id}/files/${listings.formFileId}`,`${deal.code}_Listing_Info_for_Admin.docx`)}>Download admin form</Button>}
-   <Button onClick={save} loading={busy} disabled={listings.status!=='approved'||validity.listing?.state==='stale'||!l.blastDate}><CalendarDays size={15}/> Reserve slot & send to admin</Button>
+   reasons={reasons} ready={sent?'Sent to admin — relaunch only when the listing needs refreshing':deal.launch?.blastDate&&!changed?'Slot reserved':'Ready to reserve'}>
+   {listings.formFileId&&<Button kind="ghost" title="Download the Listing Info for Admin (Word)" onClick={()=>downloadFile(`/deals/${deal._id}/files/${listings.formFileId}`,`${deal.code}_Listing_Info_for_Admin.docx`)}>Download admin form</Button>}
+   {sent?<Button onClick={()=>go(6)}>CONTINUE TO RELAUNCH DEAL <ArrowRight size={16}/></Button>
+   :<Button onClick={save} loading={busy} disabled={listings.status!=='approved'||validity.listing?.state==='stale'||!l.blastDate}><CalendarDays size={15}/> Reserve slot & send to admin</Button>}
   </ActionDock>
-  <div className="step-tabsbar"><StepTabs tabs={tabs} part={part} onChange={setPart}/><small>Check the listing info, pick the email-blast slot, then reserve it and send the package to the administrator.</small></div>
+  <div className="step-tabsbar"><StepTabs tabs={tabs} part={part} onChange={setPart}/></div>
   <AttentionList>
    <StaleBanner entry={validity.listing} label="The approved listing content" go={go}/>
    <StaleBanner entry={validity.schedule} label="The launch schedule"/>
@@ -69,28 +75,22 @@ export default function Launch({deal,updateFrom,saveAction,busy,go}){
    </div></div>
      <div className="launch-options">
     <div className="subsection"><h4>Publication channels</h4><div className="channel-grid">{channels.map(ch=><label key={ch} className={'channel-chip'+(l.channels.includes(ch)?' on':'')}><input type="checkbox" checked={l.channels.includes(ch)} onChange={e=>setL(x=>({...x,channels:e.target.checked?[...x.channels,ch]:x.channels.filter(c=>c!==ch)}))}/>{ch}</label>)}</div></div>
-    <div className="subsection"><label className="formfield wide"><span className="fieldlabel">BBS renewal instruction</span><select value={renewal} disabled={!isDiamond} onChange={e=>setL(x=>({...x,renewalInstructions:e.target.value}))}>{(deal.renewalOptions||[]).map(o=><option key={o}>{o}</option>)}</select><small className="muted">{isDiamond?'Choose from the controlled list.':'Only Diamond listings choose a renewal option; other tiers use the first option.'}</small></label></div>
+    <div className="subsection"><h4 id="renewal-label">BBS renewal instruction</h4><label className="formfield wide renewal-field"><select aria-labelledby="renewal-label" value={renewal} disabled={!isDiamond} onChange={e=>setL(x=>({...x,renewalInstructions:e.target.value}))}>{(deal.renewalOptions||[]).map(o=><option key={o}>{o}</option>)}</select><small className="muted">{isDiamond?'Choose from the controlled list.':'Only Diamond listings choose a renewal option; other tiers use the first option.'}</small></label></div>
    </div>
     </Pane>
     <Pane show={part==='schedule'}><div className="doc-sheet cal-sheet">
      <LaunchCalendar deal={deal} value={l} onPick={(blastDate,blastPeriod)=>setL(x=>({...x,blastDate,blastPeriod}))}/>
-   {deal.launch?.blastDate&&<LaunchExtras deal={deal} updateFrom={updateFrom} saveAction={saveAction} busy={busy} only="blasts"/>}
     </div></Pane>
     <Pane show={part==='package'}><div className="doc-sheet">
      {pkg?<PackagePanel deal={deal} isAdmin={isAdmin} updateFrom={updateFrom} saveAction={saveAction} busy={busy} only="check"/>:<p className="muted pane-empty">APPROVE LISTING CONTENT reserves the next free email-blast slot and sends this package. If no slot was free, pick one in <button className="plain-link" onClick={()=>setPart('schedule')}>Schedule</button>, then press <b>Reserve slot & send to admin</b>.</p>}
-   {deal.launch?.blastDate&&<LaunchExtras deal={deal} updateFrom={updateFrom} saveAction={saveAction} busy={busy} only="history"/>}
-    </div></Pane>
-    <Pane show={part==='status'}><div className="doc-sheet">
-     {pkg&&events.length>0?<PackagePanel deal={deal} isAdmin={isAdmin} updateFrom={updateFrom} saveAction={saveAction} busy={busy} only="status"/>:<p className="muted pane-empty">Launch states appear once a slot is reserved.</p>}
+   {pkg&&events.length>0?<PackagePanel deal={deal} isAdmin={isAdmin} updateFrom={updateFrom} saveAction={saveAction} busy={busy} only="status" compact/>:null}
     </div></Pane>
    </div>
    <aside className="step-rail" aria-label="Launch states, email blast and notifications">
     <section className="rail-card rail-track"><h4>Launch states</h4><StepTrack items={track} note={events.length?undefined:'Launch states appear once a slot is reserved.'}/></section>
-    <section className="rail-card blast-card"><h4><CalendarDays size={15}/> Email blast</h4>
-     {deal.launch?.blastDate?<p className="blast-slot"><b>{slotText(deal.launch.blastDate,deal.launch.blastPeriod)}</b><small>Reserved in the DealHack calendar</small></p>:<p className="muted">No slot reserved yet.</p>}
-     {part!=='schedule'&&<button type="button" className="plain-link" onClick={()=>setPart('schedule')}>Open the calendar</button>}
-    </section>
-    <section className="rail-card"><div className="integration-status"><div><CalendarDays size={18}/><b>Google Sheets calendar</b><span>Not connected · DealHack calendar in use</span></div><div><Mail size={18}/><b>Admin notification</b><span>{(n=>n.text+(n.at?` · ${dateTime(n.at)}`:''))(emailNote((deal.emails||[]).find(e=>e.kind==='admin_listing')))}</span></div></div></section>
+    <section className="rail-card"><div className="integration-status"><div><Mail size={18}/><b>Admin notification</b><span>{(n=>n.text+(n.at?` · ${dateTime(n.at)}`:''))(emailNote((deal.emails||[]).find(e=>e.kind==='admin_listing')))}</span></div></div></section>
+    {deal.launch?.blastDate&&<LaunchExtras deal={deal} updateFrom={updateFrom} saveAction={saveAction} busy={busy} only="history"/>}
+    {deal.launch?.blastDate&&<LaunchExtras deal={deal} updateFrom={updateFrom} saveAction={saveAction} busy={busy} only="blasts"/>}
     <HowTo>APPROVE LISTING CONTENT already reserved the next free email-blast slot in the DealHack calendar and sent the Listing Info for Admin. Change the slot (click a free AM or PM slot in the calendar), the channels or the extra dates here: saving sends the package again, marked (Updated). A slot that is already taken moves to the next free one (the other half of that day first), and the page says which slot was reserved. The package is emailed to the brand's administrators and owner only when every item is complete. Expected package: Marketplace Content, Company Overview, Listing Info, titles, tier, launch date, approved interview, PowerPoint and PDF CIM links. The Google Sheets calendar is not connected yet.</HowTo>
    </aside>
   </div>
@@ -109,17 +109,17 @@ function LaunchCalendar({deal,value,onPick}){
  const days=[];const first=new Date(y,m-1,1);const lead=(first.getDay()+6)%7;for(let i=0;i<lead;i++)days.push(null);for(let d=1;d<=new Date(y,m,0).getDate();d++)days.push(d);
  const today=data?.today||new Date().toISOString().slice(0,10);const holiday=iso=>(data?.holidays||[]).includes(iso);
  const slot=(iso,period)=>(data?.slots||[]).find(s=>s.date===iso&&s.period===period);
- return <div className="subsection launch-calendar" data-testid="launch-calendar"><div className="cal-head"><h4>Email blast calendar · {data?.brand||deal.brand}</h4><span className="tool-actions"><Button kind="outline" onClick={()=>shift(-1)} aria-label="Previous month"><ChevronLeft size={15}/></Button><b>{MONTHS[m-1]} {y}</b><Button kind="outline" onClick={()=>shift(1)} aria-label="Next month"><ChevronRight size={15}/></Button></span></div>
+ return <div className="subsection launch-calendar" data-testid="launch-calendar"><div className="cal-head"><h4>Email blast calendar · {data?.brand||deal.brand}</h4><span className="tool-actions">{data?.nextFree&&<Button kind="outline" className="cal-next" onClick={()=>onPick(data.nextFree.date,data.nextFree.period)}>Next free: {data.nextFree.period} · {data.nextFree.date}</Button>}<Button kind="outline" onClick={()=>shift(-1)} aria-label="Previous month"><ChevronLeft size={15}/></Button><b>{MONTHS[m-1]} {y}</b><Button kind="outline" onClick={()=>shift(1)} aria-label="Next month"><ChevronRight size={15}/></Button></span></div>
   {error&&<Notice tone="error">{error}</Notice>}
   <div className="cal-grid">{['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=><div className="cal-dow" key={d}>{d}</div>)}{days.map((d,i)=>{if(!d)return <div className="cal-day empty" key={'e'+i}/>;const iso=`${month}-${pad(d)}`;const weekend=i%7>=5;const past=iso<today;
    const off=holiday(iso);return <div className={'cal-day'+(weekend?' weekend':'')+(past?' past':'')+(off?' holiday':'')} key={iso}><span className="cal-num">{d}</span>{off&&<small className="cal-holiday">Holiday</small>}{!weekend&&!off&&['AM','PM'].map(p=>{const s=slot(iso,p);const mine=s&&s.dealId===deal._id;const picked=value.blastDate===iso&&value.blastPeriod===p;
     const cls='cal-slot '+(mine?'mine':s?'taken':'free')+(picked?' picked':'');
     const note=s?(mine?'This deal':s.label):'Free';
     return <button type="button" key={p} className={cls} disabled={past||(!!s&&!mine)} title={s?s.label:'Free: click to choose'} aria-label={`${iso} ${p}: ${note}`} onClick={()=>onPick(iso,p)}>{p} <span className="cal-slot-note">{note}</span></button>})}</div>})}</div>
-  <div className="cal-foot"><small className="muted">Times are in the brand's time zone ({data?.timezone||'—'}). Click a free slot to choose it, then press “Reserve slot & send to admin”.</small>{data?.nextFree&&<Button kind="outline" onClick={()=>onPick(data.nextFree.date,data.nextFree.period)}>Use next free slot: {data.nextFree.period} · {data.nextFree.date}</Button>}</div></div>
+  <div className="cal-foot"><small className="muted">Times are in the brand's time zone ({data?.timezone||'—'}). Click a free slot to choose it, then press “Reserve slot & send to admin”.</small></div></div>
 }
 
-function PackagePanel({deal,isAdmin,updateFrom,saveAction,busy,only}){
+function PackagePanel({deal,isAdmin,updateFrom,saveAction,busy,only,compact}){
  const pkg=deal.launchPackage,[note,setNote]=useState('');
  const events=launchRows(deal);const ackDone=events.find(e=>e.label==='Administrative acknowledgement')?.state==='done';
  const acknowledge=()=>saveAction(async()=>{const r=await api.post(`/deals/${deal._id}/launch/events`,{kind:'admin_ack',note});updateFrom(r);setNote('')});
@@ -129,11 +129,13 @@ function PackagePanel({deal,isAdmin,updateFrom,saveAction,busy,only}){
    <h4>Deliverables (artifact registry)</h4>
    <table className="mini-table"><thead><tr><th>Deliverable</th><th>Source</th><th>Status</th></tr></thead><tbody>{pkg.artifacts.rows.map(r=><tr key={r.type}><td>{r.label}{!r.required&&<small className="muted"> (optional)</small>}</td><td>{r.source||'—'}</td><td>{r.ok?<StatePill tone="good">Current</StatePill>:<><StatePill tone={r.required?'error':'amber'}>Missing</StatePill> <small>{r.problem}</small></>}</td></tr>)}</tbody></table>
   </div>}
-  {only==="status"&&events.length>0&&<div className="subsection first" data-testid="launch-states"><h4>Launch states</h4><ol className="launch-ladder">{events.map(r=><li key={r.label} className={r.state}><span className="n">{r.state==='done'?'✓':r.state==='stale'||r.state==='failed'?'!':''}</span><b>{r.label}</b><small>{r.detail}</small></li>)}</ol>
+  {only==="status"&&events.length>0&&!compact&&<div className="subsection first" data-testid="launch-states"><h4>Launch states</h4><ol className="launch-ladder">{events.map(r=><li key={r.label} className={r.state}><span className="n">{r.state==='done'?'✓':r.state==='stale'||r.state==='failed'?'!':''}</span><b>{r.label}</b><small>{r.detail}</small></li>)}</ol>
    <p className="muted tiny">A prepared package is never reported as a delivered email or a live listing.</p>
    {isAdmin&&pkg.complete&&!ackDone&&<div className="event-box"><TextField label="Note (optional)" value={note} onChange={setNote} wide/>
     <div className="tool-actions"><Button onClick={acknowledge} loading={busy}>Acknowledge package</Button></div></div>}
   </div>}
+  {only==="status"&&compact&&isAdmin&&pkg.complete&&!ackDone&&<div className="subsection"><h4>Administrative acknowledgement</h4><div className="event-box"><TextField label="Note (optional)" value={note} onChange={setNote} wide/>
+   <div className="tool-actions"><Button onClick={acknowledge} loading={busy}>Acknowledge package</Button></div></div></div>}
   {only==="status"&&deal.reservations?.length>0&&<div className="subsection"><h4>Reservation history</h4><table className="mini-table"><thead><tr><th>Launch</th><th>Slot</th><th>Status</th><th>Reserved</th></tr></thead><tbody>{deal.reservations.map((r,i)=><tr key={i}><td>#{r.launch}</td><td>{r.period} · {r.date}</td><td><StatePill tone={r.status==='released'?'muted':'good'}>{r.status}</StatePill></td><td>{new Date(r.reservedAt).toLocaleString()}</td></tr>)}</tbody></table></div>}
  </>
 }
@@ -156,16 +158,23 @@ function TierOverride({deal,updateFrom,saveAction,busy}){
 // when complete) and the history of every package preparation.
 const TRIGGER_LABEL={approval:'Listing approved',schedule:'Schedule saved',blast_dates:'Blast dates changed',manual:'Prepare package'};
 function LaunchExtras({deal,updateFrom,saveAction,busy,only}){
- const [blast,setBlast]=useState({blastDate:'',blastPeriod:'AM'});
+ const [blast,setBlast]=useState({blastDate:'',blastPeriod:'AM'}),[historyOpen,setHistoryOpen]=useState(false),[adding,setAdding]=useState(false);
  const extra=deal.launch?.extraBlasts||[],packages=deal.launch?.packages||[];
- const add=()=>saveAction(async()=>{updateFrom(await api.post(`/deals/${deal._id}/launch/blasts`,blast));setBlast({blastDate:'',blastPeriod:'AM'})});
+ const add=()=>saveAction(async()=>{updateFrom(await api.post(`/deals/${deal._id}/launch/blasts`,blast));setBlast({blastDate:'',blastPeriod:'AM'});setAdding(false)});
  const remove=id=>saveAction(async()=>updateFrom(await api.del(`/deals/${deal._id}/launch/blasts/${id}`)));
  const prepare=()=>saveAction(async()=>updateFrom(await api.post(`/deals/${deal._id}/launch/package`)));
- if(only==="history")return <div className="subsection"><div className="panel-heading"><div><h4>Package history</h4><small>Launch #{deal.launch.number}. Prepare package rebuilds the admin form and sends it again when complete.</small></div><Button onClick={prepare} loading={busy}>Prepare package</Button></div>
-  {packages.length?<table className="mini-table"><thead><tr><th>When</th><th>By</th><th>Trigger</th><th>Complete</th><th>Emailed to</th><th>Form</th></tr></thead><tbody>{packages.map((p,i)=><tr key={i}><td>{new Date(p.at).toLocaleString()}</td><td>{p.by}</td><td>{TRIGGER_LABEL[p.trigger]||p.trigger}</td><td>{p.complete?<StatePill tone="good">Complete</StatePill>:<span title={p.missing.join(' · ')}><StatePill tone="amber">{p.missing.length} missing</StatePill></span>}</td><td>{p.emailedTo.join(', ')||'—'}</td><td><Button kind="ghost" onClick={()=>downloadFile(`/deals/${deal._id}/files/${p.formFileId}`,`${deal.code}_Listing_Info_for_Admin.docx`)}>Download</Button></td></tr>)}</tbody></table>:<p className="muted">No package prepared yet.</p>}
- </div>;
- return <div className="subsection extra-blasts">
-  <div><h4>Extra email blasts</h4><p className="muted">Main blast: {deal.launch.blastPeriod} · {deal.launch.blastDate}. Extra dates use the same calendar rules.</p>{extra.length?<ul className="plain-list">{extra.map(b=><li key={b._id}>{b.period} · {b.date} <Button kind="ghost" onClick={()=>remove(b._id)}>Release</Button></li>)}</ul>:<p className="muted">None.</p>}
-   <div className="form-grid"><TextField label="Extra blast date" type="date" value={blast.blastDate} onChange={v=>setBlast(x=>({...x,blastDate:v}))}/><label className="formfield"><span className="fieldlabel">AM / PM</span><select value={blast.blastPeriod} onChange={e=>setBlast(x=>({...x,blastPeriod:e.target.value}))}><option>AM</option><option>PM</option></select></label><div style={{alignSelf:'end'}}><Button kind="outline" onClick={add} loading={busy} disabled={!blast.blastDate}>Add blast date</Button></div></div></div>
- </div>
+ // The history table grows with every preparation and relaunch: one line here, the table in a modal (no long page).
+ const last=packages[packages.length-1];
+ if(only==="history")return <section className="rail-card rail-extra launch-history"><h4>Package</h4>
+  <small className="muted">{packages.length?`${packages.length} prepared · last ${new Date(last.at).toLocaleDateString()}${last.complete?' · complete':` · ${last.missing.length} missing`}`:'Not prepared yet'}</small>
+  <div className="rail-actions">{packages.length>0&&<Button kind="outline" onClick={()=>setHistoryOpen(true)}>View history</Button>}<Button onClick={prepare} loading={busy} title="Rebuild the admin form and send it again when complete">Prepare package</Button></div>
+  {historyOpen&&<Modal title="Package history" sub={`Launch #${deal.launch.number}`} className="history-modal" onClose={()=>setHistoryOpen(false)}>{packages.length?<table className="mini-table"><thead><tr><th>When</th><th>By</th><th>Trigger</th><th>Complete</th><th>Emailed to</th><th>Form</th></tr></thead><tbody>{packages.map((p,i)=><tr key={i}><td>{new Date(p.at).toLocaleString()}</td><td>{p.by}</td><td>{TRIGGER_LABEL[p.trigger]||p.trigger}</td><td>{p.complete?<StatePill tone="good">Complete</StatePill>:<span title={p.missing.join(' · ')}><StatePill tone="amber">{p.missing.length} missing</StatePill></span>}</td><td>{p.emailedTo.join(', ')||'—'}</td><td><Button kind="ghost" onClick={()=>downloadFile(`/deals/${deal._id}/files/${p.formFileId}`,`${deal.code}_Listing_Info_for_Admin.docx`)}>Download</Button></td></tr>)}</tbody></table>:<p className="muted">No package prepared yet.</p>}</Modal>}
+ </section>;
+ return <section className="rail-card rail-extra extra-blasts"><h4>Extra email blasts</h4>
+  <small className="muted">Main blast: {deal.launch.blastPeriod} · {deal.launch.blastDate}</small>
+  {extra.length>0&&<ul className="plain-list">{extra.map(b=><li key={b._id}><span>{b.period} · {b.date}</span><Button kind="ghost" onClick={()=>remove(b._id)}>Release</Button></li>)}</ul>}
+  <div className="rail-actions"><Button kind="outline" onClick={()=>setAdding(true)}>+ Add blast date</Button></div>
+  {adding&&<Modal title="Add an extra email blast" sub="Extra dates use the same calendar rules as the main blast." onClose={()=>setAdding(false)} foot={close=><><span className="grow"/><Button kind="outline" onClick={close}>Cancel</Button><Button onClick={add} loading={busy} disabled={!blast.blastDate}>Add blast date</Button></>}>
+   <div className="form-grid"><TextField label="Extra blast date" type="date" value={blast.blastDate} onChange={v=>setBlast(x=>({...x,blastDate:v}))}/><label className="formfield"><span className="fieldlabel">AM / PM</span><select value={blast.blastPeriod} onChange={e=>setBlast(x=>({...x,blastPeriod:e.target.value}))}><option>AM</option><option>PM</option></select></label></div></Modal>}
+ </section>
 }

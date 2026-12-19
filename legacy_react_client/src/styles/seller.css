@@ -158,3 +158,6 @@
 .sv-side .sv-card p {
   overflow-wrap: anywhere;
 }
+/* Simpler seller page: three choices on the welcome, optional extras folded away */
+.sv-methods.sv-choices{grid-template-columns:repeat(3,minmax(0,1fr))}@media (max-width:900px){.sv-methods.sv-choices{grid-template-columns:1fr}}.sv-optional{border-top:1px solid #e3eaf0;padding-top:12px;margin-bottom:14px}.sv-optional>summary{cursor:pointer;font-weight:700;color:#33485a;font-size:14px;list-style-position:inside}.sv-optional[open]>summary{margin-bottom:12px}
+@media (max-width:900px){.sv-welcome-stats{flex-direction:row;align-items:stretch;justify-content:center;gap:8px}.sv-welcome-stats div{min-width:0;flex:1 1 0;padding:10px 8px}.sv-welcome-stats b{font-size:19px}}

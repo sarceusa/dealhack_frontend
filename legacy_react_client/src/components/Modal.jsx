@@ -7,11 +7,12 @@ import {X} from 'lucide-react';
 // call onClose; the parent then stops rendering it. It is not closed in an effect cleanup (React's development double
 // run would close it at once); unmounting removes it.
 // foot: nodes, or close => nodes for buttons that close it.
-export default function Modal({title,sub,className='',foot,onClose,children}){
+// canClose (optional): asked before the window closes (✕, Esc or a footer button); false keeps it open.
+export default function Modal({title,sub,className='',foot,onClose,canClose,children}){
  const ref=useRef(null),id=useId();
  useEffect(()=>{const d=ref.current;if(d&&!d.open)d.showModal()},[]);
- const close=()=>ref.current?.close();
- return createPortal(<dialog ref={ref} className={'modal '+className} aria-labelledby={id} onClose={onClose}>
+ const close=()=>{if(canClose&&!canClose())return;ref.current?.close()};
+ return createPortal(<dialog ref={ref} className={'modal '+className} aria-labelledby={id} onClose={onClose} onCancel={e=>{if(canClose&&!canClose())e.preventDefault()}}>
   <header className="modal-head"><div><h3 id={id}>{title}</h3>{sub&&<p>{sub}</p>}</div>
    <button type="button" className="iconbtn" aria-label="Close" title="Close" onClick={close}><X size={16}/></button></header>
   <div className="modal-body">{children}</div>

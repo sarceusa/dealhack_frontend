@@ -23,7 +23,7 @@ export function MfaPanel({user,onUser}){const [setup,setSetup]=useState(null),[c
  const start=()=>run(async()=>{setSetup(await api.post('/auth/mfa/setup'));setCode('')});
  const enable=e=>{e.preventDefault();run(async()=>{const r=await api.post('/auth/mfa/enable',{code});onUser(r.user);setSetup(null);setCode('')},'Two-factor sign-in is on.')};
  const disable=e=>{e.preventDefault();run(async()=>{const r=await api.post('/auth/mfa/disable',{code});onUser(r.user);setCode('')},'Two-factor sign-in is off.')};
- return <div className="panel form-panel"><div className="panel-heading"><div><span className="eyebrow">SECURITY</span><h3>Two-factor sign-in</h3><small>Use an authenticator app (Google Authenticator, 1Password, Microsoft Authenticator…).{user.mfaSetupRequired&&' Required for your role.'}</small></div><StatePill tone={user.mfaEnabled?'good':'amber'}>{user.mfaEnabled?'On':'Off'}</StatePill></div>
+ return <div className="panel form-panel"><div className="panel-heading"><div><span className="eyebrow">SECURITY</span><h3>Two-factor sign-in</h3><small>Use an authenticator app.{user.mfaSetupRequired&&' Required for your role.'}</small></div><StatePill tone={user.mfaEnabled?'good':'amber'}>{user.mfaEnabled?'On':'Off'}</StatePill></div>
   {msg&&<Notice tone={msg.tone} onClose={()=>setMsg(null)}>{msg.text}</Notice>}
   {user.mfaEnabled?<form className="mfa-row" onSubmit={disable}><TextField label="Current 6-digit code" value={code} onChange={v=>setCode(v.replace(/\D/g,'').slice(0,6))} inputMode="numeric"/><Button kind="outline" type="submit" loading={busy} disabled={code.length!==6}>Turn off</Button></form>
    :!setup?<Button onClick={start} loading={busy}><ShieldCheck size={15}/> Set up two-factor sign-in</Button>

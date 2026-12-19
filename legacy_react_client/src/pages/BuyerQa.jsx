@@ -12,7 +12,7 @@ export default function BuyerQa({deal}){
  const url=`/deals/${deal._id}/qa`;
  const take=r=>{setQa(r.qa);setItems(r.qa.items.length?r.qa.items:[blank()]);setDirty(false);if(r.notice)setNotice(r.notice)};
  useEffect(()=>{api.get(url).then(take).catch(e=>setError(e.message))},[deal._id]);
- if(!qa)return error?<Notice tone="error">{error}</Notice>:<Loading/>;
+ if(!qa)return error?<Notice tone="error" inline>{error}</Notice>:<Loading/>;
  const edit=(i,patch)=>{setItems(list=>list.map((it,n)=>{if(n!==i)return it;const next={...it,...patch};if('answer' in patch||'question' in patch){next.status='needs_check';delete next.source}return next}));setDirty(true)};
  const move=(i,d)=>{setItems(list=>{const next=[...list],j=i+d;if(j<0||j>=next.length)return list;[next[i],next[j]]=[next[j],next[i]];return next});setDirty(true)};
  async function run(action){setBusy(true);setError('');setNotice('');setProblems([]);try{take(await action())}catch(e){setError(e.message);if(e.data?.issues)setProblems(e.data.issues)}finally{setBusy(false)}}

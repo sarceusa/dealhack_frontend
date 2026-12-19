@@ -1,7 +1,7 @@
 // node --test: CIM pages on the client (typed pages kept when saving; revision requests name their page).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {pageFields, samePages, blockLines, revisionBody, blockSummary, placementValue, placedPage, takesPicture, renderedSlide} from './cimPages.js';
+import {pageFields, samePages, blockLines, revisionBody, blockSummary, placementValue, placedPage, takesPicture, renderedSlide, pointsText, pointsFromText, snapshotText, snapshotFromText, pictureRequest} from './cimPages.js';
 
 const typed = {title: 'Financial Snapshot', body: 'Two years.', key: 'snapshot', layout: 'kpis', renderFileId: 'f1',
   blocks: [{type: 'kpis', source: 'financials', items: [{label: 'Revenue', value: '$1.2M'}]}]};
@@ -96,4 +96,30 @@ test('a revision request sends the scope the broker chose, and none when left to
   assert.deepEqual(revisionBody({page: 2, text: 'Use our brand colours', scope: 'brand'}),
     {instruction: 'Use our brand colours', page: 2, scope: 'brand'});
   assert.deepEqual(revisionBody({page: 2, text: 'Shorter', scope: ''}), {instruction: 'Shorter', page: 2});
+});
+
+test('numbered points, the company snapshot and the sources line are kept when saving (D79)', () => {
+  const page = {title: 'Key Investment Highlights', body: '• Loyal buyers: 40% repeat', key: 'investment-highlights',
+    points: [{title: 'Loyal buyers', text: '40% repeat'}], snapshot: [], sourcesNote: 'Sources: census.gov'};
+  assert.deepEqual(pageFields(page), {title: 'Key Investment Highlights', body: '• Loyal buyers: 40% repeat',
+    key: 'investment-highlights', points: page.points, sourcesNote: 'Sources: census.gov'});
+  assert.deepEqual(pageFields({title: 'A', body: '', snapshot: [['Founded', '2016']]}), {title: 'A', body: '', snapshot: [['Founded', '2016']]});
+});
+
+test('points and snapshot rows are edited as lines of text', () => {
+  assert.equal(pointsText([{title: 'Loyal buyers', text: '40% repeat'}, {title: 'Room to grow', text: ''}]),
+    'Loyal buyers: 40% repeat\nRoom to grow');
+  assert.deepEqual(pointsFromText('• Loyal buyers: 40% repeat\n\n2. Room to grow\n'),
+    [{title: 'Loyal buyers', text: '40% repeat'}, {title: 'Room to grow', text: ''}]);
+  assert.equal(snapshotText([['Founded', '2016'], ['Headquarters', 'Portland, OR']]), 'Founded: 2016\nHeadquarters: Portland, OR');
+  assert.deepEqual(snapshotFromText('Founded: 2016\nno value\nHeadquarters: Portland, OR'),
+    [['Founded', '2016'], ['Headquarters', 'Portland, OR']]);
+  assert.equal(pointsFromText('a\nb\nc\nd\ne\nf\ng').length, 6);
+});
+
+test('a request about a picture is recognised (pictures are changed under Images, not by a revision)', () => {
+  for (const text of ['Page 1 this image dont fit at this CIM', 'Use a photo of a hospital', 'Remove the pictures'])
+    assert.equal(pictureRequest(text), true, text);
+  for (const text of ['Emphasize recurring revenue', 'Imagine a buyer reading this: shorten it', 'Mention the photography studio clients'])
+    assert.equal(pictureRequest(text), false, text);
 });

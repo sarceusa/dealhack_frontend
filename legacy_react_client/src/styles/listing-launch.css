@@ -108,3 +108,7 @@
 .relaunch-preview .tone-amber{color:var(--warn)}
 .history-entry{border-bottom-color:var(--line);color:var(--text-2);font-size:13px}
 .history-entry b{color:var(--text);font-weight:600}
+.relaunch-card p{margin:4px 0 10px;font-size:13px}.relaunch-card .btn{width:100%;justify-content:center}.relaunch-card.warn{background:#fff8ea}.relaunch-card.warn h4{color:#8a5a00}.relaunch-modal{width:min(1100px,94vw)}.relaunch-modal .relaunch-compare>.eyebrow,.relaunch-modal .relaunch-compare>h4,.relaunch-modal .relaunch-compare>p.muted{display:none}
+.panel-heading .dock-buttons{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.history-modal{width:min(1000px,94vw)}
+/* Step 5 package tab fits one screen (D59): a tighter check list and deliverables table */
+[data-testid=package-check] .check-list{gap:3px 16px;margin-bottom:10px}[data-testid=package-check] table td,[data-testid=package-check] table th{padding-top:6px;padding-bottom:6px}

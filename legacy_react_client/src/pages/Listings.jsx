@@ -1,4 +1,4 @@
-import React,{useEffect,useState} from 'react';import {api} from '../lib/api.js';import {Button,Notice,TextField,Count,StatePill,StaleBanner,SaveState,UnsavedBanner} from '../components/UI.jsx';import {useSaver,useUnsavedGuard,useAutosave} from '../lib/save.js';import {CheckCircle2,FileText,Info,Sparkles,LoaderCircle,CircleAlert,RefreshCcw,ListChecks,Type} from 'lucide-react';import {usePart,StepTabs,Pane,ActionDock,AttentionList,HowTo,StepTrack} from '../components/StepKit.jsx';
+import React,{useEffect,useState} from 'react';import Modal from '../components/Modal.jsx';import {api} from '../lib/api.js';import {Button,Notice,TextField,Count,StatePill,StaleBanner,SaveState,UnsavedBanner} from '../components/UI.jsx';import {useSaver,useUnsavedGuard,useAutosave} from '../lib/save.js';import {CheckCircle2,FileText,Info,Sparkles,LoaderCircle,CircleAlert,RefreshCcw,ListChecks,Type,ArrowRight} from 'lucide-react';import {usePart,StepTabs,Pane,ActionDock,AttentionList,HowTo,StepTrack} from '../components/StepKit.jsx';
 import {DEFAULT_SECTIONS,listingSections,writerNotice,generateLabel,editTargets,editSource,applyPreview} from '../lib/listingWriter.js';
 const KEYS=DEFAULT_SECTIONS.map(s=>s.key);
 const sectionLabel=s=>s.key==='intro'?'Intro (opening paragraph, no heading)':s.key==='sbaFinancing'?'SBA Financing (where applicable)':s.label;
@@ -27,7 +27,7 @@ export default function Listings({deal,updateFrom,saveAction,busy,go}){const [l,
  const required=sections.filter(s=>s.required),filled=required.filter(s=>String(l.overview?.[s.key]||'').trim()).length;
  const notice=writerNotice(writer,{aiDraft:deal.listings.aiDraft&&!dirty}),canGenerate=!approved&&deal.validity?.cim?.state==='current'&&!writing;
  const titleBad=(l.websiteTitle||'').length>140||(l.bbsTitle||'').length>70||(l.bbsSubtitle||'').length>70;
- const [part,setPart]=usePart(['marketplace','overview','titles','versions'],'marketplace');
+ const [part,setPart]=usePart(['marketplace','overview','titles','versions'],'marketplace'),[comparing,setComparing]=useState(false);
  const tabs=[
   {key:'marketplace',label:'Marketplace (A)',mark:!mkt.trim()||mktLen>4000?{tone:'bad'}:{tone:'good'}},
   {key:'overview',label:'Company Overview (B)',mark:{tone:filled===required.length?'good':'muted',text:filled===required.length?undefined:`${filled}/${required.length}`}},
@@ -46,22 +46,25 @@ export default function Listings({deal,updateFrom,saveAction,busy,go}){const [l,
   {label:'AI draft',state:writing?'current':['blocked','failed'].includes(writer.state)?'bad':drafted||approved?'done':cimOk?'current':'todo'},
   {label:'Your review',state:approved?'done':drafted?'current':'todo'},{label:'Approved',state:approved?'done':'todo'}];
  const titleRows=[['Website',l.websiteTitle,140],['BBS title',l.bbsTitle,70],['BBS subtitle',l.bbsSubtitle,70]];
+ // A finished AI draft is a status, shown as a chip beside the version; only work in progress or a failure gets a banner.
+ const quietAi=!approved&&!!notice&&!notice.busy&&notice.tone==='info';
  return <div className="stack listing-doc"><div className="panel form-panel step-panel listing-step">
-  <ActionDock lead={<><h3>Listing content</h3><StatePill tone={approved?'good':'amber'}>{approved?`Approved v${deal.listings.number}`:`Draft v${deal.listings.number||1}`}</StatePill></>}
+  <ActionDock lead={<><h3>Listing content</h3><StatePill tone={approved?'good':'amber'}>{approved?`Approved v${deal.listings.number}`:`Draft v${deal.listings.number||1}`}</StatePill>{quietAi&&<span data-testid="listing-writer" title={notice.text||'The AI wrote this draft from the approved CIM. Review and edit it before approval.'}><StatePill tone="info"><Sparkles size={12}/> AI draft</StatePill></span>}</>}
    status={<>{dirty&&<small className="dock-note">Saving automatically…</small>}<SaveState state={autoState}/></>}
-   reasons={approved?[]:reasons} ready={approved?'Approved — reopen to edit':'Ready to approve'}>
+   reasons={approved?[]:reasons} ready={approved?'Approved — next: admin launch':'Ready to approve'}>
    {canGenerate&&<Button kind="outline" onClick={generate} loading={busy}><Sparkles size={15}/> {generateLabel(l)}</Button>}
    {approved?<Button kind="outline" onClick={reopen} loading={busy}>Reopen as new draft</Button>:<Button kind="outline" onClick={save} loading={busy} disabled={writing}>Save draft</Button>}
-   <Button onClick={approve} loading={busy} disabled={approved||writing}><CheckCircle2 size={16}/> APPROVE LISTING CONTENT</Button>
+   {approved?<Button onClick={()=>go(5)}>CONTINUE TO ADMIN LAUNCH <ArrowRight size={16}/></Button>
+   :<Button onClick={approve} loading={busy} disabled={writing}><CheckCircle2 size={16}/> APPROVE LISTING CONTENT</Button>}
   </ActionDock>
-  <div className="step-tabsbar"><StepTabs tabs={tabs} part={part} onChange={setPart}/><small>Marketplace listing and brokerage website overview use different writing formats.</small></div>
-  <AttentionList><StaleBanner entry={deal.validity?.cim} label="The approved CIM" go={go}/>{!cimStale&&<StaleBanner entry={deal.validity?.listing} label="The approved listing content" go={go}/>}</AttentionList>
-  {notice&&<div className={'notice ai-status '+notice.tone} role={notice.tone==='error'?'alert':'status'} data-testid="listing-writer">{notice.busy?<LoaderCircle className="spinner" size={15}/>:notice.tone==='error'?<CircleAlert size={15}/>:<Sparkles size={15}/>}<span><b>{notice.title}</b> {notice.text}</span>{notice.tone==='error'&&canGenerate&&<Button kind="outline" onClick={generate} loading={busy}><RefreshCcw size={14}/> Try again</Button>}</div>}
+  <div className="step-tabsbar"><StepTabs tabs={tabs} part={part} onChange={setPart}/></div>
+  <AttentionList><StaleBanner entry={deal.validity?.cim} label="The approved CIM" go={go}/>{!cimStale&&approved&&<StaleBanner entry={deal.validity?.listing} label="The approved listing content"/>}</AttentionList>
+  {notice&&!quietAi&&!(approved&&notice.tone==='info'&&!notice.busy)&&<div className={'notice ai-status '+notice.tone} role={notice.tone==='error'?'alert':'status'} data-testid="listing-writer">{notice.busy?<LoaderCircle className="spinner" size={15}/>:notice.tone==='error'?<CircleAlert size={15}/>:<Sparkles size={15}/>}<span><b>{notice.title}</b> {notice.text}</span>{notice.tone==='error'&&canGenerate&&<Button kind="outline" onClick={generate} loading={busy}><RefreshCcw size={14}/> Try again</Button>}</div>}
   <div className="step-workspace">
    <div className="step-main">
     <Pane show={part==='marketplace'}><div className="doc-sheet listing-sheet">
      <h4 className="pane-title">Marketplace Content — BizBuySell & third-party websites</h4><TextField label="Marketplace description" rows={16} value={l.marketplace} onChange={v=>change('marketplace',v)} maxLength={4000} wide disabled={writing}/></div>
-     {deal.listings.relaunchCompare&&<details className="relaunch-details" open={deal.listings.relaunchCompare.rows?.some(r=>!r.ok)}><summary>Relaunch comparison with the previous launch</summary><RelaunchCompare data={deal.listings.relaunchCompare}/></details>}
+     {comparing&&deal.listings.relaunchCompare&&<Modal title="Comparison with the previous launch" sub="Relaunch copy must be materially re-worded (below 60% similar) and use only figures found in the verified sources." className="relaunch-modal" onClose={()=>setComparing(false)}><RelaunchCompare data={deal.listings.relaunchCompare}/></Modal>}
     </Pane>
     <Pane show={part==='overview'}><div className="doc-sheet"><h4 className="pane-title">Company Overview — brokerage website</h4><p className="muted">Written differently from the Marketplace description (it must be less than 40% similar). Sections marked * are required; the others are used when they apply.</p>
      <div className="overview-grid">{sections.map(s=><div key={s.key} className={['intro','summary','brokerTakeaways'].includes(s.key)?'ov-wide':''}><TextField label={sectionLabel(s)} required={s.required} value={l.overview?.[s.key]||''} onChange={v=>overview(s.key,v)} rows={4} wide disabled={writing}/><small className="muted ov-count">{(l.overview?.[s.key]||'').length} characters</small></div>)}</div></div></Pane>
@@ -74,6 +77,7 @@ export default function Listings({deal,updateFrom,saveAction,busy,go}){const [l,
     {editable&&part!=='versions'&&<AskAi deal={deal} l={l} setL={setL} sections={sections} disabled={busy}/>}
    </div>
    <aside className="step-rail" aria-label="Progress, checks and titles">
+    {deal.listings.relaunchCompare&&(()=>{const rc=deal.listings.relaunchCompare,toChange=(rc.rows||[]).filter(r=>!r.ok).length;return <section className={'rail-card relaunch-card'+(toChange?' warn':'')}><h4>Relaunch #{rc.launch}</h4><p>{toChange?`${toChange} item${toChange===1?'':'s'} still too close to the previous launch.`:'The copy differs enough from the previous launch.'}</p><Button kind="outline" onClick={()=>setComparing(true)}>Compare with the previous launch</Button></section>})()}
     <section className="rail-card rail-track"><h4>Progress</h4><StepTrack items={track}/>
      {approved&&<p className="track-result" role="status">Approved version {deal.listings.number}. BBS tier: <b>{deal.listings.tier}</b> ({deal.listings.tierReason}). Editing again starts a new draft version.</p>}</section>
     <section className="rail-card listing-checks"><h4><ListChecks size={15}/> Checks</h4>
@@ -84,9 +88,6 @@ export default function Listings({deal,updateFrom,saveAction,busy,go}){const [l,
     {problems.length>0&&<div className="lc-issues bad"><b>Fix before approval</b><ul>{problems.map(p=><li key={p}>{p}</li>)}</ul></div>}
     {deal.listings.warnings?.length>0&&<div className="lc-issues warn"><b>Confirm before approval</b><ul>{deal.listings.warnings.map(p=><li key={p}>{p}</li>)}</ul></div>}
     {!problems.length&&!deal.listings.warnings?.length&&mktLen>0&&<div className="lc-issues ok">No issues found at the last save.</div>}
-    </section>
-    <section className="rail-card titles-card"><h4><Type size={15}/> Titles</h4>
-     <dl>{titleRows.map(([label,value,max])=><div key={label}><dt>{label}</dt><dd>{value||<span className="muted">{label==='BBS title'?'From the website title':'Not written yet'}</span>}</dd><small className={(value||'').length>max?'over':undefined}>{(value||'').length}/{max}</small></div>)}</dl>
     </section>
     <HowTo>When the CIM is approved, the AI writes a first draft from it: the Marketplace description, the three titles and the Company Overview, without the company's name, website or owner. Review and edit everything; "Ask AI to change…" rewrites one part for you to preview and apply. Saving runs the listing checks: 4,000-character limit, paragraphs without headings, title limits, anonymity, figures found in the verified sources, and an Overview worded differently from the Marketplace text. Changes save automatically while the draft is open.</HowTo>
    </aside>
@@ -100,4 +101,4 @@ function ListingVersions({deal}){const [rows,setRows]=useState(null),[open,setOp
  const show=n=>api.get(`/deals/${deal._id}/listings/versions/${n}`).then(setOpen).catch(e=>setError(e.message));
  if(error)return <Notice tone="error">{error}</Notice>;if(!rows?.length)return null;
  return <div className="subsection"><h4>Listing versions</h4><table className="mini-table"><thead><tr><th>Version</th><th>Status</th><th>Website title</th><th>Characters</th><th>Approved</th><th></th></tr></thead><tbody>{rows.map(v=><tr key={v.number}><td>v{v.number}</td><td><StatePill tone={v.status==='approved'?'good':'muted'}>{v.status}</StatePill></td><td>{v.websiteTitle||'—'}</td><td>{v.characters.toLocaleString()}</td><td>{v.approvedAt?`${new Date(v.approvedAt).toLocaleDateString()} · ${v.approvedBy||''}`:'—'}</td><td><Button kind="ghost" onClick={()=>show(v.number)}>Open</Button></td></tr>)}</tbody></table>
- {open&&<div className="panel version-view listing-version"><div className="panel-heading"><div className="vv-title"><h4>Version {open.number} · {open.status}</h4><StatePill tone="muted">read-only</StatePill></div><Button kind="outline" onClick={()=>setOpen(null)}>Close</Button></div><div className="vv-titles"><b>{open.websiteTitle||'Untitled listing'}</b><small>{[open.bbsTitle,open.bbsSubtitle].filter(Boolean).join(' · ')}</small></div>{open.marketplace&&<p className="vv-text">{open.marketplace}</p>}<dl className="version-fields">{listingSections(deal.listings).map(({key:k,label})=>open.overview?.[k]?<div key={k}><dt>{label}</dt><dd>{open.overview[k]}</dd></div>:null)}</dl></div>}</div>}
+ {open&&<Modal className="listing-version-modal" title={`Listing version ${open.number} · ${open.status}`} sub="Read-only" onClose={()=>setOpen(null)} foot={close=><><span className="grow"/><Button kind="outline" onClick={close}>Close</Button></>}><div className="listing-version"><div className="vv-titles"><b>{open.websiteTitle||'Untitled listing'}</b><small>{[open.bbsTitle,open.bbsSubtitle].filter(Boolean).join(' · ')}</small></div>{open.marketplace&&<p className="vv-text">{open.marketplace}</p>}<dl className="version-fields">{listingSections(deal.listings).map(({key:k,label})=>open.overview?.[k]?<div key={k}><dt>{label}</dt><dd>{open.overview[k]}</dd></div>:null)}</dl></div></Modal>}</div>}

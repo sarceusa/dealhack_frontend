@@ -1,6 +1,8 @@
 import React,{useEffect,useState} from 'react';
 import {api} from '../lib/api.js';
 import {SectionHead,Notice,Loading,Empty,StatePill,Button} from '../components/UI.jsx';
+import Modal from '../components/Modal.jsx';
+import Pagination from '../components/Pagination.jsx';
 import {Search,BookOpen,ChevronLeft,ChevronRight,X,FileText} from 'lucide-react';
 
 export default function ListingExamples(){
@@ -41,17 +43,16 @@ export default function ListingExamples(){
       </form>
       {error&&<Notice tone="error">{error}</Notice>}
       <div className="reference-topline"><span>{total===null?'Loading':`${total} reference example${total===1?'':'s'}`}</span><span>Read-only test fixtures</span></div>
-      {busy?<Loading/>:examples.length===0?<Empty title="No examples found" body="Try clearing the search or import the test fixtures into PostgreSQL."/>:<div className="reference-list">
+      {busy?<Loading/>:examples.length===0?<Empty title="No examples found" body="Try clearing the search."/>:<div className="reference-list">
         {examples.map(x=><button key={x.referenceId} className={'reference-row '+(x.referenceId===selected?'selected':'')} onClick={()=>setSelected(x.referenceId)}>
           <span className="reference-num">{String(x.exampleNumber).padStart(2,'0')}</span>
           <span className="reference-row-main"><strong>{x.emailSubject}</strong><small>{x.titles?.website||'No title in source'}</small></span>
           <span className="reference-tags"><StatePill tone={x.bbs?.tierFromSource==='Diamond'?'amber':'muted'}>{x.bbs?.tierFromSource||'—'}</StatePill><small>{x.validationFlags?.length||0} flag(s)</small></span>
         </button>)}
       </div>}
-      <div className="reference-pagination"><button className="btn outline" disabled={page<=1||busy} onClick={()=>setPage(page-1)}><ChevronLeft size={15}/> Previous</button><small>Page {page} of {maxPage}</small><button className="btn outline" disabled={page>=maxPage||busy} onClick={()=>setPage(page+1)}>Next <ChevronRight size={15}/></button></div>
+      <Pagination page={page} pages={maxPage} busy={busy} onChange={setPage}/>
     </section>
-    {selected&&<section className="panel form-panel reference-detail">
-      <div className="reference-detail-head"><div><span className="eyebrow">REFERENCE {selected}</span><h2>{details?.emailSubject||'Loading example...'}</h2></div><button className="btn outline" onClick={()=>setSelected(null)}><X size={15}/> Close</button></div>
+    {selected&&<Modal className="reference-modal" title={details?.emailSubject||'Loading example…'} sub={`Reference ${selected} · read-only`} onClose={()=>setSelected(null)} foot={close=><><span className="grow"/><Button kind="outline" onClick={close}>Close</Button></>}><div className="reference-detail">
       {!details?<Loading/>:<>
         <div className="reference-meta"><span><b>Original document:</b> {details.sourceFile}</span><span><b>BBS tier:</b> {details.bbs?.tierFromSource}</span><span><b>Relaunch:</b> {details.isRelaunch?'Yes':'No'}</span></div>
         <div className="reference-fields">
@@ -72,6 +73,6 @@ export default function ListingExamples(){
         {!details.validationFlags?.length?<Notice tone="success">No flagged issues in extracted fields.</Notice>:<div className="reference-flags">{details.validationFlags.map((f,i)=><div key={i}><StatePill tone={f.severity==='warning'?'amber':'muted'}>{f.code}</StatePill><p>{f.detail}</p></div>)}</div>}
         <p className="reference-source">Original file SHA-256: <code>{details.sourceSha256}</code>. Fields are copied from the supplied examples; publication and calendar actions are disabled.</p>
       </>}
-    </section>}
+    </div></Modal>}
   </>
 }

@@ -9,7 +9,7 @@ export async function request(path,method='GET',data){
  if(!response.ok){const err=new Error(payload.error||`Server error (${response.status})`);err.status=response.status;err.data=payload;throw err}
  return payload;
 }
-export const api={get:p=>request(p),post:(p,d)=>request(p,'POST',d),patch:(p,d)=>request(p,'PATCH',d),del:p=>request(p,'DELETE')};
+export const api={get:p=>request(p),post:(p,d)=>request(p,'POST',d),patch:(p,d)=>request(p,'PATCH',d),put:(p,d)=>request(p,'PUT',d),del:p=>request(p,'DELETE')};
 // The last save as the tab closes: a small request (text: JSON, under 64 KB) the browser finishes after the page is
 // gone (keepalive). Nothing comes back to the page. True when the browser took it.
 export function sendOnExit(path,method,text){try{fetch('/api'+path,{method,keepalive:true,credentials:'include',headers:{...csrfHeaders(method),'Content-Type':'application/json'},body:text}).catch(()=>{});return true}catch{return false}}

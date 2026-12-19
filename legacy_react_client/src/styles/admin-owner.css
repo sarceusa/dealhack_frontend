@@ -136,3 +136,7 @@
  .proposal-actions{justify-content:flex-start;width:100%}
  .proposal-change-row{grid-template-columns:1fr;gap:2px}
 }
+/* Brand settings in a window, one tab at a time */
+.brand-modal{width:min(1040px,94vw)}.brand-modal .brand-settings{border:0;box-shadow:none;padding:0;background:none}.brand-modal .brand-settings>.panel-heading{display:none}.settings-tabs{display:flex;gap:4px;border-bottom:1px solid #e3eaf0;margin:0 0 14px;flex-wrap:wrap}.settings-tab{background:none;border:0;border-bottom:2px solid transparent;padding:8px 12px;font:inherit;font-size:13px;color:#5d7183;cursor:pointer}.settings-tab.on{color:#10283b;border-bottom-color:#10283b;font-weight:600}.brand-modal .sticky-save{position:sticky;bottom:0;background:#fff;padding-top:10px}
+/* A tabbed window keeps one size on every tab; the save bar stays at its bottom */
+.modal.brand-modal{height:min(760px,calc(100vh - 48px));max-height:none}.brand-modal .modal-body{display:flex;flex-direction:column}.brand-modal .brand-settings{display:flex;flex-direction:column;flex:1 0 auto}.brand-modal .sticky-save{margin-top:auto;position:sticky;bottom:0;background:#fff;padding:10px 0 4px}

@@ -11,6 +11,7 @@ import {fitsSlot} from '../lib/stock.js';
 // shown here from Unsplash's image server with the photographer's credit (not printed in the CIM).
 const SOURCES=[['company_supplied','Company supplied'],['licensed','Licensed'],['other','Other, authorized']];
 const STOCK_SOURCE=['unsplash','Free stock (Unsplash)'];
+const GENERATED_SOURCE=['generated','AI-generated image'];
 const ext={target:'_blank',rel:'noopener noreferrer'};
 
 function Credit({credit}){
@@ -62,7 +63,8 @@ function ImageRow({deal,file,pages,onSaved,setError}){
    <b title={file.name}>{file.name}{label&&<span className="img-placed">{label}</span>}</b>
    {stock&&<Credit credit={file.credit}/>}
    <div className="img-controls"><select aria-label={`Where ${file.name} appears`} value={f.use} onChange={e=>setF({...f,use:e.target.value})}><option value="">Not used</option><option value="cover">Cover</option>{pages.map((p,i)=>takesPicture(p)&&<option key={i} value={placementValue(pages,i)}>Page {i+1}{p.title?` · ${p.title}`:''}</option>)}</select>
-   {stock?<select aria-label="Image source" value={STOCK_SOURCE[0]} disabled><option value={STOCK_SOURCE[0]}>{STOCK_SOURCE[1]}</option></select>
+   {file.source===GENERATED_SOURCE[0]?<select aria-label="Image source" value={GENERATED_SOURCE[0]} disabled><option value={GENERATED_SOURCE[0]}>{GENERATED_SOURCE[1]}</option></select>
+   :stock?<select aria-label="Image source" value={STOCK_SOURCE[0]} disabled><option value={STOCK_SOURCE[0]}>{STOCK_SOURCE[1]}</option></select>
    :<select aria-label="Image source" value={f.source} onChange={e=>setF({...f,source:e.target.value})}><option value="">Source…</option>{SOURCES.map(([k,l])=><option key={k} value={k}>{l}</option>)}</select>}
    <input aria-label="Licence or permission note" value={f.license} maxLength={120} onChange={e=>setF({...f,license:e.target.value})} placeholder="Licence / permission (private)"/>
    <Button kind={dirty?'primary':'outline'} onClick={save} loading={busy} disabled={!dirty||(!!f.use&&!f.source)} title={f.use&&!f.source?'Choose where the picture came from':''}><Check size={14}/> Save</Button></div>

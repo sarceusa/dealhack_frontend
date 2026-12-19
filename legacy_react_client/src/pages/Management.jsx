@@ -1,4 +1,8 @@
-import React,{useEffect,useState} from 'react';import {Link,useNavigate,useSearchParams} from 'react-router-dom';
+import {MonthlyReport} from './Reports.jsx';
+import {useFitPaged} from '../lib/usePaged.js';
+import Pagination from '../components/Pagination.jsx';
+import PagedTable from '../components/PagedTable.jsx';
+import React,{useEffect,useState} from 'react';import Avatar from '../components/Avatar.jsx';import Modal from '../components/Modal.jsx';import {Link,useNavigate,useSearchParams} from 'react-router-dom';
 import {ArrowRight,ChevronLeft,ChevronRight,Save,Plus,UserPlus,Search,Lock,Check,ImagePlus} from 'lucide-react';
 import {api,dateTime,INDUSTRIES,uploadFile} from '../lib/api.js';
 import {SectionHead,Notice,Loading,Stat,StatePill,Empty,Button,TextField,Field,SaveState,UnsavedBanner} from '../components/UI.jsx';
@@ -7,12 +11,12 @@ import {useAuth} from '../App.jsx';
 
 // Administrator console (prototype admin views): work queue and exceptions, listings across deals, brand calendar,
 // email outbox, brand settings, users and corrections. Administrators see their own brands; the owner sees all.
-const TABS=[['overview','Production overview'],['registry','Deal registry'],['queue','Queue & exceptions'],['listings','Listings'],['calendar','Calendar'],['emails','Deliveries'],['brands','Brands'],['users','Users'],['corrections','Corrections']];
+const TABS=[['overview','Production overview'],['registry','Deal registry'],['queue','Queue & exceptions'],['listings','Listings'],['calendar','Calendar'],['emails','Deliveries'],['brands','Brands'],['users','Users'],['corrections','Corrections'],['report','Monthly report']];
 // `page` is the /admin/:tab menu entry (lib/menus.js ADMIN_PAGES); each menu entry is its own page.
 export default function Management({page}){const {user}=useAuth();const tab=TABS.some(t=>t[0]===page?.tab)?page.tab:'queue';
  const owner=user.role==='owner',title=owner&&tab==='users'?'Users & roles':owner&&tab==='brands'?'Brands & organizations':page?.name||'Work queue';
- return <><SectionHead kicker={owner?'OWNER · ADMINISTRATION':(page?.group||'PRODUCTION')} title={title} subtitle={owner?'Live PostgreSQL records for every brand.':'Live PostgreSQL records for the brands you administer.'}/>
-  {tab==='overview'&&<Overview/>}{tab==='registry'&&<Registry/>}{tab==='queue'&&<Queue/>}{tab==='listings'&&<ListingsTab/>}{tab==='calendar'&&<CalendarTab/>}{tab==='emails'&&<Emails/>}{tab==='brands'&&<Brands/>}{tab==='users'&&<Users/>}{tab==='corrections'&&<Corrections/>}
+ return <><SectionHead kicker={owner?'OWNER · ADMINISTRATION':(page?.group||'PRODUCTION')} title={title}/>
+  {tab==='overview'&&<Overview/>}{tab==='registry'&&<Registry/>}{tab==='queue'&&<Queue/>}{tab==='listings'&&<ListingsTab/>}{tab==='calendar'&&<CalendarTab/>}{tab==='emails'&&<Emails/>}{tab==='brands'&&<Brands/>}{tab==='users'&&<Users/>}{tab==='corrections'&&<Corrections/>}{tab==='report'&&<MonthlyReport/>}
  </>}
 
 export function useLoad(path,deps=[]){const [data,setData]=useState(null),[error,setError]=useState('');const reload=()=>api.get(path).then(r=>{setData(r);setError('')}).catch(e=>setError(e.message));useEffect(()=>{setData(null);reload()},[path,...deps]);return [data,error,setData,reload]}
@@ -22,13 +26,13 @@ const TONE={stale:'error',blocked:'error',pending:'amber',current:'good',missing
 function Queue(){const nav=useNavigate(),[data,error]=useLoad('/admin/queue');if(error)return <Fail error={error}/>;if(!data)return <Loading/>;
  const open=(id,step)=>nav(`/deals/${id}${step?`?step=${step}`:''}`);
  return <div className="stack"><div className="stat-grid"><Stat label="Deals" value={data.deals.length}/><Stat label="With stale or blocked approvals" value={data.exceptions.length}/><Stat label="Failed or blocked jobs" value={data.jobs.length}/><Stat label="Failed emails" value={data.failedEmails.length}/></div>
-  <div className="panel form-panel"><span className="eyebrow">EXCEPTIONS</span><h3>Approvals that no longer apply</h3>{data.exceptions.length?<table className="mini-table"><thead><tr><th>Deal</th><th>Broker</th><th>Problem</th><th/></tr></thead><tbody>{data.exceptions.map(d=><tr key={d._id}><td><b>{d.code}</b> {d.company}<br/><small className="muted">{d.brand}</small></td><td>{d.broker}</td><td>{d.flags.map(f=><div key={f.key}><StatePill tone={TONE[f.state]}>{f.key} · {f.state}</StatePill> <small>{f.reason}</small></div>)}</td><td><button className="plain-link" onClick={()=>open(d._id,d.flags[0]?.step)}>Open <ArrowRight size={14}/></button></td></tr>)}</tbody></table>:<p className="muted">No stale or blocked approvals.</p>}</div>
+  <div className="panel form-panel"><span className="eyebrow">EXCEPTIONS</span><h3>Approvals that no longer apply</h3>{data.exceptions.length?<PagedTable className="mini-table" items={data.exceptions} head={<thead><tr><th>Deal</th><th>Broker</th><th>Problem</th><th/></tr></thead>} row={d=><tr key={d._id}><td><b>{d.code}</b> {d.company}<br/><small className="muted">{d.brand}</small></td><td>{d.broker}</td><td>{d.flags.map(f=><div key={f.key}><StatePill tone={TONE[f.state]}>{f.key} · {f.state}</StatePill> <small>{f.reason}</small></div>)}</td><td><button className="plain-link" onClick={()=>open(d._id,d.flags[0]?.step)}>Open <ArrowRight size={14}/></button></td></tr>}/>:<p className="muted">No stale or blocked approvals.</p>}</div>
   {(data.jobs.length>0||data.failedEmails.length>0)&&<div className="panel form-panel"><span className="eyebrow">FAILURES</span><h3>Jobs and emails needing attention</h3><table className="mini-table"><thead><tr><th>When</th><th>What</th><th>Error</th><th/></tr></thead><tbody>{data.jobs.map(j=><tr key={j._id}><td>{dateTime(j.at)}</td><td>Job {j.kind} · {j.status} · {j.attempts} attempt(s)</td><td><small>{j.error}</small></td><td><button className="plain-link" onClick={()=>open(j.dealId)}>Deal</button></td></tr>)}{data.failedEmails.map(e=><tr key={e._id}><td>{dateTime(e.at)}</td><td>Email: {e.subject}</td><td><small>{e.error}</small></td><td><button className="plain-link" onClick={()=>open(e.dealId)}>Deal</button></td></tr>)}</tbody></table></div>}
-  <div className="panel form-panel"><span className="eyebrow">WORK QUEUE</span><h3>All deals</h3>{data.deals.length?data.deals.map(d=><div className="deal-row manager-row" key={d._id} onClick={()=>open(d._id)}><span className="deal-logo">{d.company?.[0]}</span><div className="deal-title"><strong>{d.code} · {d.company}</strong><small>{d.brand} · {d.broker} · stage {d.stage}</small></div><StatePill tone={TONE[d.listing]}>Listing {d.listing}</StatePill><StatePill tone={TONE[d.package]}>Package {d.package}</StatePill><ArrowRight size={17}/></div>):<Empty title="No deals" body="Deals of your brands appear here."/>}</div>
+  <div className="panel form-panel"><span className="eyebrow">WORK QUEUE</span><h3>All deals</h3>{data.deals.length?<QueueDeals deals={data.deals} open={open}/>:<Empty title="No deals" body="Deals of your brands appear here."/>}</div>
  </div>}
 
 function ListingsTab(){const nav=useNavigate(),[data,error]=useLoad('/admin/listings');if(error)return <Fail error={error}/>;if(!data)return <Loading/>;
- return <div className="panel form-panel"><span className="eyebrow">LISTINGS</span><h3>Listing content and launch state across deals</h3>{data.listings.length?<table className="mini-table"><thead><tr><th>Deal</th><th>Version</th><th>Tier</th><th>Website title</th><th>Marketplace</th><th>Slot</th><th>Package</th></tr></thead><tbody>{data.listings.map(l=><tr key={l._id} className="manager-row" onClick={()=>nav(`/deals/${l._id}?step=4`)}><td><b>{l.code}</b> {l.codeName||l.company}<br/><small className="muted">{l.brand}</small></td><td>v{l.version} <StatePill tone={l.status==='approved'?'good':'muted'}>{l.status}</StatePill></td><td>{l.tier||'—'}</td><td>{l.websiteTitle||'—'} <small className={l.websiteTitleLength>140?'danger-text':'muted'}>({l.websiteTitleLength}/140)</small></td><td className={l.marketplaceLength>4000?'danger-text':''}>{l.marketplaceLength} chars</td><td>{l.slot?`${l.slot.period} · ${l.slot.date}`:'—'}</td><td><StatePill tone={TONE[l.package]}>{l.package}</StatePill></td></tr>)}</tbody></table>:<Empty title="No listing content yet" body="Listings appear once a broker saves step 4."/>}</div>}
+ return <div className="panel form-panel"><span className="eyebrow">LISTINGS</span><h3>Listing content and launch state across deals</h3>{data.listings.length?<PagedTable className="mini-table" items={data.listings} head={<thead><tr><th>Deal</th><th>Version</th><th>Tier</th><th>Website title</th><th>Marketplace</th><th>Slot</th><th>Package</th></tr></thead>} row={l=><tr key={l._id} className="manager-row" onClick={()=>nav(`/deals/${l._id}?step=4`)}><td><b>{l.code}</b> {l.codeName||l.company}<br/><small className="muted">{l.brand}</small></td><td>v{l.version} <StatePill tone={l.status==='approved'?'good':'muted'}>{l.status}</StatePill></td><td>{l.tier||'—'}</td><td>{l.websiteTitle||'—'} <small className={l.websiteTitleLength>140?'danger-text':'muted'}>({l.websiteTitleLength}/140)</small></td><td className={l.marketplaceLength>4000?'danger-text':''}>{l.marketplaceLength} chars</td><td>{l.slot?`${l.slot.period} · ${l.slot.date}`:'—'}</td><td><StatePill tone={TONE[l.package]}>{l.package}</StatePill></td></tr>}/>:<Empty title="No listing content yet" body="Listings appear once a broker saves step 4."/>}</div>}
 
 const shiftMonth=(m,d)=>{const [y,mo]=m.split('-').map(Number);const t=new Date(Date.UTC(y,mo-1+d,1));return t.toISOString().slice(0,7)};
 function CalendarTab(){const nav=useNavigate(),[brand,setBrand]=useState(''),[month,setMonth]=useState(new Date().toISOString().slice(0,7));const [data,error]=useLoad(`/admin/calendar?month=${month}${brand?`&brand=${brand}`:''}`);
@@ -39,40 +43,49 @@ function CalendarTab(){const nav=useNavigate(),[brand,setBrand]=useState(''),[mo
 
 function Emails(){const [status,setStatus]=useState(''),[open,setOpen]=useState(null);const [data,error,,reload]=useLoad(`/admin/emails${status?`?status=${status}`:''}`);if(error)return <Fail error={error}/>;if(!data)return <Loading/>;
  return <div className="panel form-panel"><div className="panel-heading"><div><span className="eyebrow">DELIVERIES</span><h3>Email outbox</h3><small>"Accepted" means the mail server took the message, not that it was delivered.</small></div><select value={status} onChange={e=>setStatus(e.target.value)}><option value="">All statuses</option>{data.statuses.map(s=><option key={s} value={s}>{s}</option>)}</select></div>
-  {data.emails.length?<table className="mini-table"><thead><tr><th>Created</th><th>Deal</th><th>Kind</th><th>To</th><th>Subject</th><th>Status</th><th></th></tr></thead><tbody>{data.emails.map(e=><tr key={e._id}><td>{dateTime(e.at)}</td><td>{e.deal||'—'}</td><td>{e.kind}</td><td>{(e.recipients||[]).join(', ')}</td><td>{e.subject}</td><td><StatePill tone={e.status==='failed'?'error':e.status==='delivered'?'good':'muted'}>{e.status}</StatePill> <small>{e.attempts} attempt(s)</small>{e.error&&<><br/><small className="danger-text">{e.error}</small></>}</td><td><Button kind="ghost" onClick={()=>setOpen(e._id)}>Open</Button></td></tr>)}</tbody></table>:<p className="muted">No emails.</p>}
+  {data.emails.length?<PagedTable className="mini-table" items={data.emails} head={<thead><tr><th>Created</th><th>Deal</th><th>Kind</th><th>To</th><th>Subject</th><th>Status</th><th></th></tr></thead>} row={e=><tr key={e._id}><td>{dateTime(e.at)}</td><td>{e.deal||'—'}</td><td>{e.kind}</td><td>{(e.recipients||[]).join(', ')}</td><td>{e.subject}</td><td><StatePill tone={e.status==='failed'?'error':e.status==='delivered'?'good':'muted'}>{e.status}</StatePill> <small>{e.attempts} attempt(s)</small>{e.error&&<><br/><small className="danger-text">{e.error}</small></>}</td><td><Button kind="ghost" onClick={()=>setOpen(e._id)}>Open</Button></td></tr>}/>:<p className="muted">No emails.</p>}
   {open&&<EmailDetail id={open} onClose={()=>setOpen(null)} onRetried={id=>{reload();setOpen(id)}}/>}</div>}
 
 // One outbox message: body, recipients, every attempt, and a manual retry for a failed send (a new attempt row).
-function EmailDetail({id,onClose,onRetried}){const [data,error]=useLoad(`/admin/emails/${id}`),[msg,setMsg]=useState(null),[busy,setBusy]=useState(false);if(error)return <Fail error={error}/>;if(!data)return <Loading/>;const e=data.email;
+// One email, opened from the list: its attempts and the message as sent, in a window over the list.
+function EmailDetail({id,onClose,onRetried}){const [data,error]=useLoad(`/admin/emails/${id}`),[msg,setMsg]=useState(null),[busy,setBusy]=useState(false);const e=data?.email;
  const retry=async()=>{setBusy(true);setMsg(null);try{const r=await api.post(`/admin/emails/${id}/retry`);setMsg({tone:'success',text:r.notice});onRetried(r.emailId)}catch(err){setMsg({tone:'error',text:err.message})}finally{setBusy(false)}};
- return <div className="panel version-view"><div className="panel-heading"><div><h4>{e.subject}</h4><small>{e.kind} · {e.deal||'no deal'} · to {e.recipients.join(', ')}{e.cc.length?` · cc ${e.cc.join(', ')}`:''}</small></div><div className="tool-actions">{e.retryable&&<Button onClick={retry} loading={busy}>Retry send</Button>}<Button kind="ghost" onClick={onClose}>Close</Button></div></div>
+ return <Modal className="email-modal" title={e?e.subject:'Email'} sub={e?`${e.kind} · ${e.deal||'no deal'} · to ${e.recipients.join(', ')}${e.cc.length?` · cc ${e.cc.join(', ')}`:''}`:undefined} onClose={onClose}
+  foot={close=><><span className="grow"/>{e?.retryable&&<Button onClick={retry} loading={busy}>Retry send</Button>}<Button kind="outline" onClick={close}>Close</Button></>}>
+  {error?<Fail error={error}/>:!e?<Loading/>:<>
   {msg&&<Notice tone={msg.tone}>{msg.text}</Notice>}{e.error&&<Notice tone="error">{e.error}</Notice>}
   <table className="mini-table"><thead><tr><th>Attempt</th><th>Created</th><th>Status</th><th>Error</th></tr></thead><tbody>{e.history.map((h,i)=><tr key={h._id} className={h._id===e._id?'row-current':''}><td>#{i+1}</td><td>{dateTime(h.at)}</td><td>{h.status}</td><td>{h.error||'—'}</td></tr>)}</tbody></table>
-  <iframe title="Email body" className="email-frame" sandbox="" srcDoc={e.bodyHtml}/></div>}
+  <iframe title="Email body" className="email-frame" sandbox="" srcDoc={e.bodyHtml}/></>}
+ </Modal>}
 
 // D37: only the owner creates brands and switches them on or off; admins configure the brands they administer.
 // One list of brands on top; the settings of one brand (?brand=) open below it.
 const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
 function Brands(){const {user}=useAuth();const owner=user.role==='owner';const [data,error,setData,reload]=useLoad('/admin/brands');const [params,setParams]=useSearchParams();
- const [name,setName]=useState(''),[msg,setMsg]=useState(null),[busy,setBusy]=useState(false),[dirty,setDirty]=useState(false);
+ const [name,setName]=useState(''),[msg,setMsg]=useState(null),[busy,setBusy]=useState(false),[dirty,setDirty]=useState(false),[adding,setAdding]=useState(false);
  if(error)return <Fail error={error}/>;if(!data)return <Loading/>;
  const brands=[...data.brands].sort((a,b)=>(b.active!==false)-(a.active!==false)||a.name.localeCompare(b.name));
- const live=brands.filter(b=>b.active!==false),selected=live.find(b=>b._id===params.get('brand'))||live[0];
- const pick=b=>{if(b._id===selected?._id)return;if(dirty&&!window.confirm(`Discard the unsaved changes to ${selected.name}?`))return;setDirty(false);setParams({brand:b._id},{replace:true})};
+ const live=brands.filter(b=>b.active!==false),selected=live.find(b=>b._id===params.get('brand'));
+ // A brand's settings open in a window over the list; closing it with unsaved changes asks first.
+ const pick=b=>{setDirty(false);setParams({brand:b._id},{replace:true})};
+ const closeEdit=()=>{setDirty(false);setParams({},{replace:true})},keepOpen=()=>!dirty||window.confirm(`Discard the unsaved changes to ${selected?.name}?`);
  const run=async fn=>{setBusy(true);setMsg(null);try{const r=await fn();setMsg({tone:'success',text:r.notice});reload();return r}catch(e){setMsg({tone:'error',text:e.message})}finally{setBusy(false)}};
- const create=async e=>{e.preventDefault();const r=await run(()=>api.post('/admin/brands',{name}));if(r){setName('');if(r.brand?._id)setParams({brand:r.brand._id},{replace:true})}};
+ const create=async e=>{e.preventDefault();const r=await run(()=>api.post('/admin/brands',{name}));if(r){setName('');setAdding(false);if(r.brand?._id)setParams({brand:r.brand._id},{replace:true})}};
  const toggle=b=>{if(b.active&&!window.confirm(`Switch off ${b.name}? It will be hidden from new deals and admin work queues. Existing deals keep their brand.`))return;run(()=>api.patch(`/admin/brands/${b._id}`,{active:!b.active}))};
  return <div className="stack">
   <div className="panel form-panel"><div className="panel-heading brand-head"><div><span className="eyebrow">{owner?'OWNER':'YOUR BRANDS'}</span><h3>Brands</h3><small className="muted">{owner?'Only you add brands or switch them off. After adding one, invite its first administrator in Users & roles.':'Brands you administer. Choose one to edit its settings.'}</small></div>
-   {owner&&<form className="brand-add" onSubmit={create}><input aria-label="New brand name" value={name} onChange={e=>setName(e.target.value)} placeholder="New brand name" maxLength={100}/><Button type="submit" loading={busy} disabled={name.trim().length<2}><Plus size={15}/> Add brand</Button></form>}</div>
+   {owner&&<Button onClick={()=>setAdding(true)}><Plus size={15}/> New brand</Button>}</div>
+   {adding&&<Modal title="New brand" sub="After adding it, invite its first administrator in Users & roles." onClose={()=>setAdding(false)} foot={close=><><span className="grow"/><Button kind="outline" type="button" onClick={close}>Cancel</Button><Button type="submit" form="brand-form" loading={busy} disabled={name.trim().length<2}><Plus size={15}/> Add brand</Button></>}>
+    <form id="brand-form" onSubmit={create}>{msg?.tone==='error'&&<Notice tone="error">{msg.text}</Notice>}<TextField label="Brand name" required autoFocus value={name} onChange={setName} maxLength={100}/></form></Modal>}
    {msg&&<Notice tone={msg.tone} onClose={()=>setMsg(null)}>{msg.text}</Notice>}
    <div className="brand-rows">{brands.map(b=>{const on=b.active!==false,sel=on&&b._id===selected?._id,c=b.counts||{};return <div key={b._id} className={'brand-row'+(on?'':' off')+(sel?' selected':'')}>
-    <span className="brand-dot" title="CIM primary colour" style={{background:b.pendingChanges?.changes?.cimTheme?.primary||b.cimTheme?.primary||'#c9d6df'}}/>
+    <Avatar name={b.name} id={b._id} size={34}/>
     <div className="brand-row-main"><b>{b.name}</b><small>{plural(c.admins||0,'admin')} · {plural(c.brokers||0,'broker')} · {plural(c.deals||0,'deal')}</small></div>
     {b.pendingChanges&&<StatePill tone="amber">{owner?'Changes to approve':'Waiting for owner'}</StatePill>}
     <StatePill tone={on?'good':'muted'}>{on?'Active':'Off'}</StatePill>
-    <div className="brand-row-actions">{on&&<Button kind={sel?'primary':'outline'} onClick={()=>pick(b)} aria-pressed={sel}>{sel?'Editing':'Edit settings'}</Button>}{owner&&<Button kind="ghost" onClick={()=>toggle(b)} disabled={busy}>{on?'Switch off':'Switch on'}</Button>}</div></div>})}</div></div>
-  {selected?<BrandForm key={selected._id} brand={selected} onDirty={setDirty} onSaved={nb=>setData({brands:data.brands.map(x=>x._id===nb._id?{...x,...nb}:x)})}/>:<Empty title="No active brand" body={owner?'Add a brand or switch one on to edit its settings.':'You do not administer an active brand.'}/>}</div>}
+    <div className="brand-row-actions">{on&&<Button kind="outline" onClick={()=>pick(b)}>Edit settings</Button>}{owner&&<Button kind="ghost" onClick={()=>toggle(b)} disabled={busy}>{on?'Switch off':'Switch on'}</Button>}</div></div>})}</div></div>
+  {!live.length&&<Empty title="No active brand" body={owner?'Add a brand or switch one on to edit its settings.':'You do not administer an active brand.'}/>}
+  {selected&&<Modal title={`${selected.name} settings`} sub={owner?'Changes apply at once and are recorded in the audit log.':'Brand rules you change wait for the owner\'s approval.'} className="brand-modal" onClose={closeEdit} canClose={keepOpen}><BrandForm key={selected._id} brand={selected} onDirty={setDirty} onSaved={nb=>setData({brands:data.brands.map(x=>x._id===nb._id?{...x,...nb}:x)})}/></Modal>}</div>}
 const CHANNELS=['Website','Facebook','Instagram','BizBuySell','Email blast'];
 const repRows=obj=>Object.entries(obj||{}).map(([industry,v])=>({industry,noun:v.noun||'',specialty:v.specialty||''}));
 const HEX=/^#[0-9a-fA-F]{6}$/;
@@ -80,42 +93,55 @@ function ColorField({label,value,onChange,placeholder}){return <Field label={lab
 const Section=({title,note,children})=><section className="settings-section"><div className="settings-section-head"><h4>{title}</h4>{note&&<small className="muted">{note}</small>}</div>{children}</section>;
 // Brand settings. Admin emails and calendar apply at once; representation, domain, opener, channels and CIM colours
 // are brand rules: an administrator's change waits for the owner (Owner → Approvals).
-function BrandForm({brand,onSaved,onDirty}){const {user}=useAuth();const owner=user.role==='owner';const init=raw=>{const p=raw.pendingChanges?.changes||{};const b={...raw,...p,cimTheme:p.cimTheme||raw.cimTheme};return {adminEmails:b.adminEmails.join(', '),ownerEmails:(b.ownerEmails||[]).join(', '),representationBrand:b.representationBrand||'',rep:repRows(b.representation),calendarSheetId:b.calendarSheetId,calendarTab:b.calendarTab,primary:b.cimTheme.primary||'',accent:b.cimTheme.accent||'',domain:b.domain,opener:b.opener,channels:b.channels,timezone:b.calendarRules?.timezone||'',holidays:(b.calendarRules?.holidays||[]).join(', '),cimNotice:b.cimNotice||'',cimAbout:b.cimAbout||''}};
- const [f,setF]=useState(()=>init(brand)),[msg,setMsg]=useState(null),[saveState,runSave]=useSaver();const busy=saveState.status==='saving';const set=(k,v)=>setF(x=>({...x,[k]:v}));
+function BrandForm({brand,onSaved,onDirty}){const {user}=useAuth();const owner=user.role==='owner';const init=raw=>{const p=raw.pendingChanges?.changes||{};const b={...raw,...p,cimTheme:p.cimTheme||raw.cimTheme};return {adminEmails:b.adminEmails.join(', '),ownerEmails:(b.ownerEmails||[]).join(', '),representationBrand:b.representationBrand||'',rep:repRows(b.representation),calendarSheetId:b.calendarSheetId,calendarTab:b.calendarTab,primary:b.cimTheme.primary||'',accent:b.cimTheme.accent||'',background:b.cimTheme.background||'',heading:b.cimTheme.heading||'',domain:b.domain,opener:b.opener,channels:b.channels,timezone:b.calendarRules?.timezone||'',holidays:(b.calendarRules?.holidays||[]).join(', '),cimNotice:b.cimNotice||'',cimAbout:b.cimAbout||'',mkFinance:b.marketing?.sellerFinancingPhrase||'',mkSba:b.marketing?.sbaClaims||'allowed',mkBanned:(b.marketing?.bannedPhrases||[]).join('\n'),mkClosing:b.marketing?.closingLine||''}};
+ const marketing=x=>({sellerFinancingPhrase:x.mkFinance,sbaClaims:x.mkSba,bannedPhrases:x.mkBanned.split(/\n|,/).map(p=>p.trim()).filter(Boolean),closingLine:x.mkClosing});
+ const [f,setF]=useState(()=>init(brand)),[msg,setMsg]=useState(null),[saveState,runSave]=useSaver(),[tab,setTab]=useState('contacts');const busy=saveState.status==='saving';const set=(k,v)=>setF(x=>({...x,[k]:v}));
  const dirty=JSON.stringify(f)!==JSON.stringify(init(brand));useUnsavedGuard(dirty);useEffect(()=>{onDirty?.(dirty)},[dirty]);
  const setRep=(i,k,v)=>set('rep',f.rep.map((r,j)=>j===i?{...r,[k]:v}:r));
- const save=async(e,auto)=>{e?.preventDefault();if(!auto)setMsg(null);const theme={};if(f.primary)theme.primary=f.primary;if(f.accent)theme.accent=f.accent;
+ const save=async(e,auto)=>{e?.preventDefault();if(!auto)setMsg(null);const theme={};if(f.primary)theme.primary=f.primary;if(f.accent)theme.accent=f.accent;if(f.background)theme.background=f.background;if(f.heading)theme.heading=f.heading;
   const representation=Object.fromEntries(f.rep.filter(r=>r.industry&&(r.noun||r.specialty)).map(r=>[r.industry,{noun:r.noun,specialty:r.specialty}]));
-  try{const r=await runSave(()=>api.patch(`/admin/brands/${brand._id}`,{adminEmails:f.adminEmails,ownerEmails:f.ownerEmails,representationBrand:f.representationBrand,representation,calendarSheetId:f.calendarSheetId,calendarTab:f.calendarTab,cimTheme:theme,domain:f.domain,opener:f.opener,channels:f.channels,calendarRules:{...brand.calendarRules,timezone:f.timezone,holidays:f.holidays},cimNotice:f.cimNotice,cimAbout:f.cimAbout}));if(!r)return;onSaved(r.brand);if(!auto)setF(init(r.brand));setMsg({tone:'success',text:r.notice})}catch(err){setMsg({tone:'error',text:err.message})}};
+  try{const r=await runSave(()=>api.patch(`/admin/brands/${brand._id}`,{adminEmails:f.adminEmails,ownerEmails:f.ownerEmails,representationBrand:f.representationBrand,representation,calendarSheetId:f.calendarSheetId,calendarTab:f.calendarTab,cimTheme:theme,domain:f.domain,opener:f.opener,channels:f.channels,calendarRules:{...brand.calendarRules,timezone:f.timezone,holidays:f.holidays},cimNotice:f.cimNotice,cimAbout:f.cimAbout,...(JSON.stringify(marketing(f))!==JSON.stringify(marketing(init(brand)))?{marketing:marketing(f)}:{})}));if(!r)return;onSaved(r.brand);if(!auto)setF(init(r.brand));setMsg({tone:'success',text:r.notice})}catch(err){setMsg({tone:'error',text:err.message})}};
  useAutosave({dirty,delay:2500,deps:[f],save:()=>save(null,true)});
- const pending=brand.pendingChanges,rule=owner?null:'Brand rule: waits for owner approval.';
- return <form className="panel form-panel brand-settings" onSubmit={save}><div className="panel-heading"><div><span className="eyebrow">BRAND SETTINGS</span><h3>{brand.name}</h3><small className="muted">{owner?'Changes apply at once and are recorded in the audit log.':'Contacts and calendar apply at once; brand rules wait for the owner.'}</small></div><SaveState state={saveState}/></div><UnsavedBanner dirty={dirty} state={saveState} auto/>{msg&&<Notice tone={msg.tone} onClose={()=>setMsg(null)}>{msg.text}</Notice>}
-  {pending&&<Notice tone="warn">Waiting for owner approval since {dateTime(pending.createdAt)}: {Object.keys(pending.changes).join(', ')}.{owner&&<> <Link to="/owner/approvals" className="plain-link">Review in Approvals <ArrowRight size={13}/></Link></>}</Notice>}
-  <Section title="Contacts & domain"><div className="form-grid">
-   <TextField label="Admin email recipients" value={f.adminEmails} onChange={v=>set('adminEmails',v)} hint="Comma-separated. Receives the Listing Info for Admin and the 24-hour listing reminder." placeholder="listings@brand.com"/>
-   <TextField label="Owner / leadership emails" value={f.ownerEmails} onChange={v=>set('ownerEmails',v)} hint="Comma-separated. Also receive the Listing Info for Admin and the 24-hour listing reminder." placeholder="owner@brand.com"/>
-   <TextField label="Brand domain" value={f.domain} onChange={v=>set('domain',v)} placeholder="websiteclosers.com" hint={rule}/>
-   <TextField label="Representation brand line" value={f.representationBrand} onChange={v=>set('representationBrand',v)} placeholder="WebsiteClosers.com" hint={<>Printed under "This Company is Represented by:" in the Listing Info for Admin. Empty: the brand name.{rule?<> {rule}</>:null}</>}/></div></Section>
-  <Section title="Marketplace" note={rule}><div className="form-grid">
-   <TextField label="Marketplace opener" wide value={f.opener} onChange={v=>set('opener',v)} hint="Every marketplace description must start with this phrase. Leave empty for none."/>
-   <Field label="Default publication channels" wide><span className="chip-group">{CHANNELS.map(ch=>{const on=f.channels.includes(ch);return <label key={ch} className={'chip-toggle'+(on?' on':'')}><input type="checkbox" checked={on} onChange={e=>set('channels',e.target.checked?[...f.channels,ch]:f.channels.filter(c=>c!==ch))}/>{on&&<Check size={13}/>}{ch}</label>})}</span></Field></div></Section>
-  <Section title="Email blast calendar"><div className="form-grid">
+ const pending=brand.pendingChanges,rule=null;  // the window's subtitle says brand rules wait for the owner
+ return <form className="panel form-panel brand-settings" onSubmit={save}><div className="panel-heading"><div><span className="eyebrow">BRAND SETTINGS</span><h3>{brand.name}</h3><small className="muted">{owner?'Changes apply at once and are recorded in the audit log.':'Contacts and calendar apply at once; brand rules wait for the owner.'}</small></div><SaveState state={saveState}/></div>{msg&&<Notice tone={msg.tone} toast onClose={()=>setMsg(null)}>{msg.text}</Notice>}
+  {pending&&<Notice tone="warn">Waiting for the owner since {dateTime(pending.createdAt)}: {Object.keys(pending.changes).join(', ')}.{owner&&<> <Link to="/owner/approvals" className="plain-link">Review in Approvals <ArrowRight size={13}/></Link></>}</Notice>}
+  <div className="settings-tabs" role="tablist">{[['contacts','Contacts & domain'],['marketplace','Marketplace'],['calendar','Email blast calendar'],['cim','CIM colours & logo'],['pages','Brand pages'],['representation','Representation'],['marketing','Marketing']].map(([k,l])=><button type="button" key={k} role="tab" aria-selected={tab===k} className={'settings-tab'+(tab===k?' on':'')} onClick={()=>setTab(k)}>{l}</button>)}</div>
+  {tab==='contacts'&&<Section title="Contacts & domain"><div className="form-grid">
+   <TextField label="Admin email recipients" value={f.adminEmails} onChange={v=>set('adminEmails',v)} hint="Comma-separated." placeholder="listings@brand.com"/>
+   <TextField label="Owner / leadership emails" value={f.ownerEmails} onChange={v=>set('ownerEmails',v)} hint="Comma-separated." placeholder="owner@brand.com"/>
+   <TextField label="Brand domain" value={f.domain} onChange={v=>set('domain',v)} placeholder="websiteclosers.com"/>
+   <TextField label="Representation brand line" value={f.representationBrand} onChange={v=>set('representationBrand',v)} placeholder="WebsiteClosers.com" hint="Empty: the brand name."/></div></Section>}
+  {tab==='marketplace'&&<Section title="Marketplace" note={rule}><div className="form-grid">
+   <TextField label="Marketplace opener" wide value={f.opener} onChange={v=>set('opener',v)} hint="Empty: none."/>
+   <Field label="Default publication channels" wide><span className="chip-group">{CHANNELS.map(ch=>{const on=f.channels.includes(ch);return <label key={ch} className={'chip-toggle'+(on?' on':'')}><input type="checkbox" checked={on} onChange={e=>set('channels',e.target.checked?[...f.channels,ch]:f.channels.filter(c=>c!==ch))}/>{on&&<Check size={13}/>}{ch}</label>})}</span></Field></div></Section>}
+  {tab==='calendar'&&<Section title="Email blast calendar"><div className="form-grid">
    <TextField label="Time zone" value={f.timezone} onChange={v=>set('timezone',v)} placeholder="America/New_York"/>
-   <TextField label="Holidays" value={f.holidays} onChange={v=>set('holidays',v)} hint="Comma-separated dates (YYYY-MM-DD). No email blasts on these days."/>
-   <TextField label="Calendar sheet ID" value={f.calendarSheetId} onChange={v=>set('calendarSheetId',v)} hint="Google Sheets is not connected yet (Q4)."/>
-   <TextField label="Calendar tab" value={f.calendarTab} onChange={v=>set('calendarTab',v)}/></div></Section>
-  <Section title="CIM colours" note={rule}><div className="form-grid">
+   <TextField label="Holidays" value={f.holidays} onChange={v=>set('holidays',v)} hint="YYYY-MM-DD, comma-separated."/>
+   <TextField label="Calendar sheet ID" value={f.calendarSheetId} onChange={v=>set('calendarSheetId',v)}/>
+   <TextField label="Calendar tab" value={f.calendarTab} onChange={v=>set('calendarTab',v)}/></div></Section>}
+  {tab==='cim'&&<Section title="CIM colours" note={rule}><div className="form-grid">
    <ColorField label="Primary colour" value={f.primary} onChange={v=>set('primary',v)} placeholder="#0A3D62"/>
-   <ColorField label="Accent colour" value={f.accent} onChange={v=>set('accent',v)} placeholder="#38B2AC"/></div>
-   <div className="cim-preview" style={{background:HEX.test(f.primary)?f.primary:'#0A3D62'}} aria-hidden="true"><span className="cim-preview-rule" style={{background:HEX.test(f.accent)?f.accent:'#38B2AC'}}/><small>CONFIDENTIAL INFORMATION MEMORANDUM</small><b>{brand.name}</b></div></Section>
-  <Section title="CIM logo & brand pages" note={<>The brand writes these pages; the AI never does. A CIM without them leaves the page out and shows a Major finding the broker must clear.{rule&&<> {rule}</>}</>}>
-   <BrandLogo brand={brand} owner={owner} onSaved={onSaved}/>
+   <ColorField label="Accent colour" value={f.accent} onChange={v=>set('accent',v)} placeholder="#38B2AC"/>
+   <ColorField label="Page background (every slide)" value={f.background} onChange={v=>set('background',v)} placeholder="#FFFFFF"/>
+   <ColorField label="Heading colour (optional)" value={f.heading} onChange={v=>set('heading',v)} placeholder="#0A3D62"/></div>
+   
+   <div className="cim-preview cim-preview-page" style={{background:HEX.test(f.background)?f.background:'#FFFFFF'}} aria-hidden="true"><small style={{color:HEX.test(f.accent)?f.accent:'#38B2AC'}}>COMPANY OVERVIEW</small><b style={{color:HEX.test(f.heading)?f.heading:HEX.test(f.background)&&parseInt(f.background.slice(1,3),16)<80?(HEX.test(f.accent)?f.accent:'#38B2AC'):(HEX.test(f.primary)?f.primary:'#0A3D62')}}>Business Overview</b></div>
+   <div className="cim-preview" style={{background:HEX.test(f.primary)?f.primary:'#0A3D62'}} aria-hidden="true"><span className="cim-preview-rule" style={{background:HEX.test(f.accent)?f.accent:'#38B2AC'}}/><small>CONFIDENTIAL INFORMATION MEMORANDUM</small><b>{brand.name}</b></div></Section>}
+  {tab==='cim'&&<Section title="CIM logo" note="On the cover and in each footer.">
+   <BrandLogo brand={brand} owner={owner} onSaved={onSaved}/></Section>}
+  {tab==='pages'&&<Section title="Brand pages" note="Written by the brand; the AI never changes them.">
    <div className="form-grid">
-    <TextField label="Important Notice" wide rows={6} value={f.cimNotice} onChange={v=>set('cimNotice',v)} hint="The confidentiality and disclaimer page after the cover. Blank lines start new paragraphs. Up to 4,000 characters." maxLength={4000}/>
-    <TextField label="About Us" wide rows={5} value={f.cimAbout} onChange={v=>set('cimAbout',v)} hint="The brand's own page, before the Seller Interview appendix. Up to 4,000 characters." maxLength={4000}/></div></Section>
-  <Section title="Representation by business type" note={<>“This {'{noun}'} is Represented by: {brand.name} – {'{specialty}'}”. Empty rows use the built-in default (Q5).{rule&&<> {rule}</>}</>}>
+    <TextField label="Important Notice" wide rows={5} value={f.cimNotice} onChange={v=>set('cimNotice',v)} hint="After the cover. Up to 4,000 characters." maxLength={4000}/>
+    <TextField label="About Us" wide rows={4} value={f.cimAbout} onChange={v=>set('cimAbout',v)} hint="Before the appendix. Up to 4,000 characters." maxLength={4000}/></div></Section>}
+  {tab==='marketing'&&<Section title="Marketing rules for listings" note="Applied to every listing."><div className="form-grid">
+   <TextField label="Seller-financing phrase" wide value={f.mkFinance} onChange={v=>set('mkFinance',v)} hint="Used word for word."/>
+   <label className="formfield"><span className="fieldlabel">SBA financing claims</span><select value={f.mkSba} onChange={e=>set('mkSba',e.target.value)}><option value="allowed">Allowed when the facts mention SBA</option><option value="confirmed">Only with a confirmed SBA Financing section</option><option value="never">Never (no SBA wording)</option></select></label>
+   <TextField label="Closing sentence" wide value={f.mkClosing} onChange={v=>set('mkClosing',v)} hint="Empty: none."/>
+   <TextField label="Phrases never used (one per line)" wide rows={4} value={f.mkBanned} onChange={v=>set('mkBanned',v)} hint="Blocked in listings and titles."/>
+  </div></Section>}
+  {tab==='representation'&&<Section title="Representation by business type" note={<>“This {'{noun}'} is Represented by: {brand.name} – {'{specialty}'}”. Empty rows use the default.{rule&&<> {rule}</>}</>}>
    {f.rep.length?<table className="mini-table rep-table"><thead><tr><th>Business type</th><th>Noun</th><th>Specialty line</th><th></th></tr></thead><tbody>{f.rep.map((r,i)=><tr key={i}><td><select value={r.industry} onChange={e=>setRep(i,'industry',e.target.value)}><option value="">Choose…</option>{INDUSTRIES.map(x=><option key={x}>{x}</option>)}</select></td><td><input value={r.noun} onChange={e=>setRep(i,'noun',e.target.value)} placeholder="Company"/></td><td><input value={r.specialty} onChange={e=>setRep(i,'specialty',e.target.value)} placeholder="Technology Business Brokers"/></td><td><Button type="button" kind="ghost" onClick={()=>set('rep',f.rep.filter((_,j)=>j!==i))}>Remove</Button></td></tr>)}</tbody></table>:<p className="muted">No custom lines. Every business type uses the default.</p>}
-   <Button type="button" kind="outline" onClick={()=>set('rep',[...f.rep,{industry:'',noun:'',specialty:''}])}><Plus size={15}/> Add business type</Button></Section>
+   <Button type="button" kind="outline" onClick={()=>set('rep',[...f.rep,{industry:'',noun:'',specialty:''}])}><Plus size={15}/> Add business type</Button></Section>}
   <div className="page-bottom sticky-save"><span>{dirty?'Unsaved changes save automatically in a moment.':'All changes saved.'}</span><Button type="submit" loading={busy} disabled={!dirty&&!busy}><Save size={15}/> Save {brand.name}</Button></div></form>}
 
 // The brand's logo on every CIM (cover card and footer). The owner uploads or removes it; administrators see it.
@@ -134,8 +160,9 @@ function BrandLogo({brand,owner,onSaved}){
 // D36: the owner changes roles and administrator access; brand admins switch the access of their brokers off or on.
 // Your own access and the owner's account are not editable here; the server keeps at least one active admin per brand.
 const ago=iso=>{if(!iso)return 'Never';const m=(Date.now()-new Date(iso))/60000;if(m<1)return 'Just now';if(m<60)return `${Math.floor(m)} min ago`;const h=m/60;if(h<24)return `${Math.floor(h)} h ago`;const d=Math.floor(h/24);return d<30?`${d} day${d===1?'':'s'} ago`:new Date(iso).toLocaleDateString()};
-function Users(){const {user}=useAuth();const owner=user.role==='owner';const [data,error,,reload]=useLoad('/admin/users');
- const [msg,setMsg]=useState(null),[busy,setBusy]=useState(''),[flash,setFlash]=useState(''),[inviting,setInviting]=useState(false);
+function Users(){const {user}=useAuth();const owner=user.role==='owner';const [data,error,,reload]=useLoad('/admin/users'),[brandList]=useLoad('/admin/brands');
+ const [msg,setMsg]=useState(null),[busy,setBusy]=useState(''),[flash,setFlash]=useState(''),[inviting,setInviting]=useState(false),[adding,setAdding]=useState(null);
+ const liveBrands=(brandList?.brands||[]).filter(b=>b.active!==false);
  const [q,setQ]=useState(''),[brand,setBrand]=useState(''),[role,setRole]=useState(''),[showOff,setShowOff]=useState(true);
  if(error)return <Fail error={error}/>;if(!data)return <Loading/>;
  const change=async(u,b,patch)=>{setBusy(b._id);setMsg(null);try{const r=await api.patch(`/admin/memberships/${b._id}`,patch);setMsg({tone:'success',text:r.notice});setFlash(u._id);setTimeout(()=>setFlash(''),2500);reload()}catch(e){setMsg({tone:'error',text:e.message})}finally{setBusy('')}};
@@ -150,22 +177,41 @@ function Users(){const {user}=useAuth();const owner=user.role==='owner';const [d
  return <div className="stack">
   <div className="panel form-panel"><div className="panel-heading"><div><span className="eyebrow">USERS</span><h3>People with access to your brands</h3><small className="muted">{plural(users.length,'person').replace('persons','people')} · {plural(count.admins,'admin')} · {plural(count.brokers,'broker')} · {count.inactive} inactive. Roles are per brand. {owner?'You manage administrators and brokers.':"You switch your brokers' access off or on; the owner manages administrators."}</small></div>
    {!inviting&&<Button onClick={()=>{setInviting(true);setMsg(null)}}><UserPlus size={15}/> Invite person</Button>}</div>
-   {inviting&&<InviteForm onCancel={()=>setInviting(false)} onDone={text=>{setInviting(false);setMsg({tone:'success',text});reload()}}/>}
+   {inviting&&<Modal title={owner?'Invite a broker or administrator':'Invite a broker'} sub="They get an email link to set a password. The link is never stored." className="invite-modal" onClose={()=>setInviting(false)}><InviteForm onCancel={()=>setInviting(false)} onDone={text=>{setInviting(false);setMsg({tone:'success',text});reload()}}/></Modal>}
+   {adding&&<AddBrand person={adding} brands={liveBrands.filter(x=>!adding.brands.some(y=>y.brand===x.name))} onClose={()=>setAdding(null)} onDone={text=>{setAdding(null);setMsg({tone:'success',text});setFlash(adding._id);setTimeout(()=>setFlash(''),2500);reload()}}/>}
    {msg&&<Notice tone={msg.tone} onClose={()=>setMsg(null)}>{msg.text}</Notice>}
    <div className="um-toolbar"><label className="um-search"><Search size={15}/><input type="search" aria-label="Search people" placeholder="Search name or email" value={q} onChange={e=>setQ(e.target.value)}/></label>
     <select aria-label="Filter by brand" value={brand} onChange={e=>setBrand(e.target.value)}><option value="">All brands</option>{brandNames.map(n=><option key={n}>{n}</option>)}</select>
     <select aria-label="Filter by role" value={role} onChange={e=>setRole(e.target.value)}><option value="">All roles</option><option value="admin">Administrators</option><option value="broker">Brokers</option><option value="owner">Owner</option></select>
     <label className="checkbox-row"><input type="checkbox" checked={showOff} onChange={e=>setShowOff(e.target.checked)}/> Show inactive</label>
     {filtered&&<button type="button" className="plain-link" onClick={()=>{setQ('');setBrand('');setRole('');setShowOff(true)}}>Clear filters</button>}</div>
-   {shown.length?<table className="um-table"><thead><tr><th>Person</th><th>Brand access</th><th>MFA</th><th>Last sign-in</th></tr></thead><tbody>{shown.map(u=><tr key={u._id} className={(off(u)?'is-off ':'')+(flash===u._id?'flash':'')}>
+   {shown.length?<PagedTable className="um-table" items={shown} head={<thead><tr><th>Person</th><th>Brand access</th><th>MFA</th><th>Last sign-in</th></tr></thead>} row={u=><tr key={u._id} className={(off(u)?'is-off ':'')+(flash===u._id?'flash':'')}>
     <td data-label="Person"><div className="um-person"><span className="um-avatar">{(u.name||u.email).slice(0,1).toUpperCase()}</span><div><b>{u.name}</b>{u.role==='owner'&&<StatePill tone="good">Owner</StatePill>}{u._id===user.id&&<StatePill>You</StatePill>}{!u.active&&<StatePill tone="error">Account off</StatePill>}<small>{u.email}</small></div></div></td>
     <td data-label="Brand access">{u.brands.length?<div className="um-access">{u.brands.map(b=>{const why=lock(u,b),wait=busy===b._id||!b._id;return <div key={b._id||b.brand} className={'um-access-row'+(b.active?'':' off')}>
-     <span className="um-brand">{b.brand}</span>
+     {owner&&!why&&liveBrands.length>1?<select className="um-brand-select" aria-label={`Brand of ${u.name}'s ${b.role} access`} value={liveBrands.find(x=>x.name===b.brand)?._id||''} disabled={wait}
+       onChange={e=>{const to=liveBrands.find(x=>x._id===e.target.value);if(to&&window.confirm(`Move ${u.name}'s ${b.role} access from ${b.brand} to ${to.name}?`))change(u,b,{brandId:to._id})}}>
+       {!liveBrands.some(x=>x.name===b.brand)&&<option value="">{b.brand}</option>}{liveBrands.map(x=><option key={x._id} value={x._id} disabled={x.name!==b.brand&&u.brands.some(y=>y.brand===x.name)}>{x.name}</option>)}</select>
+      :<span className="um-brand">{b.brand}</span>}
      {owner&&!why?<select aria-label={`Role of ${u.name} in ${b.brand}`} value={b.role} disabled={wait} onChange={e=>change(u,b,{role:e.target.value})}><option value="broker">Broker</option><option value="admin">Admin</option></select>:<StatePill tone={b.role==='admin'?'good':'muted'}>{b.role==='admin'?'Admin':'Broker'}</StatePill>}
      <label className={'switch'+(why?' locked':'')} title={why?why[1]:b.active?`Switch off ${u.name}'s access to ${b.brand}`:`Switch on ${u.name}'s access to ${b.brand}`}><input type="checkbox" role="switch" aria-label={`${u.name} active in ${b.brand}`} checked={b.active} disabled={!!why||wait} onChange={e=>{if(!e.target.checked&&!window.confirm(`Remove ${u.name}'s access to ${b.brand}? Their deals stay in place.`))return;change(u,b,{active:e.target.checked})}}/><span className="switch-track"/><span className="switch-text">{b.active?'Active':'Off'}</span></label>
-     {why&&<span className="lock-note" title={why[1]}><Lock size={12}/>{why[0]}</span>}</div>})}</div>:<span className="muted">{u.role==='owner'?'All brands':'No brand'}</span>}</td>
+     {why&&<span className="lock-note" title={why[1]}><Lock size={12}/>{why[0]}</span>}</div>})}
+     {owner&&u.role!=='owner'&&u._id!==user.id&&liveBrands.some(x=>!u.brands.some(y=>y.brand===x.name))&&<button type="button" className="plain-link um-add-brand" onClick={()=>{setMsg(null);setAdding(u)}}><Plus size={13}/> Add brand access</button>}</div>:<span className="muted">{u.role==='owner'?'All brands':'No brand'}</span>}</td>
     <td data-label="MFA"><StatePill tone={u.mfaEnabled?'good':'amber'}>{u.mfaEnabled?'On':'Off'}</StatePill></td>
-    <td data-label="Last sign-in" title={u.lastLogin?dateTime(u.lastLogin):''} className="um-when">{ago(u.lastLogin)}</td></tr>)}</tbody></table>:<p className="muted um-empty">{users.length?'No one matches these filters.':'No one has access to your brands yet.'}</p>}</div></div>}
+    <td data-label="Last sign-in" title={u.lastLogin?dateTime(u.lastLogin):''} className="um-when">{ago(u.lastLogin)}</td></tr>}/>:<p className="muted um-empty">{users.length?'No one matches these filters.':'No one has access to your brands yet.'}</p>}</div></div>}
+
+// The work queue's deals, a screenful at a time (D73).
+function QueueDeals({deals,open}){const pg=useFitPaged(deals);
+ return <><div className="queue-rows" ref={pg.ref} style={pg.style}>{pg.rows.map(d=><div className="deal-row manager-row" key={d._id} onClick={()=>open(d._id)}><span className="deal-logo">{d.company?.[0]}</span><div className="deal-title"><strong className="clamp1" title={`${d.code} · ${d.company}`}>{d.code} · {d.company}</strong><small>{d.brand} · {d.broker} · stage {d.stage}</small></div><StatePill tone={TONE[d.listing]}>Listing {d.listing}</StatePill><StatePill tone={TONE[d.package]}>Package {d.package}</StatePill><ArrowRight size={17}/></div>)}</div><Pagination {...pg} onChange={pg.setPage}/></>}
+
+// D70: the owner gives a person another brand, as broker or administrator.
+function AddBrand({person,brands,onClose,onDone}){const [brandId,setBrandId]=useState(brands[0]?._id||''),[role,setRole]=useState('broker'),[busy,setBusy]=useState(false),[err,setErr]=useState('');
+ const save=async()=>{setBusy(true);setErr('');try{onDone((await api.post(`/admin/users/${person._id}/memberships`,{brandId,role})).notice)}catch(e){setErr(e.message)}finally{setBusy(false)}};
+ return <Modal title={`Add brand access for ${person.name}`} sub="They keep their current brands and also work in this one." className="add-brand-modal" onClose={onClose}
+  foot={close=><><span className="grow"/><Button kind="outline" onClick={close}>Cancel</Button><Button loading={busy} disabled={!brandId} onClick={save}>Add access</Button></>}>
+  {err&&<Notice tone="error">{err}</Notice>}
+  <div className="form-grid"><Field label="Brand"><select value={brandId} onChange={e=>setBrandId(e.target.value)}>{brands.map(b=><option key={b._id} value={b._id}>{b.name}</option>)}</select></Field>
+   <Field label="Role"><select value={role} onChange={e=>setRole(e.target.value)}><option value="broker">Broker</option><option value="admin">Administrator</option></select></Field></div>
+ </Modal>}
 
 // Invite a broker (admins) or a broker/administrator (owner): creates the account and membership and emails a
 // set-password link.
@@ -191,13 +237,14 @@ function Registry(){const nav=useNavigate(),[q,setQ]=useState(''),[brand,setBran
  const [data,error]=useLoad(`/admin/deals${query?`?${query}`:''}`);
  return <div className="panel form-panel"><div className="panel-heading"><div><span className="eyebrow">REGISTRY</span><h3>Deals</h3><small>Brokers see only their own deals; administrators see their brands; the owner sees every brand.</small></div></div>
   <div className="filter-row"><input placeholder="Search code, company or broker" value={q} onChange={e=>setQ(e.target.value)}/><select value={brand} onChange={e=>setBrand(e.target.value)}><option value="">All brands</option>{(data?.brands||[]).map(b=><option key={b._id} value={b._id}>{b.name}</option>)}</select><select value={stage} onChange={e=>setStage(e.target.value)}><option value="">All stages</option>{(data?.stages||[]).map(s=><option key={s}>{s}</option>)}</select></div>
-  {error&&<Fail error={error}/>}{!data?<Loading/>:data.deals.length?<table className="mini-table"><thead><tr><th>Code</th><th>Company</th><th>Brand</th><th>Broker</th><th>Stage</th><th>Updated</th><th></th></tr></thead><tbody>{data.deals.map(d=><tr key={d._id}><td>{d.code}</td><td>{d.company}{d.codeName&&<><br/><small className="muted">{d.codeName}</small></>}</td><td>{d.brand}</td><td>{d.broker}</td><td><StatePill tone="muted">{d.stage}</StatePill></td><td>{dateTime(d.updatedAt)}</td><td><Button kind="ghost" onClick={()=>nav(`/deals/${d._id}`)}>Open</Button></td></tr>)}</tbody></table>:<p className="muted">No deals match.</p>}</div>}
+  {error&&<Fail error={error}/>}{!data?<Loading/>:data.deals.length?<PagedTable className="mini-table" items={data.deals} head={<thead><tr><th>Code</th><th>Company</th><th>Brand</th><th>Broker</th><th>Stage</th><th>Updated</th><th></th></tr></thead>} row={d=><tr key={d._id}><td>{d.code}</td><td>{d.company}{d.codeName&&<><br/><small className="muted">{d.codeName}</small></>}</td><td>{d.brand}</td><td>{d.broker}</td><td><StatePill tone="muted">{d.stage}</StatePill></td><td>{dateTime(d.updatedAt)}</td><td><Button kind="ghost" onClick={()=>nav(`/deals/${d._id}`)}>Open</Button></td></tr>}/>:<p className="muted">No deals match.</p>}</div>}
 
 const STATUS_TONE={proposed:'amber',approved:'good',deployed:'good',rejected:'muted',rolled_back:'error'};
 export function ProposalTable({proposals,act,isOwner}) {
+ const pg=useFitPaged(proposals,{min:2}),{ref,style}=pg;
  if(!proposals.length) return <p className="muted">No corrections yet.</p>;
- return <div className="proposal-list" aria-label="Correction requests">
-  {proposals.map(p=>{
+ return <><div className="proposal-list" aria-label="Correction requests" ref={ref} style={style}>
+  {pg.rows.map(p=>{
    const brandChanges=Object.entries(p.brandChanges||{});
    const hasActions=(isOwner&&p.status==='proposed')||p.status==='approved'||(isOwner&&p.status==='deployed');
    return <article className="proposal-item" key={p._id}>
@@ -233,18 +280,22 @@ export function ProposalTable({proposals,act,isOwner}) {
     </div>}
    </article>;
   })}
- </div>;
+ </div><Pagination {...pg} onChange={pg.setPage}/></>;
 }
 export async function actOnProposal(p,status){const body={status};if(status==='rejected'){const note=prompt('Why is this change rejected? (required)');if(!note||note.trim().length<5){alert('A rejection needs a note of at least 5 characters.');return null}body.note=note}if(status==='deployed'){const sha=prompt('Commit SHA that deployed this change');if(!sha)return null;body.commitSha=sha}return api.patch(`/admin/corrections/${p._id}`,body)}
 
-function Corrections(){const {user}=useAuth(),[data,error,setData]=useLoad('/admin/corrections'),[brands]=useLoad('/admin/brands'),[f,setF]=useState({title:'',description:'',scope:'platform',brandId:''}),[msg,setMsg]=useState(null),[busy,setBusy]=useState(false);
+function Corrections(){const {user}=useAuth(),[data,error,setData]=useLoad('/admin/corrections'),[brands]=useLoad('/admin/brands'),[f,setF]=useState({title:'',description:'',scope:'platform',brandId:''}),[msg,setMsg]=useState(null),[formMsg,setFormMsg]=useState(null),[busy,setBusy]=useState(false),[adding,setAdding]=useState(false);
  if(error)return <Fail error={error}/>;if(!data)return <Loading/>;
- const submit=async e=>{e.preventDefault();setBusy(true);setMsg(null);try{setData(await api.post('/admin/corrections',{...f,brandId:f.scope==='brand'?f.brandId:''}));setF({title:'',description:'',scope:'platform',brandId:''});setMsg({tone:'success',text:'Correction filed for owner approval.'})}catch(err){setMsg({tone:'error',text:err.message})}finally{setBusy(false)}};
+ const submit=async e=>{e.preventDefault();setBusy(true);setFormMsg(null);try{setData(await api.post('/admin/corrections',{...f,brandId:f.scope==='brand'?f.brandId:''}));setF({title:'',description:'',scope:'platform',brandId:''});setAdding(false);setMsg({tone:'success',text:'Correction filed for owner approval.'})}catch(err){setFormMsg({tone:'error',text:err.message})}finally{setBusy(false)}};
  const act=async(p,status)=>{try{const r=await actOnProposal(p,status);if(r)setData(r)}catch(err){setMsg({tone:'error',text:err.message})}};
- return <div className="stack"><form className="panel form-panel" onSubmit={submit}><span className="eyebrow">CORRECTIONS</span><h3>Propose a permanent correction</h3><p className="muted small-line">Rule, prompt or code changes need owner approval: proposed → approved or rejected → deployed.</p>{msg&&<Notice tone={msg.tone} onClose={()=>setMsg(null)}>{msg.text}</Notice>}<div className="form-grid">
+ return <div className="stack">
+  <div className="panel form-panel"><div className="panel-heading"><div><span className="eyebrow">CORRECTIONS</span><h3>Corrections</h3><small>Rule, prompt or code changes need owner approval: proposed → approved or rejected → deployed.</small></div><Button onClick={()=>{setFormMsg(null);setAdding(true)}}><Plus size={15}/> New correction</Button></div>
+   {msg&&<Notice tone={msg.tone} onClose={()=>setMsg(null)}>{msg.text}</Notice>}
+   <ProposalTable proposals={data.proposals} act={act} isOwner={user.role==='owner'}/></div>
+  {adding&&<Modal title="Propose a permanent correction" sub="It waits for the owner's approval before it changes anything." onClose={()=>setAdding(false)} foot={close=><><span className="grow"/><Button kind="outline" type="button" onClick={close}>Cancel</Button><Button type="submit" form="correction-form" loading={busy}>File correction</Button></>}>
+  <form id="correction-form" onSubmit={submit}>{formMsg&&<Notice tone={formMsg.tone} onClose={()=>setFormMsg(null)}>{formMsg.text}</Notice>}<div className="form-grid">
   <TextField label="Title" required value={f.title} onChange={v=>setF({...f,title:v})} maxLength={200}/>
   <Field label="Scope"><select value={f.scope} onChange={e=>setF({...f,scope:e.target.value})}>{data.scopes.map(s=><option key={s} value={s}>{s}</option>)}</select></Field>
   {f.scope==='brand'&&<Field label="Brand" required><select required value={f.brandId} onChange={e=>setF({...f,brandId:e.target.value})}><option value="">Choose…</option>{(brands?.brands||[]).map(b=><option key={b._id} value={b._id}>{b.name}</option>)}</select></Field>}
   <TextField label="What should change, and why" required wide rows={3} value={f.description} onChange={v=>setF({...f,description:v})}/>
- </div><div className="page-bottom"><span/><Button type="submit" loading={busy}>File correction</Button></div></form>
-  <div className="panel form-panel"><h3>Corrections</h3><ProposalTable proposals={data.proposals} act={act} isOwner={user.role==='owner'}/></div></div>}
+ </div></form></Modal>}</div>}

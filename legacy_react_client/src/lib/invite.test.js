@@ -1,7 +1,7 @@
 // node --test: the SEND INTERVIEW TO CLIENT button says "Sent" only once the email provider accepted the invitation.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {emailNote, sendButton} from './invite.js';
+import {emailNote, sendAlert, sendButton} from './invite.js';
 
 const at = '2026-12-11T15:02:00+00:00';
 
@@ -49,4 +49,14 @@ test('the admin email line says what the email provider did, never "Sent" before
   assert.deepEqual(emailNote({status: 'queued', acceptedAt: null}), {text: 'Sending…', tone: 'muted'});
   assert.deepEqual(emailNote({status: 'failed', error: 'SMTP 550'}), {text: 'Not sent: SMTP 550', tone: 'error'});
   assert.deepEqual(emailNote({status: 'accepted', acceptedAt: at}), {text: 'Accepted by the email provider', tone: 'good', at});
+});
+
+test('a failed or outdated invitation is one alert for the page, with what to do', () => {
+  assert.equal(sendAlert({state: 'failed', reason: 'The email server refused the sender address.'}),
+    'The interview email was not sent: The email server refused the sender address. Copy the secure link to the seller, or press Retry sending.');
+  assert.equal(sendAlert({state: 'resend_required', reason: 'The seller email changed.'}),
+    'The interview needs re-sending: The seller email changed. Press Re-send to new address.');
+  assert.equal(sendAlert({state: 'failed'}), 'The interview email was not sent: The email could not be sent. Copy the secure link to the seller, or press Retry sending.');
+  for (const invite of [undefined, {state: 'accepted', acceptedAt: at, emailed: true}, {state: 'prepared'}])
+    assert.equal(sendAlert(invite), '');
 });

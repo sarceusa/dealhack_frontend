@@ -15,7 +15,7 @@ export default function FollowupPanel({deal,setDeal}){
  const toggle=id=>setChosen(c=>c.includes(id)?c.filter(x=>x!==id):[...c,id]);
  const open=()=>{setError('');dialog.current?.showModal()},close=()=>dialog.current?.close();
  async function add(){setBusy(true);setError('');try{const r=await api.post(`${url}/interview/followups`,{ids:chosen});setItems(r.followups||[]);setChosen([]);const d=await api.get(url);close();setDeal(d.deal)}catch(e){setError(e.message)}finally{setBusy(false)}}
- if(!items)return error?<Notice tone="error">{error}</Notice>:null;
+ if(!items)return error?<Notice tone="error" inline>{error}</Notice>:null;
  const all=chosen.length===items.length&&items.length>0,n=items.length;
  return <section className="pane-card followup-card" aria-label="Follow-up questions">
   <h4><ListChecks size={15}/> Follow-up questions</h4>

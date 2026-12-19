@@ -64,3 +64,5 @@
 .fin-grid tbody th{background:var(--subtle);color:var(--text);font-weight:500}
 .fin-calc th small{color:var(--text-3)}
 .fin-drop small{color:var(--text-3)}
+/* The five review stages sit in the status row (one screen, D59) */
+.fin-reviewbar-top .fin-flow{margin:0;flex:1 1 auto;justify-content:center}

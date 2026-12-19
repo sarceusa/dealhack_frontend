@@ -15,7 +15,27 @@ export function pageFields(page) {
   if (page.blocks?.length) out.blocks = page.blocks;
   if (page.headline) out.headline = page.headline;
   if (page.researchItemIds?.length) out.researchItemIds = page.researchItemIds;
+  if (page.points?.length) out.points = page.points;
+  if (page.snapshot?.length) out.snapshot = page.snapshot;
+  if (page.sourcesNote) out.sourcesNote = page.sourcesNote;
   return out;
+}
+
+// Numbered points (Key Investment Highlights, Growth Opportunities) and the Executive Summary's company snapshot are
+// edited as lines: "Title: text" and "Label: value" (D79). The slide numbers the points itself.
+const MARK = /^\s*(?:[-*•▪●–]|\d+[.)])\s+/;
+export const pointsText = points => (points || []).map(p => p.text ? `${p.title}: ${p.text}` : p.title).join('\n');
+export function pointsFromText(text) {
+  return String(text || '').split('\n').map(l => l.replace(MARK, '').trim()).filter(Boolean).slice(0, 6).map(line => {
+    const at = line.indexOf(': ');
+    return at < 0 ? {title: line, text: ''} : {title: line.slice(0, at).trim(), text: line.slice(at + 2).trim()};
+  });
+}
+export const snapshotText = rows => (rows || []).map(([label, value]) => `${label}: ${value}`).join('\n');
+export function snapshotFromText(text) {
+  return String(text || '').split('\n').map(l => l.trim()).filter(l => l.includes(': ')).slice(0, 9)
+    .map(l => { const at = l.indexOf(': '); return [l.slice(0, at).trim(), l.slice(at + 2).trim()]; })
+    .filter(([label, value]) => label && value);
 }
 
 export const samePages = (a, b) => JSON.stringify((a || []).map(pageFields)) === JSON.stringify((b || []).map(pageFields));
@@ -80,3 +100,8 @@ export function drawnAs(page) {
 export const takesPicture = page => drawnAs(page) === 'text';
 
 export const revisionBody = q => ({instruction: q.text, page: q.page ?? null, ...(q.scope ? {scope: q.scope} : {})});
+
+// A revision request about the pictures: revisions only rewrite text, so these go to the Images panel instead
+// (mirrors collateral.cim.PICTURE_REQUEST).
+const PICTURE = /\b(?:image|images|picture|pictures|photo|photos|photograph|img)\b/i;
+export const pictureRequest = text => PICTURE.test(String(text || ''));

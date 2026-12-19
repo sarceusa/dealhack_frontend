@@ -1,3 +1,4 @@
+import Tabs from '../components/Tabs.jsx';
 import React,{useEffect,useState} from 'react';
 import {Plus,FileUp,FileText,CheckCircle2,AlertTriangle,X,RotateCcw,Loader2,ArrowRight} from 'lucide-react';
 import {maxStep} from '../lib/menus.js';
@@ -111,6 +112,7 @@ export default function FinancialReview({deal,updateFrom,go}){
   <section className="fin-reviewbar">
    <div className="fin-reviewbar-top">
     <div className="fin-reviewbar-status"><StatePill tone={tone}>{review.label||'Not started'}</StatePill>{review.version?<small className="muted">v{review.version}{review.approvedVersion&&review.approvedVersion!==review.version?` · last approved v${review.approvedVersion}`:''}</small>:null}<SaveState state={saveState}/></div>
+    <ol className="fin-flow" aria-label="Financial review status">{FLOW.map((label,i)=><li key={label} className={i<step||approved&&i===4?'done':i===step?'current':''}>{label}</li>)}</ol>
     <div className="fin-reviewbar-actions">
      {needsAck&&review.status==='ready'&&<label className="checkbox-row"><input type="checkbox" checked={ack} onChange={e=>setAck(e.target.checked)}/> Approve as a newer business</label>}
      {!autosave&&dirty&&<Button kind="outline" onClick={save} loading={saveState.status==='saving'} disabled={!!problem}>Save changes</Button>}
@@ -118,7 +120,6 @@ export default function FinancialReview({deal,updateFrom,go}){
       :review.status==='ready'&&<Button kind="approve" onClick={approve} disabled={dirty||(needsAck&&!ack)}><CheckCircle2 size={16}/> Approve financial review</Button>}
     </div>
    </div>
-   <ol className="fin-flow" aria-label="Financial review status">{FLOW.map((label,i)=><li key={label} className={i<step||approved&&i===4?'done':i===step?'current':''}>{label}</li>)}</ol>
   </section>
 
   {approved?<div className="fin-ok"><CheckCircle2 size={18}/><span>Financial information is complete and approved for CIM production.</span>{go&&maxStep(deal)>=3&&<Button kind="outline" onClick={()=>go(3)}>Go to step 3 · Review & approve CIM <ArrowRight size={15}/></Button>}</div>
@@ -126,6 +127,7 @@ export default function FinancialReview({deal,updateFrom,go}){
 
   <div className="fin-body"><div className="fin-layout">
    <div className="fin-main">
+     <Tabs tabs={[{key:'periods',label:'Period figures',content:<>
     <section className="fin-panel">
      <div className="fin-panel-head"><div><h4>Period figures</h4><small className="muted">Blank = not entered, never $0. Negatives: -25000 or (25,000).</small></div>
       <div className="fin-head-tools"><Button kind="outline" onClick={addYear}><Plus size={14}/> Year</Button><Button kind="outline" onClick={addTtm} disabled={hasTtm} title={hasTtm?'Only one TTM period':'Trailing twelve months'}><Plus size={14}/> TTM</Button></div></div>
@@ -149,14 +151,18 @@ export default function FinancialReview({deal,updateFrom,go}){
         {calcRow('Adjusted SDE / EBITDA','SDE / EBITDA + approved add-backs','adjustedSde')}
        </tbody></table></div>
      </>
+    </section>
+     </>},
+      {key:'settings',label:`Currency & periods${currency!=='USD'?` (${currency})`:''}`,content:<section className="fin-panel">
+     <div className="fin-panel-head"><div><h4>Currency & periods</h4><small className="muted">The statements' currency (converted to USD for the CIM) and why fewer than three periods are available.</small></div></div>
      <div className="fin-settings">
       <label className="fin-currency"><span>Statement currency</span><select value={currency} onChange={e=>setSettings(s=>({...s,currency:e.target.value}))}>{CURRENCIES.map(c=><option key={c}>{c}</option>)}</select></label>
       <label className="checkbox-row"><input type="checkbox" checked={settings.newerBusiness} onChange={e=>setSettings(s=>({...s,newerBusiness:e.target.checked}))}/> Newer business — fewer than three periods are available</label>
      </div>
      {currency!=='USD'&&<div className="fx-grid"><TextField label={`USD per 1 ${currency}`} type="number" value={settings.fxRate} onChange={v=>setSettings(s=>({...s,fxRate:v}))} required/><TextField label="Rate as of" type="date" value={settings.fxAsOf} onChange={v=>setSettings(s=>({...s,fxAsOf:v}))} required/><TextField label="Rate source" value={settings.fxSource} onChange={v=>setSettings(s=>({...s,fxSource:v}))} placeholder="e.g. Bank of Canada daily rate" required/></div>}
      {settings.newerBusiness&&<TextField label="Why fewer periods are available" rows={2} value={settings.newerBusinessNote} onChange={v=>setSettings(s=>({...s,newerBusinessNote:v}))} required/>}
-    </section>
-
+    </section>},
+      {key:'addbacks',label:`Add-backs & adjustments (${addbacks.length})`,content:<>
     <section className="fin-panel">
      <div className="fin-panel-head"><div><h4>Add-backs & adjustments</h4><small className="muted">Approved items with evidence flow into SDE / EBITDA.</small></div>
       <Button kind="outline" disabled={!rows.some(hasFigure)} onClick={()=>setAddbacks(x=>[...x,{period:periodOptions[periodOptions.length-1]||'',description:'',amount:'',appliesTo:'sde',evidenceFileId:'',accepted:false}])}><Plus size={14}/> Add</Button></div>
@@ -170,12 +176,14 @@ export default function FinancialReview({deal,updateFrom,go}){
       <td><input type="checkbox" checked={!!a.accepted} onChange={e=>setAddback(i,'accepted',e.target.checked)} aria-label="Approved"/></td>
       <td><button className="fin-del" aria-label="Remove add-back" onClick={()=>setAddbacks(x=>x.filter((_,j)=>j!==i))}><X size={13}/></button></td></tr>)}</tbody></table></div>}
     </section>
-
-    {(review.conflicts||[]).length>0&&<section className="fin-panel">
+     </>},
+      (review.conflicts||[]).length>0&&{key:'conflicts',label:`Conflicting values (${review.conflicts.length})`,content:<>
+    <section className="fin-panel">
      <div className="fin-panel-head"><div><h4>Conflicting values</h4><small className="muted">Differences over $1,000 and 1% must be resolved — never silently.</small></div></div>
      {review.conflicts.map(c=><div key={c._id} className={'conflict-row '+(c.resolved?'resolved':'')}><b>{c.year} {c.metric}</b>: reported {money(c.reported,currency)} vs calculated {money(c.calculated,currency)} {c.resolved?<StatePill tone="good">Resolved</StatePill>:<StatePill tone="error">Open</StatePill>}
       {c.resolved?<p className="muted" style={{margin:'6px 0 0'}}>{c.note}</p>:<div className="tool-actions"><input value={notes[c._id]||''} onChange={e=>setNotes(n=>({...n,[c._id]:e.target.value}))} placeholder="Which figure is correct, and why"/><Button kind="outline" onClick={()=>resolve(c)} disabled={(notes[c._id]||'').trim().length<5||dirty}>Resolve</Button></div>}</div>)}
-    </section>}
+    </section>
+     </>}]}/>
    </div>
 
    <aside className="fin-side">

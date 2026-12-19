@@ -21,3 +21,15 @@ export function emailNote(email) {
   if (email.acceptedAt) return {text: 'Accepted by the email provider', tone: 'good', at: email.acceptedAt};
   return {text: 'Sending…', tone: 'muted'};
 }
+
+// A failed or outdated invitation, said once for the whole page (the editor's alert); the seller panel shows only the
+// short state. '' when there is nothing to report.
+export function sendAlert(invite) {
+  const state = invite?.state;
+  const reason = (invite?.reason || '').trim();
+  if (state === 'failed')
+    return `The interview email was not sent: ${reason || 'The email could not be sent.'} Copy the secure link to the seller, or press Retry sending.`;
+  if (state === 'resend_required')
+    return `The interview needs re-sending: ${reason || 'The seller email changed.'} Press Re-send to new address.`;
+  return '';
+}

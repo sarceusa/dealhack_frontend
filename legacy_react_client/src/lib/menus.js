@@ -1,4 +1,4 @@
-import {LayoutDashboard,BriefcaseBusiness,Plus,ChartNoAxesColumn,Gauge,Search,FolderOpen,MessagesSquare,Mic,CircleHelp,Mail,Bell,Settings,Activity,ClipboardList,CalendarDays,Users,RefreshCcw,Palette,BookOpen,Layers,ShieldCheck,Sparkles,DollarSign,HeartPulse,FileCheck2} from 'lucide-react';
+import {LayoutDashboard,BriefcaseBusiness,Plus,ChartNoAxesColumn,Gauge,Search,FolderOpen,MessagesSquare,Mic,CircleHelp,Mail,Bell,Settings,Activity,ClipboardList,CalendarDays,Users,RefreshCcw,Palette,BookOpen,Layers,ShieldCheck,Sparkles,DollarSign,HeartPulse,FileCheck2,Video,FileSpreadsheet,Rocket} from 'lucide-react';
 
 // Sidebar menus copied from the G1.6.2 prototype's PAGES (same groups, names and order per role).
 // `soon` pages have no implementation yet and open the shared ComingSoon page; the description is the
@@ -25,8 +25,8 @@ export const DEAL_TOOLS=[
  {key:'completeness',name:'Completeness score',icon:Gauge,view:'completeness'},
  {key:'research',name:'Research & context',icon:Search,view:'research'},
  {key:'documents',name:'Documents',icon:FolderOpen,page:true},
- {key:'chat',name:'Deal AI chat',icon:MessagesSquare,soon:'A workspace for cited source questions and targeted editorial revision requests. Needs an AI provider.'},
- {key:'voice',name:'Voice assistant',icon:Mic,soon:'Capture first-call context, review transcripts and keep the source linked to the deal. Needs speech transcription.'},
+ {key:'chat',name:'Deal AI chat',icon:MessagesSquare,page:true},
+ {key:'voice',name:'Voice notes',icon:Mic,page:true},
  {key:'qna',name:'Buyer Q&A pack',icon:CircleHelp,view:'qa'},
  {key:'delivery',name:'Delivery & history',icon:Mail,view:'delivery'},
 ];
@@ -43,32 +43,36 @@ export const ADMIN_PAGES=[
  {key:'users',name:'Brokers & access',icon:Users,tab:'users',group:'OPERATIONS'},
  {key:'corrections',name:'Correction requests',icon:RefreshCcw,tab:'corrections',group:'OPERATIONS'},
  {key:'brands',name:'Brand settings',icon:Palette,tab:'brands',group:'OPERATIONS'},
+ {key:'report',name:'Monthly report',icon:FileSpreadsheet,tab:'report',group:'OPERATIONS'},
 ];
 // Owner pages under /owner/:tab. `tab` names the existing Owner console section.
 export const OWNER_PAGES=[
  {key:'overview',name:'Global overview',icon:LayoutDashboard,tab:'overview'},
  {key:'review',name:'Deal workflow review',icon:Layers,tab:'audit'},
  {key:'approvals',name:'Approvals',icon:ShieldCheck,tab:'approvals'},
- {key:'quality',name:'Quality benchmarks',icon:Sparkles,soon:'Approve premium OM standards based on actual comparator cases and measured review outcomes.'},
+ {key:'quality',name:'Quality benchmarks',icon:Sparkles,tab:'quality'},
  {key:'learning',name:'Corrections & learning',icon:RefreshCcw,tab:'learning'},
  {key:'costs',name:'Model & cost controls',icon:DollarSign,tab:'costs'},
+ {key:'report',name:'Monthly report',icon:FileSpreadsheet,tab:'report'},
  {key:'health',name:'System health',icon:HeartPulse,tab:'health'},
+ {key:'calls',name:'Call services',icon:Video,tab:'calls'},
  {key:'decisions',name:'Open decisions',icon:CircleHelp,tab:'decisions',group:'GOVERNANCE'},
  {key:'rules',name:'Client workflow rules',icon:ClipboardList,tab:'rules',group:'GOVERNANCE'},
  {key:'requirements',name:'SOW requirements ledger',icon:FileCheck2,tab:'requirements',group:'GOVERNANCE'},
+ {key:'launch',name:'Launch readiness',icon:Rocket,tab:'launch',group:'GOVERNANCE'},
 ];
 
 const pageItems=(base,pages,group)=>pages.filter(p=>(p.group||null)===group).map(p=>({to:`${base}/${p.key}`,name:p.name,icon:p.icon}));
 const notifications={to:'/notifications',name:'Notifications',icon:Bell};
 export const MENUS={
  broker:[
-  {group:'WORKFLOW',items:[{to:'/dashboard',name:'Home',icon:LayoutDashboard},{to:'/deals',name:'My deals',icon:BriefcaseBusiness,exact:true},{to:'/deals/new',name:'Create New Deal',icon:Plus},{to:'/walkthrough',name:'Deal walkthrough',icon:Layers}]},
+  {group:'WORKFLOW',items:[{to:'/dashboard',name:'Home',icon:LayoutDashboard},{to:'/deals',name:'My deals',icon:BriefcaseBusiness,exact:true},{to:'/deals/new',name:'Create New Deal',icon:Plus},{to:'/meetings',name:'Meetings',icon:Video},{to:'/folders',name:'Deal folders',icon:FolderOpen},{to:'/walkthrough',name:'Deal walkthrough',icon:Layers}]},
   {group:'MORE TOOLS',tools:true},
   {group:'ACCOUNT',items:[notifications,{to:'/settings',name:'Preferences',icon:Settings}]},
  ],
  admin:[
   {group:'PRODUCTION',items:pageItems('/admin',ADMIN_PAGES,null)},
-  {group:'OPERATIONS',items:[...pageItems('/admin',ADMIN_PAGES,'OPERATIONS'),{to:'/listing-examples',name:'Listing examples',icon:BookOpen}]},
+  {group:'OPERATIONS',items:[...pageItems('/admin',ADMIN_PAGES,'OPERATIONS'),{to:'/folders',name:'Deal folders',icon:FolderOpen},{to:'/listing-examples',name:'Listing examples',icon:BookOpen}]},
   {group:'ACCOUNT',items:[notifications]},
  ],
  owner:[

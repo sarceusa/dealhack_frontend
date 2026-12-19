@@ -45,7 +45,7 @@ export function ActionDock({lead,status,reasons=[],ready,children}){
 // The step's progress track: [{label, state:'done'|'current'|'todo'|'bad'}] and an optional note. A row under the step's
 // bar, or a vertical list when placed in a rail card (.rail-track).
 export function StepTrack({items,note}){
- return <div className="step-track"><ol>{items.map((t,i)=><li key={i} className={t.state}><span className="track-dot">{t.state==='done'?<Check size={10} strokeWidth={3.5}/>:null}</span>{t.label}</li>)}</ol>{note&&<span className="track-note">{note}</span>}</div>;
+ return <div className="step-track"><ol>{items.map((t,i)=><li key={i} className={t.state} title={t.detail||undefined}><span className="track-dot">{t.state==='done'?<Check size={10} strokeWidth={3.5}/>:null}</span>{t.label}</li>)}</ol>{note&&<span className="track-note">{note}</span>}</div>;
 }
 
 // Stale / warning / error notices of a step, grouped into one compact box. Hidden when every child renders nothing.

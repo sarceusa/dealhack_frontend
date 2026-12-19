@@ -1,6 +1,29 @@
-import React from 'react';import {AlertCircle,CheckCircle2,Info,LoaderCircle,X} from 'lucide-react';
+import React,{useEffect,useLayoutEffect,useRef,useState} from 'react';import {createPortal} from 'react-dom';import {AlertCircle,CheckCircle2,Info,LoaderCircle,X} from 'lucide-react';
 export function Button({children,kind='primary',loading=false,className='',...props}){return <button className={'btn '+kind+(loading?' is-loading':'')+(className?' '+className:'')} {...props} disabled={props.disabled||loading}>{loading?<LoaderCircle className="spinner" size={15}/>:null}{children}</button>}
-export function Notice({children,tone='info',onClose}){const Icon=tone==='error'?AlertCircle:tone==='success'?CheckCircle2:Info;return <div className={'notice '+tone} role={tone==='error'?'alert':'status'}><Icon size={17}/><span>{children}</span>{onClose&&<button className="plain" onClick={onClose} aria-label="Close"><X size={16}/></button>}</div>}
+// Notice: a message. Errors (and any notice given `toast`) appear as a notification card in the top-right corner instead
+// of sitting in the page, so a long error never pushes the layout around, and hide by themselves (information after
+// 5 s, errors after 10 s); `action` holds its buttons; an error that must stay in view (a stopped step, an email that
+// was not sent) is an alert in the page: `inline`; `inline` keeps one in place. A notification
+// inside a dialog shows in that dialog (a modal dialog sits above the page). It stays until closed: its × calls onClose,
+// or just hides it when the page gives no onClose.
+export function Notice({children,tone='info',onClose,toast,inline,action}){const Icon=tone==='error'?AlertCircle:tone==='success'?CheckCircle2:Info;
+ const float=!inline&&(toast||tone==='error');
+ const [closed,setClosed]=useState(false),anchor=useRef(null),[host,setHost]=useState(null);
+ useLayoutEffect(()=>{if(float)setHost(placeLayer(toastLayer(anchor.current?.closest('dialog')||document.body)))},[float]);
+ const close=onClose||(()=>setClosed(true));
+ const closeRef=useRef(close);closeRef.current=close;
+ useEffect(()=>{if(!float||closed)return;const timer=setTimeout(()=>closeRef.current(),tone==='error'?10000:5000);return()=>clearTimeout(timer)},[float,closed,tone]);
+ const message=float?<div className="toast-body"><span>{children}</span>{action&&<div className="toast-actions">{action}</div>}</div>:<span>{children}{action&&<> {action}</>}</span>;
+ const box=<div className={'notice '+tone+(float?' toast':'')} role={tone==='error'?'alert':'status'}><Icon size={17}/>{message}{(onClose||float)&&<button type="button" className="plain" onClick={close} aria-label="Close"><X size={16}/></button>}</div>;
+ if(!float)return box;
+ return <><span ref={anchor} hidden/>{host&&!closed&&createPortal(box,host)}</>}
+// On the page, notifications sit in the top-right corner just below the page's bars (the top bar, the steps and a
+// document toolbar), so they never cover a toolbar's buttons such as Edit with AI.
+function placeLayer(layer){if(layer.parentElement!==document.body)return layer;
+ const bottoms=[...document.querySelectorAll('.topbar,.flow-line,.doc-ribbon,.action-dock')].map(e=>e.getBoundingClientRect()).filter(r=>r.height&&r.top<320).map(r=>r.bottom);
+ layer.style.top=`${Math.round(Math.max(0,...bottoms)+10)}px`;return layer}
+function toastLayer(parent){let layer=[...parent.children].find(c=>c.classList?.contains('toast-layer'));
+ if(!layer){layer=document.createElement('div');layer.className='toast-layer';parent.appendChild(layer)}return layer}
 export function Field({label,hint,required,children,wide}){return <label className={'formfield '+(wide?'wide':'')}><span className="fieldlabel">{label}{required&&<b> *</b>}</span>{children}{hint&&<small>{hint}</small>}</label>}
 export function TextField({label,value,onChange,placeholder='',type='text',required=false,wide=false,hint,rows,disabled,maxLength,...props}){return <Field {...{label,required,wide,hint}}>{rows?<textarea {...props} required={required} disabled={disabled} rows={rows} maxLength={maxLength} value={value??''} onChange={e=>onChange(e.target.value)} placeholder={placeholder}/>:<input {...props} required={required} disabled={disabled} type={type} maxLength={maxLength} value={value??''} onChange={e=>onChange(e.target.value)} placeholder={placeholder}/>}</Field>}
 export function SelectField({label,value,onChange,options,required=false}){return <Field label={label} required={required}><select value={value??''} onChange={e=>onChange(e.target.value)} required={required}>{options.map(o=><option key={o} value={o}>{o}</option>)}</select></Field>}

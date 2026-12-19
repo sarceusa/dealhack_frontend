@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>DealHack</title>
+<style>body{font:14px system-ui,sans-serif;color:#17181c;display:grid;place-items:center;height:100vh;margin:0}</style></head>
+<body>
+<p id="note">Connected. You can close this window.</p>
+<script>
+  // Opened by the booking form to connect Google or Microsoft (D83): report back to it and close.
+  var q = new URLSearchParams(location.search);
+  var message = {type: 'dealhack-call-connected', provider: q.get('provider') || '', error: q.get('error') || ''};
+  if (message.error) document.getElementById('note').textContent = message.error;
+  if (window.opener) { window.opener.postMessage(message, location.origin); if (!message.error) window.close(); }
+</script>
+</body>
+</html>

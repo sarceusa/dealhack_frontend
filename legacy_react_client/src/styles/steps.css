@@ -476,16 +476,17 @@ small.pane-help{display:block;margin-top:6px}
 .step-tabsbar .step-tab:hover{background:transparent;color:var(--text)}
 .step-tabsbar .step-tab.current{border-bottom-color:var(--text);background:transparent;box-shadow:none;color:var(--text)}
 .step-tabsbar .step-tab-n{display:none}
-.step-workspace{display:grid;grid-template-columns:minmax(0,1fr) 340px;align-items:start;margin:14px calc(-1*var(--page-x)) 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+/* Steps 4–6 scroll as one page: no column scrolls on its own (long secondary content opens in a modal). */
+.step-workspace{display:grid;grid-template-columns:minmax(0,1fr) 340px;align-items:stretch;margin:14px calc(-1*var(--page-x)) 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .step-tabsbar+.step-workspace,.step-tabsbar+.attention-list:empty+.step-workspace,.step-tabsbar+.attention-list:empty+.notice+.step-workspace,.action-dock+.step-workspace{margin-top:0;border-top:0}
-.step-main{min-width:0;min-height:calc(100vh - var(--topbar-h) - var(--dock-h,0px));box-sizing:border-box;padding:16px 20px 20px;background:#EDEDF0}
+.step-main{min-width:0;box-sizing:border-box;padding:16px 20px 20px;background:#EDEDF0}
 .step-main>.step-pane>*+*,.step-main>.step-pane+*,.step-main>.ai-box,.step-main>.doc-sheet+*{margin-top:14px}
 .step-main>.step-pane[hidden]+.step-pane{margin-top:0} /* a hidden tab before the shown one adds no gap */
 .step-main>.howto{max-width:1280px;margin-left:auto;margin-right:auto}
 /* the sheets use the work area's width (up to 1280px on very wide screens) */
 .doc-sheet{max-width:1280px;margin:0 auto;box-sizing:border-box;padding:30px 40px 32px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface);box-shadow:0 1px 2px rgba(17,18,22,.06),0 8px 24px rgba(17,18,22,.08)}
 .doc-sheet>.subsection:first-child,.doc-sheet>.subsection.first{margin-top:0;padding-top:0;border-top:0}
-.step-rail{position:sticky;top:calc(var(--topbar-h) + var(--dock-h,0px));max-height:calc(100vh - var(--topbar-h) - var(--dock-h,0px));box-sizing:border-box;overflow-y:auto;border-left:1px solid var(--line);background:var(--surface);font-size:12.5px}
+.step-rail{position:static;box-sizing:border-box;border-left:1px solid var(--line);background:var(--surface);font-size:12.5px}
 .rail-card{padding:16px 18px;border-bottom:1px solid var(--line)}
 .rail-card h4{display:flex;align-items:center;gap:6px;margin:0 0 10px;color:var(--text);font-size:13.5px;font-weight:600}
 .rail-card h4 svg{color:var(--text-3)}
@@ -564,18 +565,17 @@ small.pane-help{display:block;margin-top:6px}
  .listing-sheet .formfield textarea{min-height:320px;font-size:15px}
 }
 
-/* ---- Steps 3–6 take the screen under the header, like step 2: the bar, the tabs and the notices keep their height,
-   the work area takes the rest and its columns (pages, document, rails) scroll on their own. The page itself never
-   scrolls, and a short rail leaves no empty band under the document. ---- */
+/* ---- Step 3 (the CIM viewer) takes the screen under the header, like step 2: the page list, the page shown and the
+   side column fit the screen. Steps 4–6 scroll as one normal page (the user's request: no inner scrolling). ---- */
 @media(min-width:1101px){
- .main-content:has(>.doc-fieldset :is(.step-workspace,.cim-workspace)){display:flex;flex-direction:column;height:calc(100vh - 18px - var(--topbar-h));min-height:600px;padding-bottom:0}
- .main-content:has(>.doc-fieldset :is(.step-workspace,.cim-workspace))>*{flex:none}
- .main-content:has(>.doc-fieldset :is(.step-workspace,.cim-workspace))>.doc-fieldset{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
- .doc-fieldset>.stack:has(>.step-panel>:is(.step-workspace,.cim-workspace)),
- .doc-fieldset .step-panel:has(>:is(.step-workspace,.cim-workspace)){display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
- .doc-fieldset .step-panel:has(>:is(.step-workspace,.cim-workspace))>*{flex:none}
- .doc-fieldset .step-panel>:is(.step-workspace,.cim-workspace){flex:1 1 auto;min-height:0;grid-template-rows:minmax(0,1fr);align-items:stretch;border-bottom:0}
- .step-workspace>:is(.step-main,.step-rail),.cim-doc .cim-workspace>:is(.cim-pages,.cim-viewer,.cim-side){position:static;height:auto;min-height:0;max-height:none;overflow-y:auto}
+ .main-content:has(>.doc-fieldset .cim-workspace){display:flex;flex-direction:column;height:calc(100vh - 18px - var(--topbar-h));min-height:600px;padding-bottom:0}
+ .main-content:has(>.doc-fieldset .cim-workspace)>*{flex:none}
+ .main-content:has(>.doc-fieldset .cim-workspace)>.doc-fieldset{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
+ .doc-fieldset>.stack:has(>.step-panel>.cim-workspace),
+ .doc-fieldset .step-panel:has(>.cim-workspace){display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
+ .doc-fieldset .step-panel:has(>.cim-workspace)>*{flex:none}
+ .doc-fieldset .step-panel>.cim-workspace{flex:1 1 auto;min-height:0;grid-template-rows:minmax(0,1fr);align-items:stretch;border-bottom:0}
+ .cim-doc .cim-workspace>:is(.cim-pages,.cim-viewer,.cim-side){position:static;height:auto;min-height:0;max-height:none;overflow-y:auto}
  .cim-doc .cim-workspace>.cim-pages{overflow:hidden}
  /* the page shown whole and as large as the viewer allows (16:9: as wide as the column, or as tall as it, minus the
     pager's 70px), the pager right under it at the same width, the two centred in the grey */
@@ -583,13 +583,6 @@ small.pane-help{display:block;margin-top:6px}
  .cim-doc .cim-viewer>*{flex:none}
  .cim-doc .cim-frame img,.cim-doc .cim-frame .cim-slide{display:block;width:min(100%,calc((100cqh - 70px)*16/9));height:auto;max-width:none;max-height:none;margin:0 auto}
  .cim-doc .cim-pager{width:min(100%,calc((100cqh - 70px)*16/9));max-width:none;margin:10px auto 0}
- /* step 4: the Marketplace sheet reaches the bottom of the grey, its text box taking the room (no empty grey under it) */
- .step-main:has(>.step-pane:not([hidden])>.listing-sheet){display:flex;flex-direction:column}
- .step-main:has(>.step-pane:not([hidden])>.listing-sheet)>*{flex:none;width:100%}
- .step-main>.step-pane:not([hidden]):has(>.listing-sheet){flex:1 0 auto;display:flex;flex-direction:column}
- .step-pane>.listing-sheet{flex:1 0 auto;display:flex;flex-direction:column;width:100%}
- .listing-sheet>.formfield{flex:1 0 auto;display:flex;flex-direction:column}
- .listing-sheet>.formfield>textarea{flex:1 0 auto}
 }
 
 /* launch states: the label column gives way on narrow screens, and on phones the detail goes under the label */
@@ -628,3 +621,24 @@ small.pane-help{display:block;margin-top:6px}
 .create-page .intake-form>.form-footer>span{margin-right:auto;display:inline-flex;align-items:center;gap:6px}
 @media(max-width:1100px){.create-page .form-page{grid-template-columns:1fr}.create-page .form-aside{position:static;padding-left:0;border-left:0;border-top:1px solid var(--line);padding-top:16px}}
 @media(max-width:720px){.create-head{flex-direction:column;gap:12px;margin-bottom:14px}.create-head .section-actions{align-self:flex-start}.create-page .intake-form>.form-footer{flex-direction:row;align-items:center;padding:10px 0}.create-page .intake-form>.form-footer>span{display:none}.create-page .intake-form>.form-footer .btn{width:auto}.create-page .intake-form>.form-footer .btn[type=submit]{flex:1}.create-page .owner-grid{grid-template-columns:1fr}.create-head h1{font-size:19px}.create-broker{display:none}.seg-control{width:100%}.seg-option{flex:1;justify-content:center}}
+/* CIM side column: short cards; each list opens in a modal */
+.rail-summary .rail-row{display:flex;justify-content:space-between;align-items:center;gap:10px}.rail-summary .rail-row>div{display:grid;gap:2px;min-width:0}.rail-summary h4{margin:0 0 4px}.rail-summary .sev-tiles{margin:8px 0}.rail-summary>.btn{width:100%;justify-content:center}.rail-summary .warn-text{color:#a15c00}.rail-modal{width:min(820px,94vw)}.rail-modal.img-modal{width:min(1000px,94vw)}.rail-modal .rail-panel{padding:0;border:0}
+.call-notes-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.call-modal{width:min(820px,94vw)}
+/* Create deal on a wide screen: one screen, two columns (Company on the left; owner, first call & documents and deal
+   value on the right); the explanation column gives the form its width */
+@media(min-width:1101px){
+ .create-page .form-page{grid-template-columns:1fr}
+ .create-page .form-aside{display:none}
+ .create-page .intake-form{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px 16px;align-items:start}
+ .create-page .intake-form>*{grid-column:1/-1;margin:0}
+ .create-page .intake-form>.notice{grid-row:1}
+ /* numbered top to bottom: 1 Company and 2 Owner on the left, 3 first call & documents and 4 Deal value on the right;
+    the last card of each column stretches, so both columns end level (no empty band) */
+ .create-page .intake-form>.panel.create-company{grid-column:1;grid-row:2/4}
+ .create-page .intake-form>.panel.create-owner{grid-column:1;grid-row:4;align-self:stretch}
+ .create-page .intake-form>.panel.create-docs{grid-column:2;grid-row:2}
+ .create-page .intake-form>.panel.create-value{grid-column:2;grid-row:3/5;align-self:stretch}
+ .create-page .intake-form>.form-footer{grid-row:5}
+}
+/* One screen: no empty band under the last content, tighter financial rows */
+@media(min-width:1101px){.main-content{padding-bottom:24px!important}}.fin-reviewbar{padding:8px 14px;margin-bottom:10px}.fin-grid input,.fin-grid select{height:32px;padding-top:4px;padding-bottom:4px}.fin-grid td,.fin-grid th{padding-top:4px;padding-bottom:4px}
