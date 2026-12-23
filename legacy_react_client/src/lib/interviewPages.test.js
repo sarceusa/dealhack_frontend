@@ -76,30 +76,29 @@ test('a table is its caption and a row per line (at least three); a chart adds i
   near(wordRowUnits({...chart, answer: ''}), 0.36 + 0.2 + 0.3 * 4);  // no numbers yet: no picture
 });
 
-test('pages laid out like the Word file: a 9.3" body; page 1 less the title block and the steps', () => {
+test('pages laid out like the Word file: a 9.3" body; page 1 less the title block (no steps, D103)', () => {
   const plain = wordPage();
   assert.equal(plain.pageUnits, 9.3);
-  near(plain.firstPageUnits, 9.3 - 0.95);
-  near(wordPage({}, ['a'.repeat(72), 'b'.repeat(73)]).firstPageUnits, 9.3 - 0.95 - 0.22 * 3);
+  near(plain.firstPageUnits, 9.3 - 1.05);  // the brand and title, the rule and 10 pt under it
   const rows = n => Array.from({length: n}, (_, i) => q(i < 20 ? 'General' : 'KPI'));
   const pages = paginate(rows(40), plain);
   assert.ok(pages.length === 2 && pages[0].blocks[0].indexes.length >= 20, JSON.stringify(pages.map(p => p.blocks.map(b => b.indexes.length))));
 });
 
 test('a row the broker is typing in keeps the size it had, so it never jumps to the next page mid-sentence', () => {
-  // Page 1: 8.35" less the section (0.7") holds 23 one-line rows of 0.33"; the last row grown to four lines does not fit.
-  const rows = Array.from({length: 23}, (_, i) => q('A', 'Q', {_id: `id${i}`}));
-  const typed = rows.map((r, i) => (i === 22 ? {...r, answer: 'y'.repeat(38 * 4)} : r));
-  const pageOf = (list, layout) => paginate(list, layout).findIndex(p => p.blocks.some(b => b.indexes.includes(22))) + 1;
+  // Page 1: 8.25" less the section (0.7") holds 22 one-line rows of 0.33"; the last row grown to four lines does not fit.
+  const rows = Array.from({length: 22}, (_, i) => q('A', 'Q', {_id: `id${i}`}));
+  const typed = rows.map((r, i) => (i === 21 ? {...r, answer: 'y'.repeat(38 * 4)} : r));
+  const pageOf = (list, layout) => paginate(list, layout).findIndex(p => p.blocks.some(b => b.indexes.includes(21))) + 1;
   assert.equal(pageOf(rows, wordPage()), 1);
   assert.equal(pageOf(typed, wordPage()), 2); // four lines no longer fit: Word moves the row
-  const held = new Map([[rowKey(rows[22], 22), wordRowUnits(rows[22])]]);
+  const held = new Map([[rowKey(rows[21], 21), wordRowUnits(rows[21])]]);
   assert.equal(pageOf(typed, holdRows(wordPage(), held)), 1);
   // A row not saved yet is held by its own key, which it keeps once saved (React keys it the same way).
-  const fresh = typed.map((r, i) => (i === 22 ? {...r, _id: undefined, _key: 'k22'} : r));
-  assert.equal(rowKey(fresh[22], 22), 'k22');
-  assert.equal(rowKey({...fresh[22], _id: 'saved'}, 22), 'k22');
-  assert.equal(pageOf(fresh, holdRows(wordPage(), new Map([['k22', wordRowUnits(rows[22])]]))), 1);
+  const fresh = typed.map((r, i) => (i === 21 ? {...r, _id: undefined, _key: 'k22'} : r));
+  assert.equal(rowKey(fresh[21], 21), 'k22');
+  assert.equal(rowKey({...fresh[21], _id: 'saved'}, 21), 'k22');
+  assert.equal(pageOf(fresh, holdRows(wordPage(), new Map([['k22', wordRowUnits(rows[21])]]))), 1);
   // Nothing held: the layout is unchanged.
   assert.equal(holdRows(wordPage(), new Map()).units, wordRowUnits);
 });

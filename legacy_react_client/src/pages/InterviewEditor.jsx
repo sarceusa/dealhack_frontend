@@ -180,7 +180,7 @@ export default function InterviewEditor({deal,setDeal,updateFrom,saveAction,busy
  // would lose the cursor; the pages catch up when they leave the document (the desk's onBlur).
  const intros=book.intros,[held,setHeld]=useState(NO_HELD);
  const hold=(q,i)=>{const key=rowKey(q,i);if(!held.has(key))setHeld(h=>new Map(h).set(key,wordRowUnits(q)))};
- const layout=useMemo(()=>holdRows(wordPage(intros,book.steps),held),[intros,book.steps,held]);
+ const layout=useMemo(()=>holdRows(wordPage(intros),held),[intros,held]);
  const pages=useMemo(()=>workbookPages(paginate(questions,layout)),[questions,layout]);
  const sectionNo=useMemo(()=>sectionNumbers(questions),[questions]);
  const sections=useMemo(()=>sectionList(questions),[questions]);
@@ -426,7 +426,7 @@ export default function InterviewEditor({deal,setDeal,updateFrom,saveAction,busy
     <fieldset className="doc-lock" disabled={submitted||aiBusy||saveConflict}><div className="doc-desk wb" ref={deskRef} style={workbookStyle(book)} onBlur={e=>{if(held.size&&!e.currentTarget.contains(e.relatedTarget))setHeld(NO_HELD)}}>
      {pages.map(page=><div className={`doc-page wb-page wb-page-${page.kind}`} id={`iv-page-${page.number}`} data-page={page.number} key={page.number}>
       <div className="wb-body">
-      {page.number===1&&<TitleBlock book={book} steps={book.steps}/>}
+      {page.number===1&&<TitleBlock book={book}/>}
       {questions.length===0?page.number===1&&<div className="blank-document">No questions yet. Add a section or import a Word file.</div>
        :page.blocks.map((block,b)=><div className="wb-block" key={b}>
         {!block.continued&&<SectionHeading number={sectionNo[block.section]} intro={book.intros?.[block.section]} className={block.section===active?'active':undefined}

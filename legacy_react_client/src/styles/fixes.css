@@ -391,6 +391,11 @@ dialog.modal.decision-modal{width:min(720px,calc(100vw - 32px))}
 .ai-rail .ai-box-preview{margin-top:10px}
 .attention-list:empty{display:none}
 .cim-viewer>.step-alert,.cim-viewer>.attention-list{width:100%;max-width:none;margin:0 0 10px}
+/* D102: a list holding only step alerts (the CIM's "v2 is the approved version…", the stale banners) is just a stack:
+   no amber frame of its own, and each alert full width. Before, the alert kept its centring margin inside the frame
+   and shrank to its text: a narrow box in a box. A list that also holds notices keeps its frame. */
+.attention-list:not(:has(>:not(.step-alert))){border:0;border-radius:0;overflow:visible;background:none;gap:10px}
+.attention-list>.step-alert{width:100%;max-width:none;margin:0}
 /* In a step's panel (e.g. the CIM step before there is a CIM: "Planning the investment story…") an alert lines up with
    the work area under it, full width, like the panel's other notices; not narrowed and centred. */
 .doc-fieldset .step-panel>.step-alert{max-width:none;margin:14px 0 0}

@@ -34,11 +34,10 @@ export function useFitHeight(value,min=0){
 }
 
 // Page 1 opens with the title block, as the client's sample interviews do (no cover, no contents page): the brand and
-// "Seller Interview Workbook" at the right in the brand's colour, a rule, then how to complete the workbook in grey.
-export function TitleBlock({book,steps}){
+// "Seller Interview Workbook" at the right in the brand's colour, and a rule (no numbered steps, D103).
+export function TitleBlock({book}){
  return <header className="wb-title-block">
   <h1><span>{book.mark}</span><span>Seller Interview Workbook</span></h1>
-  {steps?.length>0&&<ol className="wb-steps">{steps.map((step,i)=><li key={i}>{step}</li>)}</ol>}
  </header>;
 }
 

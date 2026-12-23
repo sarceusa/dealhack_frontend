@@ -44,16 +44,10 @@ function Picture({q,token}){
 // Seller page rows are about 90 px a unit; a picture adds its height, a chart its 3.2" drawing.
 const pictureUnits=q=>q.kind==='image'&&q.image?.width&&q.image?.height?Math.ceil(pictureInches(q.image).height*96/90):0;
 const CHART_UNITS=Math.ceil(CHART_HEIGHT*96/90);
-// The title block's "how to complete" steps for the pages on screen (the Word file has its own, for Word).
-const sellerSteps=broker=>[
-  'Type your answer in each yellow field. Everything saves automatically, and you can come back any time with the same link.',
-  `Answers marked "${SUGGESTED_LABEL}" were drafted from information you already shared with your broker. Check each one, correct anything that is inaccurate, and press Confirm.`,
-  'If a question does not apply, choose N/A and give a short reason. Questions marked Optional may be left blank.',
-  `Press FINISH DOCUMENT when every required question is complete, to send the interview to ${broker||'your broker'}.`];
 // Until the server sends the workbook design (it deploys separately), the pages use the interview's own details.
 // Concept 07: from RAIL px wide a Sections rail sits left of the pages; from SIDE px the Word and file cards sit at the right.
 const RAIL=1280,SIDE=1600;
-const fallbackBook=interview=>({mark:interview.brand,primary:'#1F4E79',onPrimary:'#FFFFFF',company:interview.companyName,subtitle:'',details:[],steps:[],note:'',version:'',intros:{}});
+const fallbackBook=interview=>({mark:interview.brand,primary:'#1F4E79',onPrimary:'#FFFFFF',company:interview.companyName,subtitle:'',details:[],note:'',version:'',intros:{}});
 
 // Like DocuSign: a welcome screen, then one document with a sticky action bar (progress, sections, FINISH DOCUMENT) and a
 // yellow START/NEXT tag that walks the seller from one outstanding required question to the next.
@@ -215,7 +209,7 @@ export default function SellerPortal(){
         {answers.length===0?<div className="sv-paper"><p className="muted">The broker is preparing your questionnaire. No questions are available yet.</p></div>
         :<div className="sv-desk wb" ref={deskRef} style={workbookStyle(book)} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))remeasure(n=>n+1)}}>{pages.map(page=><div className={`doc-page sv-page wb-page wb-page-${page.kind}`} key={page.number} data-page={page.number}>
           <div className="wb-body">
-            {page.number===1&&<TitleBlock book={book} steps={sellerSteps(book.broker)}/>}
+            {page.number===1&&<TitleBlock book={book}/>}
             {page.blocks.map((block,b)=>{const s=sections.find(x=>x.name===block.section);return <div className="wb-block" key={b}>
               {!block.continued&&<SectionHeading number={sectionNo[block.section]} intro={book.intros?.[block.section]} id={`seller-s-${sectionNo[block.section]}`} data-section-head={block.section}
                 aside={s?.total>0&&<small className={'sv-progress'+(s.done===s.total?' ok':'')}>{s.done===s.total?<><Check size={12}/> Complete</>:`${s.done} of ${s.total} complete`}</small>}>{block.section}</SectionHeading>}

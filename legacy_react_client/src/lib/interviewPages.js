@@ -88,7 +88,7 @@ export function pictureInches({width, height}) {
   const w = Math.min(PICTURE_MAX_WIDTH, PICTURE_MAX_HEIGHT * width / height);
   return {width: w, height: w * height / width};
 }
-const CAPTION = 0.36, TABLE_ROW = 0.3, CHART_LABEL = 0.2, STEP_CHARS = 72;
+const CAPTION = 0.36, TABLE_ROW = 0.3, CHART_LABEL = 0.2;
 const tableInches = q => {
   const columns = q.columns || [];
   const rows = parseRows(q.answer, columns.length).filter(r => r.some(c => c.trim())).length;
@@ -109,11 +109,10 @@ export function wordRowUnits(q) {
   }
   return 0.17 + 0.16 * Math.max(1, lines(q.text, 48), lines(q.answer, 38));
 }
-// steps: the "how to complete" lines printed under the title block on page 1.
-export function wordPage(intros = {}, steps = []) {
-  const stepLines = steps.reduce((n, step) => n + Math.max(1, Math.ceil(String(step).length / STEP_CHARS)), 0);
+// Page 1 holds less by the title block: the brand, the title, the rule and 10 pt under it (no numbered steps, D103).
+export function wordPage(intros = {}) {
   // Word keeps a section's heading with its first row only (keep with next), so a section starts wherever those fit (D99).
-  return { pageUnits: 9.3, firstPageUnits: 9.3 - 0.95 - 0.22 * stepLines, continuedUnits: 0.32, units: wordRowUnits, minSectionUnits: 0,
+  return { pageUnits: 9.3, firstPageUnits: 9.3 - 1.05, continuedUnits: 0.32, units: wordRowUnits, minSectionUnits: 0,
     sectionUnits: section => 0.7 + (intros[section] ? 0.25 : 0) };
 }
 
