@@ -66,3 +66,7 @@
 .fin-drop small{color:var(--text-3)}
 /* The five review stages sit in the status row (one screen, D59) */
 .fin-reviewbar-top .fin-flow{margin:0;flex:1 1 auto;justify-content:center}
+/* The optional detail of a period (D91) */
+.fin-grid .fin-more th{background:var(--subtle);font-weight:500}
+.fin-grid .fin-more small{display:block;font-weight:400;color:var(--text-3)}
+.fin-grid .fin-sub th{font-size:12px;color:var(--text-2);background:var(--subtle)}

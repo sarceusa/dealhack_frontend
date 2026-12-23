@@ -138,11 +138,6 @@
 .flow-line~.notice{margin:10px 0}
 /* messages from the step bar and from actions (errors, confirmations, "step 3 opens after step 2") float over the top
    of the page instead of pushing the step down, so a fill-screen step never starts to scroll */
-.deal-toasts{position:fixed;z-index:60;top:calc(var(--topbar-h) + 22px);left:calc(var(--side-w) + (100vw - var(--side-w))/2);display:grid;gap:8px;width:min(680px,calc(100vw - var(--side-w) - 48px));transform:translateX(-50%);pointer-events:none}
-.deal-toasts>.notice{align-items:center;margin:0;pointer-events:auto;box-shadow:var(--shadow-pop)}
-.deal-toasts>.notice>.plain{display:grid;place-items:center;flex:none;width:26px;height:26px;margin-left:auto;padding:0;border-radius:var(--r-sm)}
-.deal-toasts>.notice>.plain:hover{background:rgba(17,18,22,.06)}
-@media(max-width:990px){.deal-toasts{top:calc(var(--topbar-h) + 10px);left:50%;width:calc(100vw - 24px)}}
 /* header menus: About this step, Tools */
 .head-menu{position:relative}
 .head-menu>summary{list-style:none;cursor:pointer}

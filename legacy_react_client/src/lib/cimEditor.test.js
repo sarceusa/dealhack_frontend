@@ -1,7 +1,7 @@
 // node --test: what the CIM page says about the Principal Editor (backend/collateral/editor.py editor_state).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {editorStatus, editorSummary} from './cimEditor.js';
+import {editorStatus, editorSummary, reviewPending} from './cimEditor.js';
 
 const base = {state: 'running', round: 0, maxRounds: 2, version: 3, counts: {critical: 0, major: 0, minor: 0}};
 
@@ -22,6 +22,18 @@ test('while the next version is rendered it says what comes next', () => {
     note: 'It reviews the corrected version next; APPROVE CIM unlocks when the review is finished.'});
   assert.deepEqual(editorStatus(waiting), {step: 'Rendering the slides',
     note: 'The Principal Editor reviews them next; APPROVE CIM unlocks when the review is finished.'});
+});
+
+test('the page keeps asking until the latest version has its review', () => {
+  const cim = {number: 9, status: 'ready', editor: {state: 'done', version: 9}};
+  assert.equal(reviewPending(cim), false);
+  for (const state of ['waiting', 'queued', 'running']) assert.equal(reviewPending({...cim, status: 'qa', editor: {state, version: 9}}), true, state);
+  assert.equal(reviewPending({...cim, number: 8, status: 'qa', editor: {state: 'waiting', version: 9}}), true); // seen on DP-0020: stuck at v8
+  assert.equal(reviewPending({...cim, number: 8, status: 'superseded'}), true); // a newer version is on its way
+  assert.equal(reviewPending({...cim, status: 'qa'}), true); // read just before the review ended
+  for (const state of ['blocked', 'failed', 'off']) assert.equal(reviewPending({...cim, status: 'qa', editor: {state, version: 9}}), false, state);
+  assert.equal(reviewPending({status: 'not started', number: 0, editor: {state: 'off', version: null}}), false);
+  assert.equal(reviewPending(undefined), false);
 });
 
 test('nothing to show when it is not working', () => {

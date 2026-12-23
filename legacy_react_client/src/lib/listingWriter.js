@@ -33,7 +33,9 @@ export function writerNotice(writer, {aiDraft} = {}) {
       text: 'The AI writes the Marketplace description, the titles and the Company Overview from the approved CIM. This page updates by itself.'};
   }
   if (state === 'failed' || state === 'blocked') {
-    return {tone: 'error', busy: false, title: 'The listing draft could not be written.', text: writer.message || ''};
+    // The server's message may start with the same words as the title: say them once.
+    const text = String(writer.message || '').replace(/^The listing draft could not be written[.:]\s*/i, '');
+    return {tone: 'error', busy: false, title: 'The listing draft could not be written.', text};
   }
   if (state === 'done' && aiDraft) return {tone: 'info', busy: false, title: 'AI draft', text: writer.message || ''};
   return null;
@@ -41,7 +43,19 @@ export function writerNotice(writer, {aiDraft} = {}) {
 
 const filled = value => String(value || '').trim() !== '';
 
-export function generateLabel(listings) {
+// The end of a writer run that this page saw happen, as a notification (once): the previous state was queued or running.
+export function writerToast(previous, writer) {
+  if (!['queued', 'running'].includes(previous)) return null;
+  if (writer?.state === 'done') return {tone: 'success', text: 'The listing draft is written. Review it before approval.'};
+  if (['failed', 'blocked'].includes(writer?.state)) {
+    return {tone: 'error', text: `The listing draft could not be written. ${writer.message || ''}`.trim()};
+  }
+  return null;
+}
+
+// After a failed or blocked run the dock's generate button is the retry (the alert above the document has no button).
+export function generateLabel(listings, writer) {
+  if (['failed', 'blocked'].includes(writer?.state)) return 'Try again';
   const text = filled(listings?.marketplace) || filled(listings?.websiteTitle)
     || Object.values(listings?.overview || {}).some(filled);
   return text ? 'Regenerate draft' : 'GENERATE LISTING CONTENT';

@@ -54,13 +54,13 @@ export default function Launch({deal,updateFrom,saveAction,busy,go}){
    :<Button onClick={save} loading={busy} disabled={listings.status!=='approved'||validity.listing?.state==='stale'||!l.blastDate}><CalendarDays size={15}/> Reserve slot & send to admin</Button>}
   </ActionDock>
   <div className="step-tabsbar"><StepTabs tabs={tabs} part={part} onChange={setPart}/></div>
-  <AttentionList>
-   <StaleBanner entry={validity.listing} label="The approved listing content" go={go}/>
-   <StaleBanner entry={validity.schedule} label="The launch schedule"/>
-   {validity.schedule?.state!=='stale'&&<StaleBanner entry={validity.package} label="The admin package"/>}
-  </AttentionList>
   <div className="step-workspace">
    <div className="step-main">
+    <AttentionList>
+     <StaleBanner entry={validity.listing} label="The approved listing content" go={go}/>
+     <StaleBanner entry={validity.schedule} label="The launch schedule"/>
+     {validity.schedule?.state!=='stale'&&<StaleBanner entry={validity.package} label="The admin package"/>}
+    </AttentionList>
     <Pane show={part==='info'}>
      <div className="doc-sheet admin-sheet"><div className="admin-info-doc"><div className="admin-doc-title"><span className="eyebrow">LISTING INFO FOR ADMIN</span><h3>{deal.companyName}</h3><small>{deal.brand} · {deal.businessType}</small></div>
     <div className="admin-row"><b>Publication approval</b><span>{l.channels.join(', ')||'None selected'}</span></div>

@@ -1,7 +1,7 @@
 // node --test: Step 4's AI writer and "Ask AI to change" box (backend/collateral/listing_writer.py).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {DEFAULT_SECTIONS, listingSections, writerNotice, generateLabel, editTargets, editSource, applyPreview} from './listingWriter.js';
+import {DEFAULT_SECTIONS, listingSections, writerNotice, generateLabel, editTargets, editSource, applyPreview, writerToast} from './listingWriter.js';
 
 const sections = [{key: 'intro', label: 'Intro', required: false}, {key: 'digitalMarketing', label: 'Marketing & Customers', required: false},
   {key: 'summary', label: 'Summary', required: true}];
@@ -23,7 +23,7 @@ test('while the writer works the page names the step and keeps the editor closed
 
 test('a failure shows the reason; a finished draft is announced only while it is the untouched AI text', () => {
   assert.deepEqual(writerNotice({state: 'failed', message: 'The listing draft could not be written: x'}, {}),
-    {tone: 'error', busy: false, title: 'The listing draft could not be written.', text: 'The listing draft could not be written: x'});
+    {tone: 'error', busy: false, title: 'The listing draft could not be written.', text: 'x'});
   assert.equal(writerNotice({state: 'blocked', message: 'Rate limit'}, {}).tone, 'error');
   assert.deepEqual(writerNotice({state: 'done', message: 'Review and edit it.'}, {aiDraft: true}),
     {tone: 'info', busy: false, title: 'AI draft', text: 'Review and edit it.'});
@@ -56,4 +56,24 @@ test('it sends the current text of the target and applies the preview to the edi
   assert.deepEqual(applyPreview(l, 'titles', {websiteTitle: 'W2', bbsTitle: 'B2', bbsSubtitle: 'U2'}),
     {...l, websiteTitle: 'W2', bbsTitle: 'B2', bbsSubtitle: 'U2'});
   assert.deepEqual(l.overview, {summary: 'S', intro: 'I'});  // the original is not changed
+});
+
+test('after a failed or blocked draft the dock button reads Try again (the alert has no button of its own)', () => {
+  assert.equal(generateLabel({}, {state: 'failed'}), 'Try again');
+  assert.equal(generateLabel({marketplace: 'Text'}, {state: 'blocked'}), 'Try again');
+  assert.equal(generateLabel({}, {state: 'done'}), 'GENERATE LISTING CONTENT');
+});
+
+test('a notification announces the end of a run seen on the page, once', () => {
+  assert.deepEqual(writerToast('running', {state: 'done'}), {tone: 'success', text: 'The listing draft is written. Review it before approval.'});
+  assert.deepEqual(writerToast('queued', {state: 'failed', message: 'No AI'}), {tone: 'error', text: 'The listing draft could not be written. No AI'});
+  assert.equal(writerToast('done', {state: 'done'}), null);
+  assert.equal(writerToast(undefined, {state: 'failed'}), null);
+  assert.equal(writerToast('running', {state: 'running'}), null);
+});
+
+test('a failure does not repeat its own title in the reason', () => {
+  const notice = writerNotice({state: 'failed', message: 'The listing draft could not be written: The AI service did not answer.'});
+  assert.equal(notice.title, 'The listing draft could not be written.');
+  assert.equal(notice.text, 'The AI service did not answer.');
 });

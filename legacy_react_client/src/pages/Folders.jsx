@@ -1,6 +1,6 @@
 import Pagination from '../components/Pagination.jsx';
 import Tabs from '../components/Tabs.jsx';
-import {useFitPaged} from '../lib/usePaged.js';
+import {useFitPaged,useFillHeight} from '../lib/usePaged.js';
 import {groupVersions} from '../lib/folderFiles.js';
 import {dealFolderName} from '../lib/localFolder.js';
 import {supported,savedRoot,access,chooseRoot,syncDeal,fetchBlob} from '../lib/folderSync.js';
@@ -18,6 +18,11 @@ const LAST='folders.lastSync';
 // same folders are written to the folder the user chooses on their own computer (Documents\DealHack by default):
 // DealHack\<Brand>\<Code Company>\01 Calls (Fathom) … 09 Voice notes. Chrome and Edge only; other browsers download
 // a deal's folder as a ZIP.
+// The deal list keeps one height, down to the bottom of the screen, whatever a search leaves in it; its rows scroll
+// inside it under the search box, and the folder beside it is at least as tall (D100).
+function FixedAside({children}){const room=useFillHeight(320,{exact:true,parent:true});
+ return <aside className="folders-list" aria-label="Deals" ref={room.ref} style={room.style}>{children}</aside>}
+
 export default function Folders(){
  const [params,setParams]=useSearchParams(),[deals,setDeals]=useState(null),[query,setQuery]=useState(''),[folder,setFolder]=useState(null),[error,setError]=useState('');
  const open=params.get('deal');
@@ -30,10 +35,10 @@ export default function Folders(){
   {error&&<Notice tone="error" onClose={()=>setError('')}>{error}</Notice>}
   <LocalFolderBar local={local}/>
   <div className="folders-layout">
-   <aside className="folders-list" aria-label="Deals">
+   <FixedAside>
     <label className="doc-search"><Search size={14}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Find a deal" aria-label="Find a deal"/></label>
     {shown.length?<ul>{shown.map(d=><li key={d._id}><button type="button" className={d._id===open?'on':''} title={`${d.code} ${d.companyName}${d.status?.label?` · ${d.status.label}`:''}`} onClick={()=>setParams({deal:d._id})}>{d._id===open?<FolderOpen size={15}/>:<Folder size={15}/>}<b>{d.code} {d.companyName}</b></button></li>)}</ul>:<p className="muted">No deals found.</p>}
-   </aside>
+   </FixedAside>
    <section className="folder-view">
     {!open?<p className="muted folder-empty">Choose a deal to open its folder.</p>:folder===false?<p className="muted folder-empty">This folder could not be opened.</p>:!folder?<Loading/>:<FolderView folder={folder} status={current?.status?.label} local={local} onError={setError}/>}
    </section>

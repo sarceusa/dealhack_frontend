@@ -7,7 +7,7 @@ import {parseRows} from './tableData.js';
 export const PAGE_UNITS = 18;
 export const FIRST_PAGE_UNITS = 12; // page 1 also carries the document header
 const SECTION_UNITS = 1;
-const MIN_UNITS_FOR_NEW_SECTION = 4; // never leave a section heading alone at the bottom of a page
+const MIN_UNITS_FOR_NEW_SECTION = 4; // estimates in rows: never start a section in a page's last few rows (opts.minSectionUnits)
 
 export function questionUnits(q) {
   const longest = Math.max((q.text || '').length, (q.answer || '').length);
@@ -34,12 +34,14 @@ export function blockRuns(indexes, questions) {
 // opts (all optional): pageUnits, firstPageUnits, units(q) — the seller view uses taller rows and counts units from
 // the question text only, so pages do not reflow while the seller types; sectionUnits (a section's heading and table
 // header: a number, or a function of the section's name) and continuedUnits (the table header repeated when a section
-// continues on the next page, and again when a question follows a standalone block).
+// continues on the next page, and again when a question follows a standalone block); minSectionUnits (the least room a
+// section may start in, besides its heading and first row).
 export function paginate(questions, opts = {}) {
   const perPage = opts.pageUnits || PAGE_UNITS, firstPage = opts.firstPageUnits || FIRST_PAGE_UNITS, unitsOf = opts.units || questionUnits;
   const fixedCost = typeof opts.sectionUnits === 'number' && opts.sectionUnits ? opts.sectionUnits : SECTION_UNITS;
   const sectionCost = typeof opts.sectionUnits === 'function' ? opts.sectionUnits : () => fixedCost;
   const continuedUnits = opts.continuedUnits || fixedCost;
+  const minSection = opts.minSectionUnits ?? MIN_UNITS_FOR_NEW_SECTION;
   const pages = [];
   let page = null, left = 0, block = null, afterBlock = false;
   const newPage = () => {
@@ -55,7 +57,7 @@ export function paginate(questions, opts = {}) {
     const sectionStarts = !block || block.section !== section;
     if (sectionStarts) {
       const cost = sectionCost(section);
-      if (page.blocks.length && (left < MIN_UNITS_FOR_NEW_SECTION || left < cost + units)) newPage();
+      if (page.blocks.length && (left < minSection || left < cost + units)) newPage();
       block = { section, continued: false, indexes: [] };
       page.blocks.push(block);
       left -= cost;
@@ -110,7 +112,8 @@ export function wordRowUnits(q) {
 // steps: the "how to complete" lines printed under the title block on page 1.
 export function wordPage(intros = {}, steps = []) {
   const stepLines = steps.reduce((n, step) => n + Math.max(1, Math.ceil(String(step).length / STEP_CHARS)), 0);
-  return { pageUnits: 9.3, firstPageUnits: 9.3 - 0.95 - 0.22 * stepLines, continuedUnits: 0.32, units: wordRowUnits,
+  // Word keeps a section's heading with its first row only (keep with next), so a section starts wherever those fit (D99).
+  return { pageUnits: 9.3, firstPageUnits: 9.3 - 0.95 - 0.22 * stepLines, continuedUnits: 0.32, units: wordRowUnits, minSectionUnits: 0,
     sectionUnits: section => 0.7 + (intros[section] ? 0.25 : 0) };
 }
 

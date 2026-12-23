@@ -21,7 +21,7 @@ const LAST_MONTH=(()=>{const d=new Date(NOW.getFullYear(),NOW.getMonth()-1,1);re
 const monthName=m=>{const [y,mo]=m.split('-').map(Number);return new Date(y,mo-1,1).toLocaleDateString('en-US',{month:'short',year:'numeric'})};
 const TTM_MONTHS=Array.from({length:24},(_,i)=>{const d=new Date(NOW.getFullYear(),NOW.getMonth()-1-i,1);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`});
 const YEAR_CHOICES=Array.from({length:16},(_,i)=>THIS_YEAR-i);
-const blankRow=year=>({year,ttmEnd:year===TTM?LAST_MONTH:null,revenue:null,cogs:null,sourceFileId:null,grossProfit:null,sde:null,ebitda:null,netIncome:null,interest:null,taxes:null,da:null,ownerComp:null,sourceNote:'',brokerVerified:false});
+const blankRow=year=>({year,ttmEnd:year===TTM?LAST_MONTH:null,revenue:null,cogs:null,sourceFileId:null,grossProfit:null,sde:null,ebitda:null,netIncome:null,interest:null,taxes:null,da:null,ownerComp:null,payroll:null,marketing:null,fulfillment:null,occupancy:null,otherOpex:null,receivables:null,inventory:null,payables:null,sourceNote:'',brokerVerified:false});
 const fromReview=r=>({currency:r?.currency||'USD',fxRate:r?.fxRate??'',fxAsOf:r?.fxAsOf||'',fxSource:r?.fxSource||'',newerBusiness:!!r?.newerBusiness,newerBusinessNote:r?.newerBusinessNote||''});
 const isTtm=r=>String(r.year).toUpperCase()===TTM;
 const periodLabel=r=>isTtm(r)?'TTM':String(r.year||'');
@@ -30,7 +30,13 @@ const empty=v=>v==null||v==='';
 
 // A period is stored only once it has a figure. Until then its column lives on the page only, so the prototype's
 // default periods (two fiscal years + TTM) are ready to type into and an empty column never disappears on save.
-const FIGURES=['revenue','cogs','grossProfit','netIncome','ownerComp','interest','taxes','da','ebitda','sde'];
+// The optional detail of a period (D91): the CIM draws a detailed P&L, an EBITDA / SDE reconciliation and a working-capital page
+// only from what is entered here.
+const DETAIL=[['Cost of goods and result',[['cogs','Cost of goods sold'],['netIncome','Net income'],['interest','Interest'],['taxes','Taxes'],['da','Depreciation & amortization'],['ownerComp','Owner compensation']]],
+ ['Operating costs (without interest, taxes and depreciation)',[['payroll','Payroll'],['marketing','Marketing'],['fulfillment','Fulfillment & shipping'],['occupancy','Rent & occupancy'],['otherOpex','Other operating costs']]],
+ ['Balances at the end of the period',[['receivables','Accounts receivable'],['inventory','Inventory'],['payables','Accounts payable']]]];
+const DETAIL_KEYS=DETAIL.flatMap(([,lines])=>lines.map(([k])=>k));
+const FIGURES=['revenue','grossProfit','ebitda','sde',...DETAIL_KEYS];
 const hasFigure=r=>FIGURES.some(k=>!empty(r[k]));
 const sortRows=list=>[...list].sort((a,b)=>periodOrder(a.year)-periodOrder(b.year));
 const defaultRows=()=>[THIS_YEAR-2,THIS_YEAR-1,TTM].map(blankRow);
@@ -59,6 +65,7 @@ export default function FinancialReview({deal,updateFrom,go}){
  const [addbacks,setAddbacks]=useState(()=>(review.addbacks||[]).map(a=>({...a})));
  const [settings,setSettings]=useState(()=>fromReview(review));
  const [notes,setNotes]=useState({}),[error,setError]=useState(''),[message,setMessage]=useState('');
+ const [detail,setDetail]=useState(()=>(deal.financials||[]).some(r=>DETAIL_KEYS.some(k=>r[k]!=null)));
  const [saveState,runSave]=useSaver();
  // A new financial version from the server (save, import, approval) replaces the local edits.
  useEffect(()=>{setRows(cur=>mergeRows(deal.financials,cur));setAddbacks((review.addbacks||[]).map(a=>({...a})));setSettings(fromReview(review))},[review.version,review.updatedAt,review.approvedAt]);
@@ -144,6 +151,8 @@ export default function FinancialReview({deal,updateFrom,go}){
         <tr><th>Revenue</th>{rows.map((_,i)=>amount(i,'revenue',()=>true))}</tr>
         <tr><th>Gross profit</th>{rows.map((_,i)=>amount(i,'grossProfit',()=>false))}</tr>
         <tr><th>SDE / EBITDA</th>{rows.map((_,i)=>earnings(i))}</tr>
+        <tr className="fin-more"><th colSpan={rows.length+1}><button type="button" className="plain-link" aria-expanded={detail} onClick={()=>setDetail(d=>!d)}>{detail?'Hide':'Show'} detailed P&L and balances (optional)</button><small>For a detailed P&L, an EBITDA / SDE reconciliation and a working-capital page in the CIM.</small></th></tr>
+        {detail&&DETAIL.map(([heading,lines])=><React.Fragment key={heading}><tr className="fin-sub"><th colSpan={rows.length+1}>{heading}</th></tr>{lines.map(([k,label])=><tr key={k}><th>{label}</th>{rows.map((_,i)=>amount(i,k,()=>false))}</tr>)}</React.Fragment>)}
         <tr className="fin-src"><th>Source document</th>{rows.map((r,i)=><td key={i}>
          <select value={r.sourceFileId||''} onChange={e=>setRow(i,'sourceFileId',e.target.value||null)} aria-label="Source statement"><option value="">— select —</option>{finFiles.map(f=><option key={f._id} value={f._id}>{f.name}</option>)}</select>
          <input className={empty((r.sourceNote||'').trim())?'missing':''} value={r.sourceNote||''} onChange={e=>setRow(i,'sourceNote',e.target.value)} placeholder="Page / note" aria-label="Page or note"/>

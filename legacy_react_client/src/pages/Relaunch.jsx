@@ -52,7 +52,7 @@ export default function Relaunch({deal,updateFrom,saveAction,busy,go}){
             {material&&<div className="option-box relaunch-areas"><b>What changed?</b>{AREAS.map(([key,label,hint])=><label className="checkbox-row" key={key}><input type="checkbox" checked={areas.includes(key)} onChange={()=>toggle(key)}/> <span><strong>{label}</strong> <small className="muted">{hint}</small></span></label>)}
         {areas.includes('price')&&<TextField label="New asking price (USD)" value={price} onChange={setPrice} placeholder="e.g. 2,450,000"/>}</div>}
             <TextField label="Changes or relaunch instructions" rows={4} wide value={notes} onChange={setNotes} placeholder="Document new information, timing, positioning, and what should change…"/>
-            {serverErrors.length>0&&<Notice tone="error">{serverErrors.join(' · ')}</Notice>}
+            {serverErrors.length>0&&<Notice tone="error" inline>{serverErrors.join(' · ')}</Notice>}
             <small className="muted">Relaunch history remains attached to this deal record.</small>
           </div>
           {latest?.reopen?.length>0&&<div className="doc-sheet reopen-sheet"><h3>Reopened by relaunch #{latest.number}</h3><p className="muted">Update these Seller Interview answers in step 2, then confirm them here.</p>{latest.reopen.map(r=><div className="history-entry reopen-row" key={r.area}><span><b>{r.label}</b> <StatePill tone={r.status==='confirmed'?'good':'amber'}>{r.status==='confirmed'?`Confirmed by ${r.by}`:'Open'}</StatePill></span>{r.status!=='confirmed'&&<span className="tool-actions"><Button kind="outline" onClick={()=>go(2)}>Open step 2</Button><Button onClick={()=>confirm(r.area)} loading={busy}><CheckCircle2 size={15}/> Confirm updated</Button></span>}</div>)}</div>}

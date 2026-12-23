@@ -426,7 +426,7 @@ export default function InterviewEditor({deal,setDeal,updateFrom,saveAction,busy
     <fieldset className="doc-lock" disabled={submitted||aiBusy||saveConflict}><div className="doc-desk wb" ref={deskRef} style={workbookStyle(book)} onBlur={e=>{if(held.size&&!e.currentTarget.contains(e.relatedTarget))setHeld(NO_HELD)}}>
      {pages.map(page=><div className={`doc-page wb-page wb-page-${page.kind}`} id={`iv-page-${page.number}`} data-page={page.number} key={page.number}>
       <div className="wb-body">
-      {page.number===1&&<TitleBlock book={book}/>}
+      {page.number===1&&<TitleBlock book={book} steps={book.steps}/>}
       {questions.length===0?page.number===1&&<div className="blank-document">No questions yet. Add a section or import a Word file.</div>
        :page.blocks.map((block,b)=><div className="wb-block" key={b}>
         {!block.continued&&<SectionHeading number={sectionNo[block.section]} intro={book.intros?.[block.section]} className={block.section===active?'active':undefined}

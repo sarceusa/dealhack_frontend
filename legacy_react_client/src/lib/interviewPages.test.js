@@ -104,6 +104,18 @@ test('a row the broker is typing in keeps the size it had, so it never jumps to 
   assert.equal(holdRows(wordPage(), new Map()).units, wordRowUnits);
 });
 
+test('in the Word layout a section starts where its heading and first row fit, as Word keeps only those together', () => {
+  // Page 1: 8.35"; section A takes 0.7" and 17 one-line rows of 0.33", leaving about 2"; B needs 0.7" + 0.33".
+  const pageOf = (list, index) => paginate(list, wordPage()).findIndex(p => p.blocks.some(b => b.indexes.includes(index))) + 1;
+  const twoInchesLeft = [...Array.from({length: 17}, () => q('A')), q('B')];
+  assert.equal(pageOf(twoInchesLeft, 17), 1);
+  const lessThanAnInch = [...Array.from({length: 21}, () => q('A')), q('B')];  // 8.35 - 0.7 - 21 * 0.33 = 0.72"
+  assert.equal(pageOf(lessThanAnInch, 21), 2);
+  // The editor's older estimate in rows (and the seller's view) still keeps a heading off a page's last few rows.
+  const rowsLeft = [...Array.from({length: 14}, () => q('A')), q('B')];
+  assert.equal(paginate(rowsLeft, {pageUnits: 18, firstPageUnits: 18}).length, 2);
+});
+
 test("a section's cost can depend on the section, as a section with an intro takes a line more in Word", () => {
   const list = [q('A'), q('A'), q('A'), q('A'), q('B')];
   const layout = {pageUnits: 10, firstPageUnits: 10, continuedUnits: 1};

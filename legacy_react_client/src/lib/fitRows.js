@@ -8,6 +8,23 @@ export function rowsThatFit(available, rowHeight, min = 3) {
   return Math.min(CAP, Math.max(min, Math.floor(available / rowHeight)));
 }
 
+// D92: the pages of a list whose rows were measured: [start, end) for each page, in order. Each page takes whole rows
+// until the next one would not fit in `free` pixels, so one tall row ends its own page early instead of shrinking every
+// page. A page holds at least `min` rows (and at least one, however tall) and at most CAP. Null while nothing is
+// measured.
+export function packPages(heights, free, min = 3) {
+  if (!(free > 0)) return null;
+  if (!heights.length) return [[0, 0]];
+  const pages = [];
+  for (let start = 0; start < heights.length;) {
+    let end = start, used = 0;
+    while (end < heights.length && end - start < CAP && (end - start < Math.max(1, min) || used + heights[end] <= free)) used += heights[end++];
+    pages.push([start, end]);
+    start = end;
+  }
+  return pages;
+}
+
 // The height left for the rows: the visible height less what sits above the list, what sits below it (the panel's
 // padding, a footnote), the pager and the table head.
 export function freeHeight({viewport, top, below, head = 0, pager}) {

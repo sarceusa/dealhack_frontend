@@ -7,6 +7,7 @@ import {rangeDays,shiftAnchor,rangeTitle,dayEvents,calendarEvents} from '../lib/
 import {summaryBlocks} from '../lib/fathomSummary.js';
 import {fathomLink,NEW_MEETING} from '../lib/meetingLink.js';
 import {callOptions,defaultCall,needsLink,bookedNote,setupMessage,CALL_NAMES} from '../lib/callChoice.js';
+import {skippedNote,skippedLabel} from '../lib/skippedCalls.js';
 import {Button,Notice,Loading,StatePill} from '../components/UI.jsx';
 import Modal from '../components/Modal.jsx';
 import Tabs from '../components/Tabs.jsx';
@@ -41,6 +42,7 @@ export default function Meetings(){
  // A new meeting needs Fathom: without it the Connect Fathom window opens first, then the form.
  const schedule=(date=today,at='10:00')=>{const f={date,time:at,minutes:30,dealId:'',title:'',attendeeName:'',attendeeEmail:'',link:'',notes:''};if(fathom.connected)setForm(f);else setConnect(f)};
  const open=e=>e.kind==='booking'?setBooking(e.id):setOpenId(e.id);
+ const skippedList=(data.skippedCalls||[]).map(c=>`${c.title}${c.startedAt?` · ${dateTime(c.startedAt)}`:''}`).join('\n');
  const counts=Object.fromEntries(LEGEND.map(([k])=>[k,calendarEvents(data.meetings,data.bookings).filter(e=>e.state===k).length]));
  return <div className="meetings-page gcal-page">
   {error&&<Notice tone="error" onClose={()=>setError('')}>{error}</Notice>}{notice&&<Notice tone="success" onClose={()=>setNotice('')}>{notice}</Notice>}
@@ -56,6 +58,7 @@ export default function Meetings(){
      {fathom.connected?<button type="button" className="plain-link" disabled={busy==='sync'} onClick={()=>act('sync',()=>api.post('/connections/fathom/sync'),r=>`${r.imported} new call${r.imported===1?'':'s'} imported.`)}><RefreshCcw size={13}/> {busy==='sync'?'Importing…':'Import past calls (30 days)'}</button>
       :<button type="button" className="plain-link" onClick={()=>setConnect({})}>Connect Fathom</button>}
      {waiting>0&&<small className="gcal-waiting">{waiting} recorded call{waiting===1?'':'s'} without a deal</small>}
+     {skippedNote(data.skippedCalls)&&<small className="gcal-skipped" title={skippedList}>{skippedNote(data.skippedCalls)}</small>}
     </div>
    </aside>
    <section className="gcal-main">
@@ -63,6 +66,7 @@ export default function Meetings(){
      <Button kind="outline" onClick={()=>setAnchor(today)}>Today</Button>
      <span className="gcal-nav"><button type="button" aria-label="Previous" onClick={()=>setAnchor(a=>shiftAnchor(view,a,-1))}><ChevronLeft size={18}/></button><button type="button" aria-label="Next" onClick={()=>setAnchor(a=>shiftAnchor(view,a,1))}><ChevronRight size={18}/></button></span>
      <h2>{rangeTitle(view,anchor)}</h2>
+     {skippedLabel(data.skippedCalls)&&<span className="pill amber gcal-skipped-pill" title={skippedNote(data.skippedCalls)+'\n'+skippedList}>{skippedLabel(data.skippedCalls)}</span>}
      {fathom.lastError&&<StatePill tone="amber" title={fathom.lastError}>Fathom: {fathom.lastError.slice(0,40)}</StatePill>}
      <span className="gcal-views" role="group" aria-label="View">{[['day','Day'],['week','Week'],['month','Month']].map(([k,l])=><button type="button" key={k} className={view===k?'on':''} onClick={()=>setView(k)}>{l}</button>)}</span>
     </div>

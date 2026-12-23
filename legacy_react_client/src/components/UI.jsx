@@ -4,24 +4,35 @@ export function Button({children,kind='primary',loading=false,className='',...pr
 // of sitting in the page, so a long error never pushes the layout around, and hide by themselves (information after
 // 5 s, errors after 10 s); `action` holds its buttons; an error that must stay in view (a stopped step, an email that
 // was not sent) is an alert in the page: `inline`; `inline` keeps one in place. A notification
-// inside a dialog shows in that dialog (a modal dialog sits above the page). It stays until closed: its × calls onClose,
+// inside a dialog is kept in that dialog (a modal dialog sits above the page and makes it unclickable), so it stays
+// clickable, but it shows in the window's top-right corner like any other; so does a page's message while a pop-up
+// is open. It stays until closed: its × calls onClose,
 // or just hides it when the page gives no onClose.
 export function Notice({children,tone='info',onClose,toast,inline,action}){const Icon=tone==='error'?AlertCircle:tone==='success'?CheckCircle2:Info;
  const float=!inline&&(toast||tone==='error');
- const [closed,setClosed]=useState(false),anchor=useRef(null),[host,setHost]=useState(null);
- useLayoutEffect(()=>{if(float)setHost(placeLayer(toastLayer(anchor.current?.closest('dialog')||document.body)))},[float]);
+ const [closed,setClosed]=useState(false),anchor=useRef(null),[host,setHost]=useState(null),[paused,setPaused]=useState(false);
+ useLayoutEffect(()=>{if(float)setHost(placeLayer(toastLayer(anchor.current?.closest('dialog')||openModal()||document.body)))},[float]);
  const close=onClose||(()=>setClosed(true));
  const closeRef=useRef(close);closeRef.current=close;
- useEffect(()=>{if(!float||closed)return;const timer=setTimeout(()=>closeRef.current(),tone==='error'?10000:5000);return()=>clearTimeout(timer)},[float,closed,tone]);
- const message=float?<div className="toast-body"><span>{children}</span>{action&&<div className="toast-actions">{action}</div>}</div>:<span>{children}{action&&<> {action}</>}</span>;
- const box=<div className={'notice '+tone+(float?' toast':'')} role={tone==='error'?'alert':'status'}><Icon size={17}/>{message}{(onClose||float)&&<button type="button" className="plain" onClick={close} aria-label="Close"><X size={16}/></button>}</div>;
+ // The time left before it hides; pointing at it (or focusing its buttons) pauses the countdown, as the bar shows.
+ const life=tone==='error'?10000:5000,left=useRef(life);
+ useEffect(()=>{if(!float||closed||paused)return;const start=Date.now(),timer=setTimeout(()=>closeRef.current(),left.current);return()=>{clearTimeout(timer);left.current=Math.max(0,left.current-(Date.now()-start))}},[float,closed,paused]);
+ const hold=float?{onMouseEnter:()=>setPaused(true),onMouseLeave:()=>setPaused(false),onFocus:()=>setPaused(true),onBlur:()=>setPaused(false)}:{};
+ const message=float?<div className="toast-body"><span>{breakable(children)}</span>{action&&<div className="toast-actions">{action}</div>}</div>:<><span className="notice-text">{children}</span>{action&&<span className="notice-action">{action}</span>}</>;
+ const icon=float?<span className="toast-icon"><Icon size={16}/></span>:<Icon size={17}/>;
+ const box=<div className={'notice '+tone+(float?' toast':'')+(paused?' paused':'')} role={tone==='error'?'alert':'status'} {...hold}>{icon}{message}{(onClose||float)&&<button type="button" className="plain" onClick={close} aria-label="Close"><X size={16}/></button>}{float&&<i className="toast-time" style={{animationDuration:life+'ms'}} aria-hidden="true"/>}</div>;
  if(!float)return box;
  return <><span ref={anchor} hidden/>{host&&!closed&&createPortal(box,host)}</>}
+// A long unbroken word in a notification (a file name such as Seller_Interview_Workbook_v4.docx) may break after _ - . or /
+// before it breaks anywhere else.
+const breakable=c=>typeof c!=='string'?c:c.split(/(?<=\w[_./-])(?=\p{L}{2})/u).flatMap((part,i)=>i?[<wbr key={i}/>,part]:[part]);
 // On the page, notifications sit in the top-right corner just below the page's bars (the top bar, the steps and a
-// document toolbar), so they never cover a toolbar's buttons such as Edit with AI.
-function placeLayer(layer){if(layer.parentElement!==document.body)return layer;
- const bottoms=[...document.querySelectorAll('.topbar,.flow-line,.doc-ribbon,.action-dock')].map(e=>e.getBoundingClientRect()).filter(r=>r.height&&r.top<320).map(r=>r.bottom);
+// document toolbar), so they never cover a toolbar's buttons such as Edit with AI; over a pop-up, at the same spot.
+function placeLayer(layer){const bottoms=[...document.querySelectorAll('.topbar,.flow-line,.doc-ribbon,.action-dock')].filter(e=>!e.closest('dialog')).map(e=>e.getBoundingClientRect()).filter(r=>r.height&&r.top<320).map(r=>r.bottom);
  layer.style.top=`${Math.round(Math.max(0,...bottoms)+10)}px`;return layer}
+// A page's own message (say, a booking window's "Add to my calendar" failing) while a pop-up is open goes into that
+// pop-up, the last one opened: on the page it would sit under the pop-up's backdrop, unseen and unclickable.
+function openModal(){return [...document.querySelectorAll('dialog[open]')].filter(d=>{try{return d.matches(':modal')}catch{return false}}).at(-1)}
 function toastLayer(parent){let layer=[...parent.children].find(c=>c.classList?.contains('toast-layer'));
  if(!layer){layer=document.createElement('div');layer.className='toast-layer';parent.appendChild(layer)}return layer}
 export function Field({label,hint,required,children,wide}){return <label className={'formfield '+(wide?'wide':'')}><span className="fieldlabel">{label}{required&&<b> *</b>}</span>{children}{hint&&<small>{hint}</small>}</label>}
@@ -34,7 +45,7 @@ export function SectionHead({kicker,title,subtitle,action}){return <header class
 export function Loading(){return <div className="loading"><LoaderCircle className="spinner" size={24}/> Loading DealHack…</div>}
 export function Count({value,max}){return <span className={'counter '+(Number(value)>Number(max)?'bad':'')}>{value}/{max}</span>}
 // Validity model (prototype G1.6.2): shows why an earlier approval no longer applies and where to fix it.
-export function StaleBanner({entry,label,go}){if(!entry||entry.state!=='stale')return null;return <div className="notice warn stale-banner" role="alert"><AlertCircle size={17}/><span><b>{label} is out of date.</b> {entry.reason}</span>{go&&entry.step&&<button className="plain-link" onClick={()=>go(entry.step)}>Go to step {entry.step}</button>}</div>}
+export function StaleBanner({entry,label,go}){if(!entry||entry.state!=='stale')return null;return <div className="step-alert warn stale-banner" role="alert"><AlertCircle size={15}/><p><b>{label} is out of date.</b> {entry.reason}{go&&entry.step&&<> <button className="plain-link" onClick={()=>go(entry.step)}>Go to step {entry.step}</button></>}</p></div>}
 export const VALIDITY_TONE={current:'good',stale:'error',pending:'amber',missing:'muted'};
 export const VALIDITY_LABEL={current:'Current',stale:'Stale',pending:'Pending',missing:'Not started'};
 export function ValidityPill({entry}){const s=entry?.state||'missing';return <StatePill tone={VALIDITY_TONE[s]}>{VALIDITY_LABEL[s]}</StatePill>}

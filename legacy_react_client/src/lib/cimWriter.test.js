@@ -11,6 +11,7 @@ test('while writing it names the page it is on and the time against the 15-minut
   assert.deepEqual(writerStatus(running, {}, now), {step: 'Writing page 3 of 7 (Customers & Market)', late: false,
     note: 'Started 3 minutes ago · target: ready within 15 minutes.'});
   assert.equal(writerStatus({...running, step: 'outline', startedAt: ago(0)}, {}, now).step, 'Planning the pages');
+  assert.equal(writerStatus({...running, step: 'storyline', startedAt: ago(0)}, {}, now).step, 'Planning the investment story');
   assert.equal(writerStatus({...running, step: 'saving'}, {}, now).step, 'Building the PowerPoint');
   assert.equal(writerStatus({...running, state: 'queued', step: 'queued'}, {}, now).step, 'Waiting to start');
   assert.equal(writerStatus({...running, startedAt: ago(0.5)}, {}, now).note, 'Started less than a minute ago · target: ready within 15 minutes.');

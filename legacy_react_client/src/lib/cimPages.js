@@ -3,7 +3,7 @@
 // The headline is the takeaway line the AI writer puts under a text page's title; researchItemIds are the verified
 // research findings the page cites (kept so approval can check they are still verified).
 export const BLOCK_NAMES = {text: 'Text', bullets: 'Bullet list', kpis: 'Key figures', table: 'Table', chart: 'Chart', image: 'Picture',
-  qa: 'Questions & answers'};
+  qa: 'Questions & answers', exhibit: 'Exhibit'};
 const SOURCE_NAMES = {financials: 'the approved financials', interview: 'the Seller Interview'};
 const SYMBOLS = {USD: '$', CAD: '$', AUD: '$', MXN: '$', EUR: '€', GBP: '£'};
 
@@ -18,6 +18,13 @@ export function pageFields(page) {
   if (page.points?.length) out.points = page.points;
   if (page.snapshot?.length) out.snapshot = page.snapshot;
   if (page.sourcesNote) out.sourcesNote = page.sourcesNote;
+  // A composed page (D85): its template, the line under its title and whether its cards are numbered.
+  if (page.template) {
+    out.template = page.template;
+    if (page.lede) out.lede = page.lede;
+    if (page.numbered) out.numbered = true;
+    if (page.estimates) out.estimates = true;
+  }
   return out;
 }
 
@@ -51,6 +58,9 @@ function plain(value, format, currency) {
   return value.toLocaleString('en-US');
 }
 
+// How an exhibit's stored names read on the screen (the rest are plain words already).
+const WORDS = {profitShare: 'share of gross profit', profit: 'gross profit', area: 'square feet', low: 'from', high: 'to', return: 'sales per dollar'};
+
 export function blockLines(block) {
   const lines = block.title ? [block.title] : [];
   switch (block.type) {
@@ -62,10 +72,20 @@ export function blockLines(block) {
       for (const s of block.series) lines.push(`${s.name}: ${block.categories.map((c, i) => `${c} ${plain(s.values[i], block.format, block.currency)}`).join(', ')}`);
       break;
     case 'qa': for (const item of block.items) lines.push(`Q: ${item.question}`, `A: ${item.answer}`); break;
+    case 'exhibit':
+      for (const row of block.data?.rows || block.data?.items || []) {
+        const {name, label, place, state, ...rest} = row;
+        lines.push(`${name || label || place || ''}: ${Object.entries(rest).map(([k, v]) => `${WORDS[k] || k} ${typeof v === 'number' ? v.toLocaleString('en-US') : v}`).join(', ')}`);
+      }
+      if (block.note) lines.push(block.note);
+      break;
     default: if (block.caption) lines.push(block.caption);
   }
   return lines;
 }
+
+// A page whose figures come from the approved financial review: they are changed there, never on the page.
+export const financialPage = page => !!page?.blocks?.some(b => b.source === 'financials');
 
 export function blockSummary(block) {
   const name = BLOCK_NAMES[block.type] || block.type;
@@ -77,12 +97,29 @@ export function blockSummary(block) {
 // a page without a key by number ('page:<n>').
 export const placementValue = (pages, index) => (pages[index]?.key ? `key:${pages[index].key}` : `page:${index + 1}`);
 
-export function placedPage(pages, use) {
-  if (use?.startsWith('key:')) {
+// Every place a picture can go: the cover, the company's logo, a text page and, where a buyer wants to see more than one (the
+// products, the sites), that page's second to fourth picture (mirrors collateral.images: '#2' to '#4').
+const SEVERAL = new Set(['products-services', 'operations-team', 'suppliers-inventory']);
+// `slides` ({page number: slide number}, slideNumbers) names a page by the slide the viewer shows, as "Slide 11 · Operations & Team".
+export function picturePlaces(pages, slides = null) {
+  const places = [['cover', 'Cover'], ['logo', 'Company logo (cover and page heads)']];
+  pages.forEach((page, i) => {
+    if (!takesPicture(page)) return;
+    const where = placeName(i + 1, slides), value = placementValue(pages, i);
+    const name = `${where[0].toUpperCase()}${where.slice(1)}${page.title ? ` · ${page.title}` : ''}`;
+    places.push([value, name]);
+    if (SEVERAL.has(page.key)) for (const n of [2, 3, 4]) places.push([`${value}#${n}`, `${name}, picture ${n}`]);
+  });
+  return places;
+}
+
+export function placedPage(pages, placement) {
+  const use = String(placement || '').replace(/#[2-4]$/, '');
+  if (use.startsWith('key:')) {
     const index = pages.findIndex(p => p.key === use.slice(4));
     return index < 0 ? null : index + 1;
   }
-  const match = /^page:(\d+)$/.exec(use || '');
+  const match = /^page:(\d+)$/.exec(use);
   return match && +match[1] >= 1 && +match[1] <= pages.length ? +match[1] : null;
 }
 
@@ -105,3 +142,41 @@ export const revisionBody = q => ({instruction: q.text, page: q.page ?? null, ..
 // (mirrors collateral.cim.PICTURE_REQUEST).
 const PICTURE = /\b(?:image|images|picture|pictures|photo|photos|photograph|img)\b/i;
 export const pictureRequest = text => PICTURE.test(String(text || ''));
+
+// A request for the whole CIM that only says "make it again" ("remake again", "regenerate the whole CIM"): a revision
+// changes the text of pages, so REGENERATE CIM writes the CIM again from the current inputs instead.
+const AGAIN = '(?:\\s+(?:it|this|that|all|everything|the|whole|entire|full|new|cim|document|pages?|version|again|from|scratch|now|please))*';
+const REMAKE = new RegExp(`^(?:please\\s+)?(?:re-?(?:make|build|generate|create|write|do)${AGAIN}|(?:make|build|generate|create|write|do)${AGAIN}\\s+again)[\\s.!]*$`, 'i');
+export const remakeRequest = q => !q?.page && REMAKE.test(String(q?.text || '').trim());
+
+// Every rendered slide of the saved version, in order (D91): the cover, notice and contents, each page and its continuation
+// slides, the brokerage's page and the appendix. While pages are edited and unsaved, or for a version rendered before slides
+// were kept, one entry a page.
+export function slideRail(cim, pages) {
+  const slides = samePages(pages, cim?.pages) && cim?.slides?.length ? cim.slides : null;
+  if (!slides) return pages.map((p, i) => ({label: p.title || 'Untitled', page: i + 1, fileId: renderedSlide(pages, cim?.pages, i), section: p.section || '', kind: 'page'}));
+  let section = 'Opening';
+  return slides.map(s => {
+    if (s.page) section = pages[s.page - 1]?.section || section;
+    else if (s.kind === 'about') section = 'About';
+    return {label: s.label, page: s.page || null, fileId: s.fileId, section, kind: s.kind};
+  });
+}
+
+// {page number: number of its first slide} in the saved version, the numbers the viewer shows ("Slide 8 of 25"); null while
+// pages are edited and unsaved, or for a version rendered before slides were kept (then pages go by their own number).
+export function slideNumbers(cim, pages) {
+  if (!cim?.slides?.length || !samePages(pages, cim.pages)) return null;
+  const first = {};
+  cim.slides.forEach((s, i) => { if (s.page && !first[s.page]) first[s.page] = i + 1; });
+  return first;
+}
+export const placeName = (page, slides) => (slides?.[page] ? `slide ${slides[page]}` : `page ${page}`);
+
+// Where a slide without a page of its own is changed.
+export function slideHint(slide) {
+  if (!slide || slide.page) return '';
+  if (slide.kind === 'cover') return 'The cover is drawn from the Executive Summary page, the financials and the brand: edit them there.';
+  if (slide.kind === 'contents') return 'The contents list the sections and page titles: it follows them.';
+  return 'This slide comes from the brand: the owner edits it in Owner → Brands → CIM text.';
+}

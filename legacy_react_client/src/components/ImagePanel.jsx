@@ -2,8 +2,9 @@ import React,{useEffect,useState} from 'react';
 import {ImagePlus,Check,Image as ImageIcon,Search,X} from 'lucide-react';
 import {api,uploadFile} from '../lib/api.js';
 import {Button,Notice} from './UI.jsx';
-import {placedPage,placementValue,takesPicture} from '../lib/cimPages.js';
+import {placedPage,placementValue,picturePlaces,placeName} from '../lib/cimPages.js';
 import {fitsSlot} from '../lib/stock.js';
+import {pictureLabel} from '../lib/pictureStatus.js';
 
 // CIM images (IMG-01/02): company-supplied or authorized pictures on the cover or a page, each with its source and
 // a private licence note (never printed in the CIM). Placing an image changes the CIM inputs; "Apply images" saves
@@ -12,6 +13,8 @@ import {fitsSlot} from '../lib/stock.js';
 const SOURCES=[['company_supplied','Company supplied'],['licensed','Licensed'],['other','Other, authorized']];
 const STOCK_SOURCE=['unsplash','Free stock (Unsplash)'];
 const GENERATED_SOURCE=['generated','AI-generated image'];
+const WEBSITE_SOURCE=['company_website','Company website'];  // taken from the company's own site when nothing was uploaded (D91)
+const FOCUS=[['center','Keep the centre'],['top','Keep the top'],['bottom','Keep the bottom'],['left','Keep the left'],['right','Keep the right']];
 const ext={target:'_blank',rel:'noopener noreferrer'};
 
 function Credit({credit}){
@@ -49,21 +52,29 @@ function StockSearch({deal,updateFrom,setError,onClose}){
 }
 
 
-function ImageRow({deal,file,pages,onSaved,setError}){
+function ImageRow({deal,file,pages,slides,unshown,pending,onSaved,setError}){
  // A placement made by page number on a page that has a key shows (and saves) as that page's key.
- const shown=use=>{const n=placedPage(pages,use);return n?placementValue(pages,n-1):(use||'')};
- const [f,setF]=useState({use:shown(file.cimUse),source:file.source||'',license:file.license||''}),[busy,setBusy]=useState(false),[broken,setBroken]=useState(false);
- const dirty=f.use!==shown(file.cimUse)||f.source!==(file.source||'')||f.license!==(file.license||'');
+ const shown=use=>{const n=placedPage(pages,use);return n?placementValue(pages,n-1)+(/#[2-4]$/.exec(use)?.[0]||''):(use||'')};
+ const [f,setF]=useState({use:shown(file.cimUse),source:file.source||'',license:file.license||'',focus:file.focus||'center'}),[busy,setBusy]=useState(false),[broken,setBroken]=useState(false);
+ const dirty=f.use!==shown(file.cimUse)||f.source!==(file.source||'')||f.license!==(file.license||'')||f.focus!==(file.focus||'center');
  const save=async()=>{setBusy(true);setError('');try{onSaved(await api.patch(`/deals/${deal._id}/files/${file._id}/image`,f))}catch(e){setError(e.message)}finally{setBusy(false)}};
  const on=placedPage(pages,file.cimUse),stock=file.source===STOCK_SOURCE[0]&&!!file.credit;
- const label=file.cimUse==='cover'?'On cover':on?`On page ${on}`:file.cimUse?'Page removed':'';
+ // A placed picture the CIM version leaves out says why (D94): too small for the page, or no room beside the page's text.
+ const hidden=on?unshown?.[file._id]:'';
+ // Placed since the version was drawn (D97): not in the CIM until the images are applied, so never called "On slide n".
+ const waiting=!!pending?.includes(file._id);
+ const label=pictureLabel({use:file.cimUse,place:on?placeName(on,slides):'',hidden,pending:waiting});
  return <li className="img-row">
   {broken?<span className="img-thumb img-missing"><ImageIcon size={20}/></span>:<img className="img-thumb" loading="lazy" src={stock?file.credit.thumbUrl:`/api/deals/${deal._id}/files/${file._id}`} alt={file.name} onError={()=>setBroken(true)}/>}
   <div className="img-fields">
-   <b title={file.name}>{file.name}{label&&<span className="img-placed">{label}</span>}</b>
+   <b title={file.name}>{file.name}{label&&<span className={'img-placed'+(hidden?' off':waiting?' wait':'')}>{label}</span>}</b>
+   {hidden&&<small className="img-unshown">Not shown: {hidden}.</small>}
    {stock&&<Credit credit={file.credit}/>}
-   <div className="img-controls"><select aria-label={`Where ${file.name} appears`} value={f.use} onChange={e=>setF({...f,use:e.target.value})}><option value="">Not used</option><option value="cover">Cover</option>{pages.map((p,i)=>takesPicture(p)&&<option key={i} value={placementValue(pages,i)}>Page {i+1}{p.title?` · ${p.title}`:''}</option>)}</select>
-   {file.source===GENERATED_SOURCE[0]?<select aria-label="Image source" value={GENERATED_SOURCE[0]} disabled><option value={GENERATED_SOURCE[0]}>{GENERATED_SOURCE[1]}</option></select>
+   {file.foundOn&&<small className="stock-credit">From the company's website: <a href={file.foundOn} {...ext}>{file.foundOn.replace(/^https?:\/\//,'')}</a></small>}
+   <div className="img-controls"><select aria-label={`Where ${file.name} appears`} value={f.use} onChange={e=>setF({...f,use:e.target.value})}><option value="">Not used</option>{picturePlaces(pages,slides).map(([value,name])=><option key={value} value={value}>{name}</option>)}</select>
+   {!!f.use&&<select aria-label={`Part of ${file.name} to keep in view`} title="Part of the picture kept in view when it is cropped" value={f.focus} onChange={e=>setF({...f,focus:e.target.value})}>{FOCUS.map(([k,l])=><option key={k} value={k}>{l}</option>)}</select>}
+   {file.source===WEBSITE_SOURCE[0]?<select aria-label="Image source" value={WEBSITE_SOURCE[0]} disabled><option value={WEBSITE_SOURCE[0]}>{WEBSITE_SOURCE[1]}</option></select>
+   :file.source===GENERATED_SOURCE[0]?<select aria-label="Image source" value={GENERATED_SOURCE[0]} disabled><option value={GENERATED_SOURCE[0]}>{GENERATED_SOURCE[1]}</option></select>
    :stock?<select aria-label="Image source" value={STOCK_SOURCE[0]} disabled><option value={STOCK_SOURCE[0]}>{STOCK_SOURCE[1]}</option></select>
    :<select aria-label="Image source" value={f.source} onChange={e=>setF({...f,source:e.target.value})}><option value="">Source…</option>{SOURCES.map(([k,l])=><option key={k} value={k}>{l}</option>)}</select>}
    <input aria-label="Licence or permission note" value={f.license} maxLength={120} onChange={e=>setF({...f,license:e.target.value})} placeholder="Licence / permission (private)"/>
@@ -71,18 +82,18 @@ function ImageRow({deal,file,pages,onSaved,setError}){
   </div></li>;
 }
 
-export default function ImagePanel({deal,pages,updateFrom,onApply,applying}){
+export default function ImagePanel({deal,pages,slides=null,unshown={},pending=[],updateFrom,onApply,applying}){
  const [error,setError]=useState(''),[uploading,setUploading]=useState(false),[stockOpen,setStockOpen]=useState(false);
  // Only pictures uploaded for the CIM; the app's own rendered page previews (…_CIM_v3_p2.png) are never listed.
- const images=(deal.files||[]).filter(f=>f.category==='image'&&!/_CIM_vd+_pd+.png$/.test(f.name||''));
+ const images=(deal.files||[]).filter(f=>f.category==='image'&&!/_CIM_v\d+_p\d+\.png$/.test(f.name||''));
  const placed=images.filter(f=>f.cimUse);
  const upload=async e=>{const file=e.target.files?.[0];e.target.value='';if(!file)return;setUploading(true);setError('');try{updateFrom(await uploadFile(`/deals/${deal._id}/files`,file,'image'))}catch(err){setError(err.message)}finally{setUploading(false)}};
  return <div className="img-panel">
   {error&&<Notice tone="error" onClose={()=>setError('')}>{error}</Notice>}
-  <p className="muted small-line">Company-supplied, licensed or free stock pictures. The source and licence note stay private and are never printed. Cover needs about 1000×900 px, a text page 700×800 px. A picture stays with its page when pages move.</p>
+  <p className="muted small-line">Company-supplied, licensed or free stock pictures. When none is uploaded, the CIM takes the company's own logo and pictures from its website. The source and licence note stay private and are never printed. The cover looks best with a product photo of 1,400 px or wider, or a cut-out PNG with a clear background. A page photo fills a tall panel beside the text, so it needs at least 570 × 863 px (a wide photo is cropped to that shape), and a text page shows one picture. Product and operations pages take only the company's own pictures. A picture stays with its page when pages move.</p>
   {stockOpen&&<StockSearch deal={deal} updateFrom={updateFrom} setError={setError} onClose={()=>setStockOpen(false)}/>}
   {images.length===0&&<p className="img-empty">No pictures uploaded yet. Upload a company photo or logo to use on the cover or a page.</p>}
-  {images.length>0&&<ul className="img-list">{images.map(f=><ImageRow key={f._id+(f.cimUse||'')+(f.source||'')} deal={deal} file={f} pages={pages} onSaved={updateFrom} setError={setError}/>)}</ul>}
+  {images.length>0&&<ul className="img-list">{images.map(f=><ImageRow key={f._id+(f.cimUse||'')+(f.source||'')} deal={deal} file={f} pages={pages} slides={slides} unshown={unshown} pending={pending} onSaved={updateFrom} setError={setError}/>)}</ul>}
   <div className="img-actions">
    <label className={'btn outline'+(uploading?' disabled':'')}><ImagePlus size={14}/> {uploading?'Uploading…':'Upload image'}<input type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={upload} disabled={uploading}/></label>
    {!stockOpen&&<Button kind="outline" onClick={()=>setStockOpen(true)}><Search size={14}/> Find a free stock photo</Button>}

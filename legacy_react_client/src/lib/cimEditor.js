@@ -23,6 +23,16 @@ export function editorStatus(editor) {
   return {step, note: 'APPROVE CIM unlocks when the review is finished.'};
 }
 
+// Whether the latest version's review is still to come, so the page keeps asking for news: also while its slides are being
+// rendered, and when the reply was read just as a newer version was made or the review ended.
+export function reviewPending(cim) {
+  const editor = cim?.editor || {};
+  if (['waiting', 'queued', 'running'].includes(editor.state)) return true;
+  if (!cim?.number) return false;
+  return cim.status === 'superseded' || (editor.version != null && editor.version !== cim.number)
+    || (cim.status === 'qa' && editor.state === 'done');
+}
+
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 export function editorSummary(editor) {

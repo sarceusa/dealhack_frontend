@@ -1,6 +1,6 @@
 import React,{useLayoutEffect,useRef} from 'react';
 import {useSearchParams} from 'react-router-dom';
-import {Check,AlertCircle,Info,ChevronRight} from 'lucide-react';
+import {Check,AlertCircle,Info,ChevronRight,LoaderCircle} from 'lucide-react';
 
 // Shared layout pieces for the long workspace steps (3–5): tabs inside a step, a sticky action dock that always
 // shows the next action and why it is blocked, a compact attention box and a collapsible "how this works" hint.
@@ -50,6 +50,13 @@ export function StepTrack({items,note}){
 
 // Stale / warning / error notices of a step, grouped into one compact box. Hidden when every child renders nothing.
 export function AttentionList({children}){return <div className="attention-list">{children}</div>}
+
+// A step's lasting state (an AI run in progress, a failed run, an out-of-date approval): one compact alert at the top of
+// the document column, the same on every step. It has no buttons: the action that fixes it is in the step's toolbar
+// (ActionDock). Results of an action are notifications (Notice toast), not step alerts.
+export function StepAlert({tone='info',busy=false,title,children,testId}){
+ const Icon=busy?LoaderCircle:tone==='error'?AlertCircle:Info;
+ return <div className={'step-alert '+tone} role={tone==='error'?'alert':'status'} data-testid={testId}><Icon size={15} className={busy?'spinner':undefined}/><p>{title&&<b>{title}</b>}{title&&children?' ':''}{children}</p></div>}
 
 export function HowTo({title='How this step works',children}){
  return <details className="howto"><summary><Info size={14}/> {title}</summary><div className="howto-body">{children}</div></details>;

@@ -578,11 +578,14 @@ small.pane-help{display:block;margin-top:6px}
  .cim-doc .cim-workspace>:is(.cim-pages,.cim-viewer,.cim-side){position:static;height:auto;min-height:0;max-height:none;overflow-y:auto}
  .cim-doc .cim-workspace>.cim-pages{overflow:hidden}
  /* the page shown whole and as large as the viewer allows (16:9: as wide as the column, or as tall as it, minus the
-    pager's 70px), the pager right under it at the same width, the two centred in the grey */
- .cim-doc .cim-viewer{container-type:size;display:flex;flex-direction:column;justify-content:center;padding:12px 16px}
+    pager's 70px), the pager right under it at the same width, the two centred in the grey. --fit-h (D96, set by
+    lib/slideFit.js) is the height the notices and rows shown with the slide leave it; "safe" centring never pushes
+    the top notice out of reach when the viewer must scroll */
+ .cim-doc .cim-viewer{container-type:size;display:flex;flex-direction:column;justify-content:safe center;padding:12px 16px}
  .cim-doc .cim-viewer>*{flex:none}
- .cim-doc .cim-frame img,.cim-doc .cim-frame .cim-slide{display:block;width:min(100%,calc((100cqh - 70px)*16/9));height:auto;max-width:none;max-height:none;margin:0 auto}
- .cim-doc .cim-pager{width:min(100%,calc((100cqh - 70px)*16/9));max-width:none;margin:10px auto 0}
+ .cim-doc .cim-frame img,.cim-doc .cim-frame .cim-slide{display:block;width:min(100%,calc(var(--fit-h,calc(100cqh - 70px))*16/9));height:auto;max-width:none;max-height:none;margin:0 auto}
+ .cim-doc .cim-pager,.cim-doc .cim-viewer>:is(.cim-fin-actions,.cim-slide-hint){width:min(100%,calc(var(--fit-h,calc(100cqh - 70px))*16/9));max-width:none;margin-left:auto;margin-right:auto}
+ .cim-doc .cim-pager{margin-top:10px}
 }
 
 /* launch states: the label column gives way on narrow screens, and on phones the detail goes under the label */

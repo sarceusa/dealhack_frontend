@@ -96,7 +96,13 @@ dialog.modal.decision-modal{width:min(720px,calc(100vw - 32px))}
 .folder-path{display:flex;align-items:center;gap:5px;margin-top:3px;color:var(--text-3);font-family:ui-monospace,Consolas,monospace;font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .folder-head>div{min-width:0;flex:1}
 .folder-head-actions{display:flex;align-items:center;gap:8px;flex:none}
-@media(min-width:1101px){.folders-list{max-height:calc(100vh - 300px)}}
+/* Deal folders list (D100): one fixed height (set from the screen, inline), the search box on top and the rows
+   scrolling under it; the folder beside it stretches to at least the same height. Stacked below 900px: natural height. */
+.folders-layout{align-items:stretch}
+.folders-list{display:flex;flex-direction:column;overflow:hidden}
+.folders-list>.doc-search{flex:none}
+.folders-list>ul,.folders-list>p{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;align-content:start;justify-content:flex-start}
+@media (max-width:900px){.folders-list{height:auto!important;max-height:none!important}.folders-list>ul{overflow:visible}}
 
 /* Meetings, Google Calendar style (D71): side column (Schedule, small month, calendars, Fathom), toolbar, then the
    day/week hour grid or the month grid. The page never scrolls; the hour grid scrolls inside. */
@@ -242,24 +248,30 @@ dialog.modal.decision-modal{width:min(720px,calc(100vw - 32px))}
 .invite-failed{display:grid;gap:6px;justify-items:start;color:var(--bad,#c5221f)}
 .invite-failed b{color:var(--bad,#c5221f)}
 
-/* Notifications: errors (and notices marked toast) appear as cards in the top-right corner, under the bell, newest
-   last; inside a dialog they show in that dialog's top-right corner. A card: a coloured stripe and icon, the message,
-   its action buttons at the bottom right, and a close button. */
+/* Notifications: errors (and notices marked toast) appear as cards in the top-right corner, under the page's bars,
+   newest last; inside a pop-up (a dialog) the card is kept in the dialog, so it stays clickable above the backdrop,
+   but it is placed the same way, in the window's top-right corner (dialogs have no transform, so fixed is the window,
+   not the dialog). A card: a tinted icon badge in the tone's
+   colour, the message (long words such as file names wrap, never scroll sideways), its action buttons at the bottom
+   right, a close button, and a thin bar along the bottom that shows the time left (it stops while pointed at). */
 .toast-layer{position:fixed;z-index:1000;top:calc(var(--topbar-h,52px) + 10px);right:16px;display:grid;gap:10px;width:min(380px,calc(100vw - 32px));pointer-events:none}
-dialog>.toast-layer{position:absolute;top:12px;right:12px;width:min(360px,calc(100% - 24px))}
-.toast-layer>.notice.toast{display:flex;align-items:flex-start;gap:10px;margin:0;padding:12px 10px 12px 14px;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:var(--r-md);background:var(--surface);color:var(--text);box-shadow:var(--shadow-pop);pointer-events:auto;animation:toast-in .18s ease-out}
-.toast-layer>.notice.toast.error{border-left-color:var(--bad)}
-.toast-layer>.notice.toast.success{border-left-color:var(--good)}
-.toast-layer>.notice.toast>svg{flex:none;margin-top:1px;color:var(--accent)}
-.toast-layer>.notice.toast.error>svg{color:var(--bad)}
-.toast-layer>.notice.toast.success>svg{color:var(--good)}
-.toast-body{display:grid;flex:1;gap:10px;min-width:0}
-.toast-body>span{max-height:40vh;overflow:auto;font-size:13px;line-height:1.5}
+.toast-layer>.notice.toast{--tone:var(--accent);--tone-soft:var(--accent-soft);position:relative;display:flex;align-items:flex-start;gap:12px;min-width:0;margin:0;padding:14px 10px 16px 14px;overflow:hidden;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text);box-shadow:0 12px 32px rgba(16,24,40,.14),0 2px 6px rgba(16,24,40,.06);pointer-events:auto;animation:toast-in .2s ease-out}
+.toast-layer>.notice.toast.success{--tone:var(--good);--tone-soft:var(--good-soft)}
+.toast-layer>.notice.toast.error{--tone:var(--bad);--tone-soft:var(--bad-soft)}
+.toast-layer>.notice.toast.warn,.toast-layer>.notice.toast.warning{--tone:var(--warn);--tone-soft:var(--warn-soft)}
+.toast-icon{display:grid;place-items:center;flex:none;width:28px;height:28px;border-radius:50%;background:var(--tone-soft);color:var(--tone)}
+.toast-icon>svg{margin:0}
+.toast-body{display:grid;flex:1;gap:10px;min-width:0;padding-top:4px}
+.toast-body>span{max-height:40vh;overflow-x:hidden;overflow-y:auto;color:var(--text);font-size:13.5px;line-height:1.5;overflow-wrap:anywhere;word-break:break-word}
 .toast-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
 .toast-actions .btn{height:30px;padding:0 12px;font-size:12.5px}
-.toast-layer>.notice.toast>.plain{display:grid;place-items:center;flex:none;width:26px;height:26px;margin:-4px -2px 0 0;padding:0;border-radius:var(--r-sm);color:var(--text-3,#6b7385)}
+.toast-layer>.notice.toast>.plain{display:grid;place-items:center;flex:none;width:26px;height:26px;margin:1px 0 0;padding:0;border-radius:var(--r-sm);color:var(--text-3,#6b7385)}
 .toast-layer>.notice.toast>.plain:hover{background:var(--subtle);color:var(--text)}
-@keyframes toast-in{from{opacity:0;transform:translateX(8px)}to{opacity:1;transform:none}}
+.toast-time{position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--tone);opacity:.5;transform-origin:left;animation-name:toast-time;animation-timing-function:linear;animation-fill-mode:forwards}
+.toast.paused>.toast-time{animation-play-state:paused}
+@keyframes toast-time{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+@keyframes toast-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.toast-time{display:none}}
 
 /* Brand CIM colours: a content page preview in the brand background (D79) */
 .cim-preview.cim-preview-page{margin-top:10px;border:1px solid var(--line);justify-content:center}
@@ -356,3 +368,83 @@ dialog>.toast-layer{position:absolute;top:12px;right:12px;width:min(360px,calc(1
 .call-result.bad{color:var(--bad)}
 .call-buttons{display:flex;align-items:center;gap:8px;flex:none}
 .call-buttons .btn{height:34px;min-height:34px;margin:0}
+
+/* D86 Workflow steps: a step's lasting state is one compact alert at the top of the document column (never a band
+   across document and rail); its fix is in the toolbar; results of actions are notifications. */
+.step-main>.attention-list:empty{display:none}
+.step-main>.attention-list{max-width:1280px;margin:0 auto 12px}
+.step-alert{display:flex;align-items:flex-start;gap:9px;max-width:1280px;margin:0 auto 12px;box-sizing:border-box;padding:9px 12px;
+ border:1px solid var(--accent-line);border-left-width:3px;border-radius:var(--r-md);background:var(--surface);font-size:13px;line-height:1.45;color:var(--text-2)}
+.step-alert>svg{flex:none;margin-top:2px;color:var(--accent)}
+.step-alert>p{margin:0;min-width:0;overflow-wrap:anywhere}
+.step-alert b{color:var(--text);font-weight:600}
+.step-alert.error{border-color:var(--bad-line);border-left-color:var(--bad);background:var(--bad-soft);color:var(--bad)}
+.step-alert.error>svg,.step-alert.error b{color:var(--bad)}
+.step-alert.warn{border-color:var(--warn-line);border-left-color:var(--warn);background:var(--warn-soft);color:var(--warn)}
+.step-alert.warn>svg{color:var(--warn)}
+/* Ask AI to change: the first card of the step's right rail (as the interview editor's AI) */
+.step-rail>.ai-rail{margin:0;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:inset 3px 0 0 var(--accent);background:var(--surface)}
+.step-rail>.ai-rail h4{display:flex;align-items:center;gap:6px;margin:0 0 10px}
+.step-rail>.ai-rail h4 svg{color:var(--accent)}
+.ai-rail .ai-box-form{grid-template-columns:1fr;margin-top:0;gap:10px}
+.ai-rail .ai-box-actions .btn{width:100%}
+.ai-rail .ai-box-preview{margin-top:10px}
+.attention-list:empty{display:none}
+.cim-viewer>.step-alert,.cim-viewer>.attention-list{width:100%;max-width:none;margin:0 0 10px}
+/* In a step's panel (e.g. the CIM step before there is a CIM: "Planning the investment story…") an alert lines up with
+   the work area under it, full width, like the panel's other notices; not narrowed and centred. */
+.doc-fieldset .step-panel>.step-alert{max-width:none;margin:14px 0 0}
+/* A message in the page with a button (the revision window's "Open Images", the Owner page's "Open the deal"): the
+   button makes its line taller, so the icon, the text and the button are centred on one line, the icon no longer
+   riding above the text; the `action` button sits at the right end. */
+.notice:not(.toast):is(:has(>.notice-action),:has(>.notice-text .btn)){align-items:center}
+.notice>.notice-text{min-width:0}
+.notice>.notice-action{display:flex;flex:none;gap:8px;margin-left:auto}
+.notice:not(.toast):is(:has(>.notice-action),:has(>.notice-text .btn))>svg{margin-top:0}
+.stale-banner .plain-link{padding:0;font-size:inherit}
+/* The CIM's download menu: one line an item, whatever its length */
+.dock-more .menu-pop{width:max-content}
+.dock-more .menu-pop button{white-space:nowrap}
+.dock-more .menu-pop button svg{flex:none}
+/* Brand settings: the Save bar closes the window; no form text shows below it */
+.brand-modal .modal-body{padding-bottom:0}
+.brand-modal .sticky-save{bottom:0;margin-bottom:0;padding:12px 0!important}
+/* CIM side windows (findings, revisions, versions, images): space between the header line and the content */
+.rail-modal .rail-panel{padding:16px 0 12px}
+/* Revision requests: what is waiting, then the form; page, scope and Add on one line */
+.rail-modal .rev-card{gap:18px}
+.rev-waiting{display:grid;gap:8px}
+.rail-modal .rev-queue{gap:6px}
+.rail-modal .rev-queue li{align-items:flex-start;gap:10px;padding:9px 8px 9px 10px;font-size:13px;line-height:20px;color:var(--text)}
+.rev-queue .rev-where{flex:none;padding:0 8px;border-radius:10px;background:var(--surface);color:var(--warn);font-size:11.5px;font-weight:600}
+.rev-queue li>span{flex:1;min-width:0;overflow-wrap:anywhere}
+.rail-modal .rev-queue button{flex:none;display:grid;place-items:center;width:20px;height:20px;border-radius:4px}
+.rail-modal .rev-queue button:hover{background:var(--warn-line)}
+.rail-modal .rev-compose{padding:0}
+.rail-modal .rail-panel .rev-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;align-items:center;gap:8px;margin-top:10px}
+.rail-modal .rail-panel .rev-row .btn{width:auto;height:34px;min-height:0}
+@media(max-width:720px){.rail-modal .rail-panel .rev-row{grid-template-columns:1fr}.rail-modal .rail-panel .rev-row .btn{width:100%}}
+
+/* D92: the Monthly report's "Spend by task" lists every task in a frame that scrolls on its own; the column headings stay
+   at the top. */
+.report-tasks .table-scroll{overflow-y:auto;overscroll-behavior:contain;border-bottom:1px solid var(--line);margin-top:10px}
+.report-tasks .table-scroll>.mini-table{margin-top:0}
+.report-tasks .table-scroll thead th{position:sticky;top:0;z-index:1;background:var(--surface,#fff)}
+
+/* Production overview (D59, one screen): deals by stage and deals by brand side by side under the counts. */
+.overview-split{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start}
+.overview-split>.panel{margin:0}
+@media(max-width:1000px){.overview-split{grid-template-columns:minmax(0,1fr)}}
+
+/* A placed picture the CIM version leaves out (D94): an amber pill, and why under the file name. */
+.img-placed.off{color:#8a4b00;background:#fff3dc}
+.img-unshown{display:block;color:#8a4b00;font-size:12px;line-height:1.4;margin:2px 0 4px}
+.gcal-fathom .gcal-skipped{display:block;color:#8a4b00;font-size:12px;line-height:1.4;margin-top:6px}
+.gcal-skipped-pill{display:none;cursor:help}
+@media(max-width:1100px){.gcal-skipped-pill{display:inline-flex}}
+/* D97: a picture placed since the version was drawn is not in the CIM yet: a neutral pill, never the green "On slide". */
+.img-placed.wait{color:#475467;background:#eef0f3}
+
+/* Home (D100): "See all N deals" next to the recent deals. */
+.dash-all{display:inline-flex;align-items:center;gap:4px;color:var(--text-2);font-weight:500;text-decoration:none}
+.dash-all:hover{color:var(--text);text-decoration:underline}

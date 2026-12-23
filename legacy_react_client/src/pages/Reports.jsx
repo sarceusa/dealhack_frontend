@@ -5,6 +5,7 @@ import {api,downloadFile} from '../lib/api.js';
 import {Notice,Loading,Stat,Button,StatePill} from '../components/UI.jsx';
 import {shiftMonth,localIso} from '../lib/meetingCalendar.js';
 import PagedTable from '../components/PagedTable.jsx';
+import {useFillHeight} from '../lib/usePaged.js';
 import Tabs from '../components/Tabs.jsx';
 import Modal from '../components/Modal.jsx';
 
@@ -48,11 +49,18 @@ export function MonthlyReport(){
    </div></section>
   </div>
   <section className="report-tasks"><h4>Spend by task <small>{data.byTask.length} task{data.byTask.length===1?'':'s'}</small></h4>
-   {data.byTask.length?<PagedTable className="mini-table report-table" items={data.byTask} head={<thead><tr><th>Task</th><th className="r">Calls</th><th className="r">Spend</th><th>Share of spend</th></tr></thead>}
-    row={t=>{const share=total?t.spendUsd/total:0;return <tr key={t.task}><td>{t.task}</td><td className="r">{t.calls}</td><td className="r">{usd(t.spendUsd)}</td><td><span className="share"><i style={{width:`${Math.round(share*100)}%`}}/></span><small>{(share*100).toFixed(1)}%</small></td></tr>}}/>
+   {data.byTask.length?<TaskSpend tasks={data.byTask} total={total}/>
     :<p className="muted">No AI calls this month.</p>}
   </section>
  </div>;
+}
+
+// Spend by task (D92): every task in one table that scrolls inside a frame filling the rest of the screen, its column
+// headings kept at the top; no pages.
+function TaskSpend({tasks,total}){
+ const fill=useFillHeight(160);
+ return <div className="table-scroll" ref={fill.ref} style={fill.style}><table className="mini-table report-table"><thead><tr><th>Task</th><th className="r">Calls</th><th className="r">Spend</th><th>Share of spend</th></tr></thead>
+  <tbody>{tasks.map(t=>{const share=total?t.spendUsd/total:0;return <tr key={t.task}><td>{t.task}</td><td className="r">{t.calls}</td><td className="r">{usd(t.spendUsd)}</td><td><span className="share"><i style={{width:`${Math.round(share*100)}%`}}/></span><small>{(share*100).toFixed(1)}%</small></td></tr>})}</tbody></table></div>;
 }
 
 // COST-04: each model's measured record next to the score the routing gate uses; the owner sets the score.
