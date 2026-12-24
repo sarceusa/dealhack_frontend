@@ -57,8 +57,10 @@
 .integration-status>div{border-color:var(--line);border-radius:var(--r-md);background:var(--surface);color:var(--text-2);font-size:12px}
 .integration-status b{color:var(--text);font-weight:600;font-size:13px}
 .integration-status svg{color:var(--text-3)}
-.override-box{border-color:var(--line-strong);border-radius:var(--r-md)}
-.override-box summary{color:var(--text);font-weight:600;font-size:12.5px}
+/* D106: the tier override as a rail card and a modal */
+.tier-card p{display:flex;flex-direction:column;gap:2px;margin:0 0 10px}.tier-card p b{color:var(--text);font-size:14px;font-weight:600}.tier-card p small{color:var(--text-3);font-size:12px}
+.tier-card .btn{width:100%;justify-content:center}.tier-card.warn{background:#fff8ea}.tier-card.warn h4,.tier-card.warn p small{color:#8a5a00}
+dialog.modal.override-modal{width:min(520px,calc(100vw - 32px))}.override-modal .modal-body{display:grid;gap:14px;padding-top:16px}.override-modal .modal-body>.formfield{margin:0}
 
 /* the slot in the action dock (Management's calendar chips are styled with the consoles) */
 .dock-status .slot-chip{border-color:var(--accent-line);border-radius:var(--r-sm);background:var(--accent-soft);color:var(--accent-ink);font-weight:500;font-size:12.5px}

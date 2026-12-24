@@ -71,7 +71,6 @@ export default function Launch({deal,updateFrom,saveAction,busy,go}){
     <div className="admin-row"><b>BBS subtitle</b><span>{listings.bbsSubtitle||'Not prepared'}</span></div>
     <div className="admin-row"><b>Description</b><span>Website: Company Profile + / All Other Sites: Intro +</span></div>
     <div className="admin-row"><b>Representation</b><span>{rep?<>{rep.heading}<br/>{rep.brand}<br/>{rep.specialty}</>:'Approve the listing content first.'}</span></div>
-    {isAdmin&&listings.status==='approved'&&<TierOverride deal={deal} updateFrom={updateFrom} saveAction={saveAction} busy={busy}/>}
    </div></div>
      <div className="launch-options">
     <div className="subsection"><h4>Publication channels</h4><div className="channel-grid">{channels.map(ch=><label key={ch} className={'channel-chip'+(l.channels.includes(ch)?' on':'')}><input type="checkbox" checked={l.channels.includes(ch)} onChange={e=>setL(x=>({...x,channels:e.target.checked?[...x.channels,ch]:x.channels.filter(c=>c!==ch)}))}/>{ch}</label>)}</div></div>
@@ -88,6 +87,7 @@ export default function Launch({deal,updateFrom,saveAction,busy,go}){
    </div>
    <aside className="step-rail" aria-label="Launch states, email blast and notifications">
     <section className="rail-card rail-track"><h4>Launch states</h4><StepTrack items={track} note={events.length?undefined:'Launch states appear once a slot is reserved.'}/></section>
+    {isAdmin&&listings.status==='approved'&&<TierOverride deal={deal} tier={tier} updateFrom={updateFrom} saveAction={saveAction} busy={busy}/>}
     <section className="rail-card"><div className="integration-status"><div><Mail size={18}/><b>Admin notification</b><span>{(n=>n.text+(n.at?` · ${dateTime(n.at)}`:''))(emailNote((deal.emails||[]).find(e=>e.kind==='admin_listing')))}</span></div></div></section>
     {deal.launch?.blastDate&&<LaunchExtras deal={deal} updateFrom={updateFrom} saveAction={saveAction} busy={busy} only="history"/>}
     {deal.launch?.blastDate&&<LaunchExtras deal={deal} updateFrom={updateFrom} saveAction={saveAction} busy={busy} only="blasts"/>}
@@ -142,16 +142,23 @@ function PackagePanel({deal,isAdmin,updateFrom,saveAction,busy,only,compact}){
 
 // Administrative tier override (prototype G1.6.2): reason and evidence required; bound to the tier inputs, so a
 // change to price type, asking price or verified SDE makes it stale until the tier is confirmed again.
-function TierOverride({deal,updateFrom,saveAction,busy}){
- const current=deal.listings?.tierOverride;
- const [form,setForm]=useState({tierOverride:current?.tier||'diamond',reason:current?.reason||'',evidenceFileId:current?.evidenceFileId||''});
- const submit=body=>saveAction(async()=>{const r=await api.post(`/deals/${deal._id}/launch/tier`,body);updateFrom(r)});
- return <details className="override-box" open={deal.validity?.schedule?.reason?.includes('Tier inputs')}><summary>{current?'Administrative tier override is active':'Override tier (administrator)'}</summary>
-  <div className="override-grid"><label className="formfield"><span className="fieldlabel">Tier</span><select value={form.tierOverride} onChange={e=>setForm(f=>({...f,tierOverride:e.target.value}))}><option value="showcase">Showcase</option><option value="diamond">Diamond</option></select></label>
-   <TextField label="Reason" value={form.reason} onChange={v=>setForm(f=>({...f,reason:v}))} placeholder="Why the computed tier does not apply" required/>
+function TierOverride({deal,tier,updateFrom,saveAction,busy}){
+ // D106: a rail card (the tier in use and one button) and a modal with the form, instead of a box in the Listing Info sheet.
+ const current=deal.listings?.tierOverride,stale=!!deal.validity?.schedule?.reason?.includes('Tier inputs');
+ const blank=()=>({tierOverride:current?.tier||'diamond',reason:current?.reason||'',evidenceFileId:current?.evidenceFileId||''});
+ const [open,setOpen]=useState(false),[form,setForm]=useState(blank);
+ const show=()=>{setForm(blank());setOpen(true)};
+ const submit=async body=>{if(await saveAction(async()=>{const r=await api.post(`/deals/${deal._id}/launch/tier`,body);updateFrom(r);return true}))setOpen(false)};
+ return <section className={'rail-card tier-card'+(stale?' warn':'')}><h4>BizBuySell tier</h4>
+  <p><b>{tier}</b><small>{current?`Override by ${current.by}`:'Computed'}{stale?' · tier inputs changed':''}</small></p>
+  <Button kind="outline" onClick={show}>{stale?'Confirm tier':current?'Change override':'Override tier'}</Button>
+  {open&&<Modal className="override-modal" title="Override BizBuySell tier" onClose={()=>setOpen(false)}
+   foot={close=><><Button kind="outline" onClick={close}>Cancel</Button><span className="grow"/>{current&&<Button kind="outline" onClick={()=>submit({tierOverride:null})} loading={busy}>Remove override</Button>}<Button onClick={()=>submit(form)} loading={busy} disabled={form.reason.trim().length<10||!form.evidenceFileId}>{current?'Confirm override':'Apply override'}</Button></>}>
+   <label className="formfield"><span className="fieldlabel">Tier</span><select value={form.tierOverride} onChange={e=>setForm(f=>({...f,tierOverride:e.target.value}))}><option value="showcase">Showcase</option><option value="diamond">Diamond</option></select></label>
+   <TextField label="Reason" rows={3} value={form.reason} onChange={v=>setForm(f=>({...f,reason:v}))} placeholder="Why the computed tier does not apply (10 characters or more)" required/>
    <label className="formfield"><span className="fieldlabel">Evidence <b> *</b></span><select value={form.evidenceFileId} onChange={e=>setForm(f=>({...f,evidenceFileId:e.target.value}))}><option value="">Choose an uploaded document…</option>{(deal.files||[]).map(f=><option key={f._id} value={f._id}>{f.name}</option>)}</select></label>
-   <div className="tool-actions" style={{alignSelf:'end'}}><Button onClick={()=>submit(form)} loading={busy} disabled={form.reason.trim().length<10||!form.evidenceFileId}>{current?'Confirm override':'Apply override'}</Button>{current&&<Button kind="outline" onClick={()=>submit({tierOverride:null})} loading={busy}>Remove</Button>}</div></div>
- </details>
+  </Modal>}
+ </section>
 }
 
 // Extra email-blast dates for the current launch, plus "Prepare package" (rebuild the admin form and send it again
@@ -174,7 +181,7 @@ function LaunchExtras({deal,updateFrom,saveAction,busy,only}){
   <small className="muted">Main blast: {deal.launch.blastPeriod} · {deal.launch.blastDate}</small>
   {extra.length>0&&<ul className="plain-list">{extra.map(b=><li key={b._id}><span>{b.period} · {b.date}</span><Button kind="ghost" onClick={()=>remove(b._id)}>Release</Button></li>)}</ul>}
   <div className="rail-actions"><Button kind="outline" onClick={()=>setAdding(true)}>+ Add blast date</Button></div>
-  {adding&&<Modal title="Add an extra email blast" sub="Extra dates use the same calendar rules as the main blast." onClose={()=>setAdding(false)} foot={close=><><span className="grow"/><Button kind="outline" onClick={close}>Cancel</Button><Button onClick={add} loading={busy} disabled={!blast.blastDate}>Add blast date</Button></>}>
+  {adding&&<Modal title="Add an extra email blast" onClose={()=>setAdding(false)} foot={close=><><span className="grow"/><Button kind="outline" onClick={close}>Cancel</Button><Button onClick={add} loading={busy} disabled={!blast.blastDate}>Add blast date</Button></>}>
    <div className="form-grid"><TextField label="Extra blast date" type="date" value={blast.blastDate} onChange={v=>setBlast(x=>({...x,blastDate:v}))}/><label className="formfield"><span className="fieldlabel">AM / PM</span><select value={blast.blastPeriod} onChange={e=>setBlast(x=>({...x,blastPeriod:e.target.value}))}><option>AM</option><option>PM</option></select></label></div></Modal>}
  </section>
 }

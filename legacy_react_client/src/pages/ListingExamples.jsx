@@ -3,24 +3,28 @@ import {api} from '../lib/api.js';
 import {SectionHead,Notice,Loading,Empty,StatePill,Button} from '../components/UI.jsx';
 import Modal from '../components/Modal.jsx';
 import Pagination from '../components/Pagination.jsx';
+import {useFitPaged} from '../lib/usePaged.js';
+import {allPages} from '../lib/pagination.js';
 import {Search,BookOpen,ChevronLeft,ChevronRight,X,FileText} from 'lucide-react';
 
 export default function ListingExamples(){
-  const [examples,setExamples]=useState([]),[total,setTotal]=useState(null),[page,setPage]=useState(1);
+  const [examples,setExamples]=useState([]),[total,setTotal]=useState(null);
   const [term,setTerm]=useState(''),[search,setSearch]=useState(''),[tier,setTier]=useState('');
   const [selected,setSelected]=useState(null),[details,setDetails]=useState(null),[error,setError]=useState('');
-  const [busy,setBusy]=useState(false);const limit=12;
+  const [busy,setBusy]=useState(false);
+  // D104: every matching example is loaded once and paged to fit the screen (useFitPaged), so the page itself never
+  // scrolls under its pager. The search and the tier filter still ask the server.
   useEffect(()=>{
     let ignore=false;
     setBusy(true);setError('');
-    const qs=new URLSearchParams({page:String(page),limit:String(limit)});
-    if(search)qs.set('q',search);if(tier)qs.set('tier',tier);
-    api.get('/listing-references?'+qs.toString()).then(data=>{
+    const query=page=>{const qs=new URLSearchParams({page:String(page),limit:'50'});if(search)qs.set('q',search);if(tier)qs.set('tier',tier);return qs.toString()};
+    allPages(page=>api.get('/listing-references?'+query(page)).then(d=>({total:d.total,rows:d.examples||[]}))).then(r=>{
       if(ignore)return;
-      setExamples(data.examples||[]);setTotal(data.total);
+      setExamples(r.rows);setTotal(r.total);
     }).catch(err=>{if(!ignore)setError(err.message)}).finally(()=>{if(!ignore)setBusy(false)});
     return()=>{ignore=true};
-  },[page,search,tier]);
+  },[search,tier]);
+  const pg=useFitPaged(examples);
   useEffect(()=>{
     if(!selected){setDetails(null);return;}
     let ignore=false;setDetails(null);
@@ -29,28 +33,26 @@ export default function ListingExamples(){
     }).catch(err=>{if(!ignore)setError(err.message)});
     return()=>{ignore=true};
   },[selected]);
-  const maxPage=Math.max(1,Math.ceil((total||0)/limit));
   return <>
-    <SectionHead kicker="CLIENT REFERENCE LIBRARY" title="Listing Info examples" subtitle="Fifty imported Word examples for testing title rules, launch instructions, and representation wording. These are references — not live deal records."/>
-    <Notice tone="info">Original wording is preserved. Dates are unconfirmed, some titles exceed current limits, and duplicate source examples remain separate for testing. No listing can be published from this library.</Notice>
+    <SectionHead kicker="CLIENT REFERENCE LIBRARY" title="Listing Info examples"/>
     <section className="panel form-panel">
-      <form className="reference-filters" onSubmit={e=>{e.preventDefault();setPage(1);setSearch(term.trim());setSelected(null)}}>
+      <form className="reference-filters" onSubmit={e=>{e.preventDefault();pg.setPage(1);setSearch(term.trim());setSelected(null)}}>
         <label className="reference-search"><Search size={17}/><input value={term} onChange={e=>setTerm(e.target.value)} placeholder="Search title, company or representation" aria-label="Search reference examples" maxLength={80}/></label>
-        <select aria-label="Filter BBS tier" value={tier} onChange={e=>{setTier(e.target.value);setPage(1);setSelected(null)}}>
+        <select aria-label="Filter BBS tier" value={tier} onChange={e=>{setTier(e.target.value);pg.setPage(1);setSelected(null)}}>
           <option value="">All BBS tiers</option><option value="Showcase">Showcase</option><option value="Diamond">Diamond</option>
         </select>
         <Button type="submit"><Search size={15}/> Search</Button>
       </form>
       {error&&<Notice tone="error">{error}</Notice>}
       <div className="reference-topline"><span>{total===null?'Loading':`${total} reference example${total===1?'':'s'}`}</span><span>Read-only test fixtures</span></div>
-      {busy?<Loading/>:examples.length===0?<Empty title="No examples found" body="Try clearing the search."/>:<div className="reference-list">
-        {examples.map(x=><button key={x.referenceId} className={'reference-row '+(x.referenceId===selected?'selected':'')} onClick={()=>setSelected(x.referenceId)}>
+      {busy?<Loading/>:examples.length===0?<Empty title="No examples found" body="Try clearing the search."/>:<div className="reference-list paged-area" ref={pg.ref} style={pg.style}>
+        {pg.rows.map(x=><button key={x.referenceId} className={'reference-row '+(x.referenceId===selected?'selected':'')} onClick={()=>setSelected(x.referenceId)}>
           <span className="reference-num">{String(x.exampleNumber).padStart(2,'0')}</span>
           <span className="reference-row-main"><strong>{x.emailSubject}</strong><small>{x.titles?.website||'No title in source'}</small></span>
           <span className="reference-tags"><StatePill tone={x.bbs?.tierFromSource==='Diamond'?'amber':'muted'}>{x.bbs?.tierFromSource||'—'}</StatePill><small>{x.validationFlags?.length||0} flag(s)</small></span>
         </button>)}
       </div>}
-      <Pagination page={page} pages={maxPage} busy={busy} onChange={setPage}/>
+      {!busy&&examples.length>0&&<Pagination {...pg} onChange={pg.setPage}/>}
     </section>
     {selected&&<Modal className="reference-modal" title={details?.emailSubject||'Loading example…'} sub={`Reference ${selected} · read-only`} onClose={()=>setSelected(null)} foot={close=><><span className="grow"/><Button kind="outline" onClick={close}>Close</Button></>}><div className="reference-detail">
       {!details?<Loading/>:<>

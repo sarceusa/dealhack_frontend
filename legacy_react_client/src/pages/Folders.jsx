@@ -31,7 +31,7 @@ export default function Folders(){
  const shown=useMemo(()=>(deals||[]).filter(d=>!query.trim()||`${d.code} ${d.companyName} ${d.brokerName||''}`.toLowerCase().includes(query.trim().toLowerCase())),[deals,query]),current=(deals||[]).find(d=>d._id===open);
  const local=useLocalFolder(deals);
  if(!deals)return <Loading/>;
- return <div className="folders-page"><SectionHead kicker="WORKFLOW" title="Deal folders" subtitle="Everything for each deal in one place: calls, seller interview, CIM and all content. Kept on your computer too, in your DealHack folder."/>
+ return <div className="folders-page"><SectionHead kicker="WORKFLOW" title="Deal folders"/>
   {error&&<Notice tone="error" onClose={()=>setError('')}>{error}</Notice>}
   <LocalFolderBar local={local}/>
   <div className="folders-layout">

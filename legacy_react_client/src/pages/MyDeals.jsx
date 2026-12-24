@@ -8,7 +8,7 @@ export default function MyDeals(){const [deals,setDeals]=useState(null),[error,s
  const pick=DEAL_TOOLS.find(t=>t.key===params.get('pick'));
  useEffect(()=>{api.get('/deals').then(r=>setDeals(r.deals)).catch(e=>setError(e.message))},[]);
  const needle=q.trim().toLowerCase();const shown=(deals||[]).filter(d=>!needle||[d.companyName,d.brand,d.businessType,d.brokerName].some(v=>(v||'').toLowerCase().includes(needle)));
- return <><SectionHead kicker="WORKFLOW" title="My deals" subtitle="Every deal you can open, most recently updated first." action={<Button onClick={()=>nav('/deals/new')}><Plus size={16}/> Create new deal</Button>}/>
+ return <><SectionHead kicker="WORKFLOW" title="My deals" action={<Button onClick={()=>nav('/deals/new')}><Plus size={16}/> Create new deal</Button>}/>
   {error&&<Notice tone="error">{error}</Notice>}
   {pick&&<Notice>Choose a deal to open <b>{pick.name}</b>.</Notice>}
   {deals===null?<Loading/>:<div className="panel records-panel"><div className="records-toolbar"><label className="deal-search"><Search size={15}/><input value={q} onChange={e=>setQ(e.target.value)} placeholder="Search by company, brand, industry or broker" aria-label="Search deals"/></label><span className="muted">{shown.length} of {deals.length}</span></div>

@@ -138,11 +138,6 @@ export const takesPicture = page => drawnAs(page) === 'text';
 
 export const revisionBody = q => ({instruction: q.text, page: q.page ?? null, ...(q.scope ? {scope: q.scope} : {})});
 
-// A revision request about the pictures: revisions only rewrite text, so these go to the Images panel instead
-// (mirrors collateral.cim.PICTURE_REQUEST).
-const PICTURE = /\b(?:image|images|picture|pictures|photo|photos|photograph|img)\b/i;
-export const pictureRequest = text => PICTURE.test(String(text || ''));
-
 // A request for the whole CIM that only says "make it again" ("remake again", "regenerate the whole CIM"): a revision
 // changes the text of pages, so REGENERATE CIM writes the CIM again from the current inputs instead.
 const AGAIN = '(?:\\s+(?:it|this|that|all|everything|the|whole|entire|full|new|cim|document|pages?|version|again|from|scratch|now|please))*';

@@ -35,3 +35,10 @@ test('what the broker is told after booking', () => {
   assert.match(bookedNote('google'), /Google Calendar invited the seller/);
   assert.match(bookedNote('zoom'), /Zoom meeting is made/);
 });
+
+test('a Zoom meeting put on the broker\'s calendar names the calendar that invited the seller (D108)', () => {
+  assert.match(bookedNote('zoom', 'Google Calendar'), /Zoom meeting is made and Google Calendar invited the seller/);
+  assert.match(bookedNote('zoom', 'Outlook'), /Outlook invited the seller/);
+  assert.doesNotMatch(bookedNote('zoom', 'Outlook'), /emailed/);
+  assert.match(bookedNote('zoom'), /emailed the invitation/);
+});

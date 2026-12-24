@@ -7,7 +7,7 @@ import {api,INDUSTRIES} from '../lib/api.js';import {TextField,SelectField,Butto
 const pick=d=>({companyName:d.companyName,website:d.website||'',sellerName:d.sellerName,sellerEmail:d.sellerEmail,sellerPhone:d.sellerPhone||'',businessType:d.businessType,description:d.description,initialNotes:d.initialNotes||'',askingPrice:d.askingPrice??'',earnings:d.earnings??'',openPrice:!!d.openPrice,isSynthetic:!!d.isSynthetic,descriptor:d.descriptor||'',anonymityTerms:(d.anonymityTerms||[]).join(', ')});
 export default function IntakeEdit({deal,onSaved,onClose}){const [form,setForm]=useState(()=>pick(deal)),[busy,setBusy]=useState(''),[error,setError]=useState('');const change=(k,v)=>setForm(f=>({...f,[k]:v}));const formId=useId();
  const save=async e=>{e.preventDefault();setBusy('save');setError('');try{const r=await api.patch(`/deals/${deal._id}`,form);onSaved(r);onClose()}catch(err){setError(err.message)}finally{setBusy('')}};
- return <Modal className="intake-modal" title={<><Pencil size={16}/> Edit intake · Company & owner</>} sub="The brokerage brand and deal code cannot change." onClose={onClose}
+ return <Modal className="intake-modal" title={<><Pencil size={16}/> Edit intake · Company & owner</>} onClose={onClose}
   foot={close=><><span className="grow"/><Button type="button" kind="outline" onClick={close}>Cancel</Button><Button type="submit" form={formId} loading={busy==='save'}><Save size={15}/> Save intake</Button></>}>
   <form id={formId} className="intake-edit" onSubmit={save}>
   {error&&<Notice tone="error">{error}</Notice>}

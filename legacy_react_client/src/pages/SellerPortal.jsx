@@ -236,7 +236,8 @@ export default function SellerPortal(){
           <section className="sv-card"><h3>Filled it in Word?</h3><p>Download the Word document, write your answers in the <em>Seller Response</em> column (or <em>N/A - reason</em>), then upload it here, as Word or saved as PDF.</p><WordUpload onUpload={importWord} onDownload={word}/></section>
         </aside>}
       </div>
-        <button type="button" className={'sv-float'+(open.length?'':' ready')} onClick={goNext}>{open.length?<>NEXT <ArrowRight size={15}/></>:<>FINISH DOCUMENT <CheckCircle2 size={15}/></>}<small>{open.length?`${open.length} left`:'all complete'}</small></button>
+        {/* NEXT walks the open questions; once none is left it goes away: FINISH DOCUMENT in the band is the one button. */}
+        {open.length>0&&<button type="button" className="sv-float" onClick={goNext}>NEXT <ArrowRight size={15}/><small>{open.length} left</small></button>}
       </>}
     </>}{error&&!interview&&<Notice tone="error" inline>{error}</Notice>}</>}</main>
   </div>

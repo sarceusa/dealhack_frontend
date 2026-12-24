@@ -24,8 +24,8 @@ function Mark({tone='muted',text}){
 // Pane that stays mounted while hidden, so unsaved edits survive a tab switch.
 export function Pane({show,children}){return <div className="step-pane" hidden={!show}>{children}</div>}
 
-// The step's bar, at the top of the step and sticky under the app's top bar: the step's title or tabs (lead), its
-// status, its actions, and on a second line why the primary action is not available yet (reasons) or that it is ready.
+// The step's bar, at the top of the step and sticky under the app's top bar: one row with the step's title or tabs
+// (lead), why the primary action is not available yet (reasons) or that it is ready, its status and its actions.
 // reasons: [{text,onClick?}] — empty → "ready".
 // Its height is published as --dock-h so the step's rails can stick right under it.
 export function ActionDock({lead,status,reasons=[],ready,children}){
@@ -33,12 +33,13 @@ export function ActionDock({lead,status,reasons=[],ready,children}){
  useLayoutEffect(()=>{const el=ref.current,root=document.documentElement;if(!el||typeof ResizeObserver==='undefined')return;
   const set=()=>root.style.setProperty('--dock-h',`${getComputedStyle(el).position==='sticky'?el.offsetHeight:0}px`);
   const ro=new ResizeObserver(set);ro.observe(el);set();return()=>{ro.disconnect();root.style.removeProperty('--dock-h')}},[]);
- return <div ref={ref} className="action-dock" role="region" aria-label="Step actions">
-  <div className="dock-row">{lead&&<div className="dock-lead">{lead}</div>}<div className="dock-status">{status}</div><div className="dock-actions">{children}</div></div>
-  {reasons.length?<div className="dock-info dock-reasons"><span className="dock-reasons-label"><AlertCircle size={13}/> To continue:</span>{reasons.map(r=>r.onClick
+ // D105: why the primary action waits (reasons) or that it is ready sits on the title row, not on a row of its own.
+ const info=reasons.length?<div className="dock-info dock-reasons"><span className="dock-reasons-label"><AlertCircle size={13}/> To continue:</span>{reasons.map(r=>r.onClick
     ?<button type="button" key={r.text} className="dock-chip link" onClick={r.onClick}>{r.text}<ChevronRight size={12}/></button>
     :<span key={r.text} className="dock-chip">{r.text}</span>)}</div>
-   :ready?<div className="dock-info"><div className="dock-ready"><Check size={13} strokeWidth={3}/> {ready}</div></div>:null}
+   :ready?<div className="dock-info"><div className="dock-ready" title={typeof ready==='string'?ready:undefined}><Check size={13} strokeWidth={3}/> <span>{ready}</span></div></div>:null;
+ return <div ref={ref} className="action-dock" role="region" aria-label="Step actions">
+  <div className="dock-row">{lead&&<div className="dock-lead">{lead}</div>}{info}<div className="dock-status">{status}</div><div className="dock-actions">{children}</div></div>
  </div>;
 }
 

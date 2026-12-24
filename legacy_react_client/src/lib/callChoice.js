@@ -27,7 +27,10 @@ export function setupMessage(status) {
 
 export const needsLink = provider => provider === 'link';
 
-export function bookedNote(provider) {
+// `by`: the calendar that invited the seller (the server's booking.invite.by), set for a Zoom meeting put on the broker's
+// connected Google or Outlook calendar (D108).
+export function bookedNote(provider, by = '') {
+  if (provider === 'zoom' && by) return `Meeting booked. The Zoom meeting is made and ${by} invited the seller and put it on your calendar for Fathom to record.`;
   if (provider === 'google') return 'Meeting booked. Google Calendar invited the seller and put it on your calendar for Fathom to record.';
   if (provider === 'microsoft') return 'Meeting booked. Outlook invited the seller and put it on your calendar for Fathom to record.';
   if (provider === 'zoom') return 'Meeting booked. The Zoom meeting is made and the seller is emailed the invitation with its link; Fathom records it.';

@@ -22,7 +22,7 @@ export default function AiEditBox({dealId,rows,activeSection,flush,onApply,onClo
  const apply=()=>{onApply(proposal.operations.filter((_,i)=>chosen.has(i)));setProposal(null);setInstruction('')};
  const left=proposal?.dropped||[];
  return <section className="ai-edit-box" aria-label="Edit with AI">
-  <div className="ai-edit-head"><h4><Sparkles size={15}/> Edit with AI</h4><small>The AI proposes changes to the questions; you choose which to apply. It never sees or writes answers.</small><button type="button" className="plain" onClick={onClose} aria-label="Close Edit with AI"><X size={16}/></button></div>
+  <div className="ai-edit-head"><h4><Sparkles size={15}/> Edit with AI</h4><button type="button" className="plain" onClick={onClose} aria-label="Close Edit with AI"><X size={16}/></button></div>
   <textarea value={instruction} onChange={e=>setInstruction(e.target.value)} rows={2} maxLength={1000} placeholder={EXAMPLES} aria-label="What should the AI change?"
    onKeyDown={e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey))ask()}}/>
   <div className="ai-edit-actions">

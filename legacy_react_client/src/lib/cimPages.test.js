@@ -1,7 +1,7 @@
 // node --test: CIM pages on the client (typed pages kept when saving; revision requests name their page).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {pageFields, samePages, blockLines, revisionBody, blockSummary, placementValue, placedPage, takesPicture, renderedSlide, financialPage, slideRail, slideHint, pointsText, pointsFromText, snapshotText, snapshotFromText, pictureRequest, remakeRequest, picturePlaces, slideNumbers, placeName} from './cimPages.js';
+import {pageFields, samePages, blockLines, revisionBody, blockSummary, placementValue, placedPage, takesPicture, renderedSlide, financialPage, slideRail, slideHint, pointsText, pointsFromText, snapshotText, snapshotFromText, remakeRequest, picturePlaces, slideNumbers, placeName} from './cimPages.js';
 
 const typed = {title: 'Financial Snapshot', body: 'Two years.', key: 'snapshot', layout: 'kpis', renderFileId: 'f1',
   blocks: [{type: 'kpis', source: 'financials', items: [{label: 'Revenue', value: '$1.2M'}]}]};
@@ -135,13 +135,6 @@ test('points and snapshot rows are edited as lines of text', () => {
   assert.deepEqual(snapshotFromText('Founded: 2016\nno value\nHeadquarters: Portland, OR'),
     [['Founded', '2016'], ['Headquarters', 'Portland, OR']]);
   assert.equal(pointsFromText('a\nb\nc\nd\ne\nf\ng').length, 6);
-});
-
-test('a request about a picture is recognised (pictures are changed under Images, not by a revision)', () => {
-  for (const text of ['Page 1 this image dont fit at this CIM', 'Use a photo of a hospital', 'Remove the pictures'])
-    assert.equal(pictureRequest(text), true, text);
-  for (const text of ['Emphasize recurring revenue', 'Imagine a buyer reading this: shorten it', 'Mention the photography studio clients'])
-    assert.equal(pictureRequest(text), false, text);
 });
 
 test('a request to make the whole CIM again is recognised, and only when it says nothing else (D89)', () => {

@@ -77,7 +77,7 @@ export default function Meetings(){
   {day&&<Modal title={longDay(day)} className="meet-day-modal" onClose={()=>setDay(null)}>
    <ul className="meet-day-list">{events.filter(e=>localIso(new Date(e.start))===day).map(e=><li key={e.id}><button type="button" onClick={()=>{setDay(null);open(e)}}><b>{time(e.start)}</b><span>{e.title}</span><i className={'gcal-swatch '+e.state}/><small>{STATE_LABEL[e.state]}</small></button></li>)}</ul>
   </Modal>}
-  {connect&&<Modal title="Connect Fathom to book meetings" sub="Every meeting you book is recorded by Fathom, and the recording comes back to the meeting and its deal." className="fathom-connect-modal" onClose={()=>setConnect(null)}>
+  {connect&&<Modal title="Connect Fathom to book meetings" className="fathom-connect-modal" onClose={()=>setConnect(null)}>
    <FathomPanel onChange={f=>{if(f.connected){const next=connect;setConnect(null);load();if(next&&next.date)setForm(next)}}}/>
   </Modal>}
   {current&&<CallWindow key={current._id} call={current} deals={deals} busy={busy} act={act} nav={nav} onClose={()=>setOpenId(null)}/>}
@@ -145,7 +145,7 @@ function BookingWindow({booking,busy,onClose,onEdit,onCancel,onError,onResend}){
     <Button kind="outline" loading={busy==='resend'+booking._id} onClick={onResend}><RefreshCcw size={14}/> Send again</Button></span>
    :booking.invite.by?`Sent to the seller by ${booking.invite.by}, which keeps it on your calendar`:booking.invite.status==='queued'?'Sending…':'Sent to the seller and to you, with a calendar file'}</dd>
   {booking.provider&&booking.provider!=='link'&&<><dt>Call</dt><dd>{booking.providerName}, made by DealHack</dd></>}
-  {booking.link&&<><dt>Link</dt><dd className="booking-link"><a className="plain-link" href={booking.link} target="_blank" rel="noopener noreferrer">{booking.provider&&booking.provider!=='link'?`Join on ${booking.providerName}`:booking.link} <ExternalLink size={12}/></a></dd></>}
+  {booking.link&&<><dt>Link</dt><dd className="booking-link"><a className="plain-link" href={booking.link} target="_blank" rel="noopener noreferrer">{booking.link} <ExternalLink size={12}/></a></dd></>}
   {booking.notes&&<><dt>Notes</dt><dd className="booking-notes">{booking.notes}</dd></>}</dl>;
  return <Modal title={booking.title} className="meet-modal booking-modal" onClose={onClose}
   sub={<>{s.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short',year:'numeric'})} · {time(booking.startsAt)}–{time(booking.endsAt)} <StatePill tone={tone}>{STATE_LABEL[booking.recording]||'Booked'}</StatePill>{booking.deal&&<StatePill tone="good">{booking.deal.code} {booking.deal.company}</StatePill>}</>}
@@ -176,8 +176,8 @@ function BookingForm({initial,deals,onClose,onSaved}){
  const save=async close=>{setBusy(true);setError('');try{
    const startsAt=new Date(`${f.date}T${f.time}`).toISOString();
    const body={title:f.title,attendeeName:f.attendeeName,attendeeEmail:f.attendeeEmail,startsAt,minutes:Number(f.minutes),notes:f.notes,...(pasted?{link:f.link.trim()}:{})};
-   if(f.id)await api.patch(`/meetings/bookings/${f.id}`,body);else{await api.post('/meetings/bookings',{...body,provider,dealId:f.dealId||null});localStorage.setItem('booking.call',provider)}
-   close();onSaved(f.id?'Meeting changed; the seller and your calendar get the new details.':bookedNote(provider))}
+   let made=null;if(f.id)await api.patch(`/meetings/bookings/${f.id}`,body);else{made=await api.post('/meetings/bookings',{...body,provider,dealId:f.dealId||null});localStorage.setItem('booking.call',provider)}
+   close();onSaved(f.id?'Meeting changed; the seller and your calendar get the new details.':made?.notice||bookedNote(provider,made?.booking?.invite?.by))}
   catch(e){setError(e.message)}finally{setBusy(false)}};
  return <Modal title={f.id?'Change the meeting':'Schedule a meeting'} sub={<span className="fathom-note"><Video size={13}/> {pasted?'Recorded by Fathom. The invitation with the call link goes to the seller and to your calendar.':provider?`${CALL_NAMES[provider]} makes the meeting and its link; Fathom records it.`:'DealHack makes the meeting; Fathom records it.'}</span>} className="booking-form-modal" onClose={onClose}
   foot={close=><>{missing.length>0&&<small className="booking-missing">Add {missing.join(', ').replace(/, ([^,]*)$/,' and $1')} to book.</small>}<span className="grow"/><Button kind="outline" onClick={close}>Close</Button><Button loading={busy} disabled={missing.length>0} onClick={()=>save(close)}><CalendarPlus size={15}/> {f.id?'Save changes':'Book meeting'}</Button></>}>
@@ -241,7 +241,7 @@ export function FathomPanel({onChange}){
  const run=async(k,fn,text)=>{setBusy(k);setMsg(null);try{const r=await fn();take(r.fathom);setMsg(text?{tone:'success',text}:null);return true}catch(e){setMsg({tone:'error',text:e.message});return false}finally{setBusy('')}};
  if(!state)return msg?<Notice tone={msg.tone}>{msg.text}</Notice>:null;
  const domains=team.split(/[\s,;]+/).map(d=>d.trim()).filter(Boolean);
- return <div className="panel form-panel"><div className="panel-heading"><div><span className="eyebrow">CONNECTIONS</span><h3>Fathom</h3><small>Your calls come in and are filed to the seller's deal.</small></div><StatePill tone={state.connected?'good':'amber'}>{state.connected?'Connected':'Not connected'}</StatePill></div>
+ return <div className="panel form-panel"><div className="panel-heading"><div><span className="eyebrow">CONNECTIONS</span><h3>Fathom</h3></div><StatePill tone={state.connected?'good':'amber'}>{state.connected?'Connected':'Not connected'}</StatePill></div>
   {msg&&<Notice tone={msg.tone} onClose={()=>setMsg(null)}>{msg.text}</Notice>}
   {!state.connected?<form className="mfa-row" onSubmit={e=>{e.preventDefault();run('save',()=>api.put('/connections/fathom',{apiKey:key}),'Fathom connected. Import your recent calls from the Meetings page.').then(ok=>{if(ok)setKey('')})}}>
    <label className="formfield" style={{flex:'1 1 320px'}}><span className="fieldlabel">Fathom API key</span><input type="password" autoComplete="off" value={key} onChange={e=>setKey(e.target.value)} placeholder="Fathom > Settings > API Access > Generate API key"/></label>
@@ -269,7 +269,7 @@ export function CallsPanel(){
   setBusy(provider);setMsg(null);try{setState(await api.del(`/connections/${provider}`))}catch(e){setMsg({tone:'error',text:e.message})}finally{setBusy('')}};
  if(!state)return msg?<Notice tone={msg.tone}>{msg.text}</Notice>:null;
  const row=(key,label,body,action)=><li className="call-row" key={key}><div><b>{label}</b><small className="muted">{body}</small></div>{action}</li>;
- return <div className="panel form-panel calls-panel"><div className="panel-heading"><div><span className="eyebrow">CONNECTIONS</span><h3>Calls</h3><small>DealHack makes the call when you book a meeting.</small></div></div>
+ return <div className="panel form-panel calls-panel"><div className="panel-heading"><div><span className="eyebrow">CONNECTIONS</span><h3>Calls</h3></div></div>
   {msg&&<Notice tone={msg.tone} onClose={()=>setMsg(null)}>{msg.text}</Notice>}
   <ul className="call-list">
    {row('zoom','Zoom',state.zoom.ready?'Company account.':'The owner sets it up in Owner > Call services.',

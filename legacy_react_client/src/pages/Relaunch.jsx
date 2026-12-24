@@ -43,8 +43,8 @@ export default function Relaunch({deal,updateFrom,saveAction,busy,go}){
       </ActionDock>
       <div className="step-workspace">
         <div className="step-main">
-          <div className="doc-sheet relaunch-sheet">
-            <p className="sheet-intro">Preserve version history and review refreshed listing materials.</p>
+          <div className="doc-sheet relaunch-sheet fill">
+            
             <div className="option-box"><b>Has any material information changed?</b>
         <label className="radio-row"><input name="material" type="radio" checked={!material} onChange={()=>{setMaterial(false);setAreas([]);setPrice('')}}/><span><strong>No material changes</strong><small>Retain the reviewed CIM and prepare fresh listing language.</small></span></label>
         <label className="radio-row"><input name="material" type="radio" checked={material} onChange={()=>setMaterial(true)}/><span><strong>Yes, material information changed</strong><small>Choose what changed. Only the affected work is redone.</small></span></label>
@@ -53,7 +53,7 @@ export default function Relaunch({deal,updateFrom,saveAction,busy,go}){
         {areas.includes('price')&&<TextField label="New asking price (USD)" value={price} onChange={setPrice} placeholder="e.g. 2,450,000"/>}</div>}
             <TextField label="Changes or relaunch instructions" rows={4} wide value={notes} onChange={setNotes} placeholder="Document new information, timing, positioning, and what should change…"/>
             {serverErrors.length>0&&<Notice tone="error" inline>{serverErrors.join(' · ')}</Notice>}
-            <small className="muted">Relaunch history remains attached to this deal record.</small>
+            
           </div>
           {latest?.reopen?.length>0&&<div className="doc-sheet reopen-sheet"><h3>Reopened by relaunch #{latest.number}</h3><p className="muted">Update these Seller Interview answers in step 2, then confirm them here.</p>{latest.reopen.map(r=><div className="history-entry reopen-row" key={r.area}><span><b>{r.label}</b> <StatePill tone={r.status==='confirmed'?'good':'amber'}>{r.status==='confirmed'?`Confirmed by ${r.by}`:'Open'}</StatePill></span>{r.status!=='confirmed'&&<span className="tool-actions"><Button kind="outline" onClick={()=>go(2)}>Open step 2</Button><Button onClick={()=>confirm(r.area)} loading={busy}><CheckCircle2 size={15}/> Confirm updated</Button></span>}</div>)}</div>}
         </div>

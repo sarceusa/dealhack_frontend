@@ -8,7 +8,7 @@ import {CheckCircle2,FileText,ChevronLeft,ChevronRight,History,ShieldAlert,Plus,
 import {ActionDock,AttentionList,HowTo,StepTrack,StepAlert} from '../components/StepKit.jsx';
 import ImagePanel from '../components/ImagePanel.jsx';
 import Modal from '../components/Modal.jsx';
-import {pageFields,samePages,blockLines,blockSummary,revisionBody,drawnAs,renderedSlide,financialPage,slideRail,slideHint,pointsText,pointsFromText,snapshotText,snapshotFromText,pictureRequest,remakeRequest,slideNumbers} from '../lib/cimPages.js';
+import {pageFields,samePages,blockLines,blockSummary,revisionBody,drawnAs,renderedSlide,financialPage,slideRail,slideHint,pointsText,pointsFromText,snapshotText,snapshotFromText,remakeRequest,slideNumbers} from '../lib/cimPages.js';
 import {exhibitForm,setExhibitValue,exhibitProblem} from '../lib/cimExhibits.js';
 import {writerStatus} from '../lib/cimWriter.js';
 import {liveReasons} from '../lib/pictureStatus.js';
@@ -82,8 +82,8 @@ export default function CimReview({deal,updateFrom,saveAction,busy,go}){
 
  const addRequest=()=>{const page=revPage==='all'?null:revPage==='current'?cur+1:Number(revPage);storeQueue([...queue,{id:Date.now(),page,text:revText.trim(),...(revScope?{scope:revScope}:{})}]);setRevText('');setRevScope('')};
  const scopeLabel=v=>(cim?.scopes||[]).find(s=>s.value===v)?.label||'';
- // Requests about pictures stay in the list with a pointer to Images: revisions only rewrite text (collateral.cim).
- const textQueue=queue.filter(q=>!pictureRequest(q.text));
+ // D107: every waiting request goes to the AI, which works out what it is about (text, a title, a fact, a picture).
+ const textQueue=queue;
  // REGENERATE CIM is the one button for a new version: it applies the waiting requests, or writes the whole CIM again from the
  // current interview and approved financials when none waits or one only says "remake it". Earlier versions stay.
  const remaking=!textQueue.length||textQueue.some(remakeRequest);
@@ -231,7 +231,7 @@ export default function CimReview({deal,updateFrom,saveAction,busy,go}){
      {/* The page editor, in a modal: the page as saved on the left, its words on the right; Previous / Next move
          through the pages without closing it. Edits stay (unsaved) when it closes, until saved or discarded. */}
      {editing&&<Modal className="page-edit-modal" title={<><PenLine size={16}/> Edit page {cur+1} of {pages.length}</>}
-       sub="Change the page's words and its exhibits' figures. Financial figures come from the approved financials and are not edited here. Saving makes a new CIM version; the earlier one is kept."
+      
        onClose={()=>setEditing(false)}
        foot={close=><><Button kind="ghost" onClick={()=>{setPages(p=>[...p.slice(0,cur+1),{title:'',body:'',...(page.section?{section:page.section}:{})},...p.slice(cur+1)]);setCur(cur+1)}}><Plus size={14}/> Add page after</Button>
         {pages.length>1&&<Button kind="ghost" className="danger-text" onClick={()=>{setPages(p=>p.filter((_,j)=>j!==cur));setCur(c=>Math.max(0,c-1))}}>Remove page</Button>}
@@ -278,7 +278,7 @@ export default function CimReview({deal,updateFrom,saveAction,busy,go}){
      <section className="rail-card rail-summary"><div className="rail-row"><div><h4>Revisions</h4><small className="muted">{textQueue.length?`${textQueue.length} request${textQueue.length===1?'':'s'} waiting: press REGENERATE CIM to ${textQueue.some(remakeRequest)?'make the whole CIM again':'apply'}`:queue.length?'A request is about a picture: change it under Images':'Ask for changes to a page or the whole CIM.'}</small></div><Button kind="outline" onClick={()=>setRailModal('revisions')}>{queue.length?`Requests (${queue.length})`:'Request a revision'}</Button></div></section>
      <section className="rail-card rail-summary"><div className="rail-row"><div><h4>Images</h4><small className={(hasCim&&!dirty&&cim.imagesCurrent===false)||hiddenCount?'warn-text':'muted'}>{hasCim&&!dirty&&cim.imagesCurrent===false?`Changed: apply them as a new version${hiddenCount?` · ${hiddenCount} not shown`:''}`:`${placedCount} placed in the CIM${hiddenCount?` · ${hiddenCount} not shown`:''}`}</small></div><Button kind="outline" onClick={()=>setRailModal('images')}>Images</Button></div></section>
      <section className="rail-card rail-summary"><div className="rail-row"><div><h4>Versions</h4><small className="muted">{versions.length} version{versions.length===1?'':'s'}; earlier ones stay readable</small></div><Button kind="outline" onClick={()=>setRailModal('versions')}>Versions</Button></div></section>
-     {railModal==='review'&&<Modal title="Review findings" sub="Critical findings must be fixed; a Major finding is fixed or waived with a reason." className="rail-modal" onClose={closeRail}><div className="rail-panel qa-panel">
+     {railModal==='review'&&<Modal title="Review findings" className="rail-modal" onClose={closeRail}><div className="rail-panel qa-panel">
       {!findings.length?<p className="qa-pass"><CheckCircle2 size={14}/> All checks passed</p>:<><ul className="qa-list">{qa.shown.map(f=>{const more=!!qaMore[f._id],folds=isLong(f.message)||!!f.fix;return <li key={f._id} className={f.status}>
        <div><StatePill tone={f.status==='open'?SEV_TONE[f.severity]:'good'}>{f.status==='open'?f.severity:f.status}</StatePill>{f.page&&<button type="button" className="plain-link" onClick={()=>setCur(Math.min(pages.length-1,f.page-1))}>Page {f.page}</button>}{f.source==='editor'&&<small className="qa-source">Principal Editor</small>}</div>
        <p className={folds&&!more?'qa-clamp':undefined}>{f.message}</p>
@@ -291,16 +291,16 @@ export default function CimReview({deal,updateFrom,saveAction,busy,go}){
        {qa.hidden>0&&<button type="button" className="plain-link qa-all" onClick={()=>setQaAll(true)}>Show all {qa.total} findings</button>}
        {qaAll&&qa.total>FIRST&&<button type="button" className="plain-link qa-all" onClick={()=>setQaAll(false)}>Show the first {FIRST}</button>}</>}
       <ResearchCites deal={deal}/></div></Modal>}
-     {railModal==='revisions'&&<Modal title="Revision requests" sub="Each request is applied when you press REGENERATE CIM. With none waiting, it makes the whole CIM again." className="rail-modal" onClose={closeRail}><div className="rail-panel rev-card">
-      {queue.length>0&&<section className="rev-waiting"><h4>Waiting ({queue.length})</h4><ul className="rev-queue">{queue.map(q=><li key={q.id}><b className="rev-where">{q.page?`Page ${q.page}`:'Whole CIM'}</b><span>{q.text}{pictureRequest(q.text)&&<small className="warn-text"> · a picture: change it under Images</small>}{remakeRequest(q)&&<small className="muted"> · makes the whole CIM again</small>}{q.scope&&<small className="muted"> · {scopeLabel(q.scope)}</small>}</span><button type="button" aria-label="Remove request" onClick={()=>storeQueue(queue.filter(x=>x.id!==q.id))}><X size={14}/></button></li>)}</ul></section>}
+     {railModal==='revisions'&&<Modal title="Revision requests" className="rail-modal" onClose={closeRail}><div className="rail-panel rev-card">
+      {queue.length>0&&<section className="rev-waiting"><h4>Waiting ({queue.length})</h4><ul className="rev-queue">{queue.map(q=><li key={q.id}><b className="rev-where">{q.page?`Page ${q.page}`:'Whole CIM'}</b><span>{q.text}{remakeRequest(q)&&<small className="muted"> · makes the whole CIM again</small>}{q.scope&&<small className="muted"> · {scopeLabel(q.scope)}</small>}</span><button type="button" aria-label="Remove request" onClick={()=>storeQueue(queue.filter(x=>x.id!==q.id))}><X size={14}/></button></li>)}</ul></section>}
       <div className="rev-compose"><h4><PenLine size={15}/> Revision instructions</h4>
        <textarea rows={3} value={revText} onChange={e=>setRevText(e.target.value)} placeholder="e.g. Emphasize recurring revenue in the highlights"/>
-       {pictureRequest(revText)&&<Notice tone="info" inline action={<Button kind="outline" onClick={()=>setRailModal('images')}>Open Images</Button>}>Revisions rewrite text only, so they can't add, move or show pictures. Place and check pictures under Images.{hiddenCount?` ${hiddenCount} of your ${placedCount} placed pictures ${hiddenCount===1?"isn't":"aren't"} shown: Images says why.`:''}</Notice>}
-       <div className="rev-row"><select aria-label="Page" value={revPage} onChange={e=>setRevPage(e.target.value)}><option value="current">This page ({cur+1}. {page.title||'Untitled'})</option><option value="all">Whole CIM</option>{pages.map((p,i)=><option key={i} value={i+1}>{i+1}. {p.title||'Untitled'}</option>)}</select><select aria-label="Applies to" title="Who this correction applies to. Owner learning groups repeated corrections by it." value={revScope} onChange={e=>setRevScope(e.target.value)}><option value="">Applies to: suggested</option>{(cim?.scopes||[]).map(s=><option key={s.value} value={s.value}>{s.label}</option>)}</select><Button kind="outline" onClick={addRequest} disabled={revText.trim().length<5||pictureRequest(revText)}><Plus size={14}/> Add revision request</Button></div></div>
+       
+       <div className="rev-row"><select aria-label="Page" value={revPage} onChange={e=>setRevPage(e.target.value)}><option value="current">This page ({cur+1}. {page.title||'Untitled'})</option><option value="all">Whole CIM</option>{pages.map((p,i)=><option key={i} value={i+1}>{i+1}. {p.title||'Untitled'}</option>)}</select><select aria-label="Applies to" title="Who this correction applies to. Owner learning groups repeated corrections by it." value={revScope} onChange={e=>setRevScope(e.target.value)}><option value="">Applies to: suggested</option>{(cim?.scopes||[]).map(s=><option key={s.value} value={s.value}>{s.label}</option>)}</select><Button kind="outline" onClick={addRequest} disabled={revText.trim().length<5}><Plus size={14}/> Add revision request</Button></div></div>
       {(cim.revisionRequests||[]).length>0&&<details className="rev-history"><summary>Earlier requests ({cim.revisionRequests.length})</summary><ul>{cim.revisionRequests.map(r=><li key={r._id}><span>{r.page?<b>Page {r.page}: </b>:null}{r.instruction.replace(/^page\s*\d+\s*:\s*/i,'')}{r.scope&&<small className="muted"> · {scopeLabel(r.scope)}</small>}</span><StatePill tone={r.status==='fixed'?'good':r.status==='rejected'?'error':'amber'}>{REV_LABEL[r.status]||r.status}</StatePill></li>)}</ul></details>}</div></Modal>}
      {railModal==='versions'&&<Modal title="CIM versions" className="rail-modal" onClose={closeRail}><div className="rail-panel"><ul className="ver-list">{versions.map(v=><li key={v.version}><button type="button" className="plain-link" onClick={()=>showVersion(v.version)}>v{v.version}</button><small>{new Date(v.createdAt).toLocaleString()}</small><StatePill tone={v.status==='approved'?'good':'muted'}>{v.status}</StatePill></li>)}</ul></div></Modal>}
      {/* Images: an upload started here finishes even if the window is closed (the deal reloads when it does). */}
-     {railModal==='images'&&<Modal title="Images" sub="Company-supplied, licensed or free stock pictures for the cover and pages." className="rail-modal img-modal" onClose={closeRail}><div className="rail-panel img-rail"><ImagePanel deal={deal} pages={pages} slides={slideNumbers(cim,pages)} unshown={unshown} pending={pendingPictures} updateFrom={updateFrom} onApply={hasCim&&!dirty&&cim.imagesCurrent===false?applyImages:null} applying={saveState.status==='saving'}/></div></Modal>}
+     {railModal==='images'&&<Modal title="Images" className="rail-modal img-modal" onClose={closeRail}><div className="rail-panel img-rail"><ImagePanel deal={deal} pages={pages} slides={slideNumbers(cim,pages)} unshown={unshown} pending={pendingPictures} updateFrom={updateFrom} onApply={hasCim&&!dirty&&cim.imagesCurrent===false?applyImages:null} applying={saveState.status==='saving'}/></div></Modal>}
      {howTo}
     </aside>
    </div>}

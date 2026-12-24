@@ -42,6 +42,29 @@ dialog.modal.decision-modal{width:min(720px,calc(100vw - 32px))}
  .doc-fieldset .step-panel:has(>.step-workspace)>*{flex:none}
  .doc-fieldset .step-panel>.step-workspace{flex:1 1 auto;min-height:0;grid-template-rows:minmax(0,1fr);border-bottom:0}
  .doc-fieldset .step-workspace>:is(.step-main,.step-rail){min-height:0;overflow-y:auto;overscroll-behavior:contain}
+ /* D104, D105: steps 4–6 lay their cards out in a column, and the shown tab's last card reaches the bottom of the work area
+    (the user: "keep tabs, card to bottom"). A sheet marked .fill (its text box is the form: Marketplace, Relaunch) grows
+    too, and its text box takes the card's height. Longer content still scrolls inside the work area. The selectors keep
+    one prefix so the growing rules outrank the flex:none ones. */
+ .doc-fieldset .step-workspace>.step-main{display:flex;flex-direction:column}
+ .doc-fieldset .step-workspace>.step-main>*{flex:none;width:100%}
+ .doc-fieldset .step-workspace>.step-main>.step-pane:not([hidden]){flex-grow:1;display:flex;flex-direction:column}
+ .doc-fieldset .step-workspace>.step-main>.step-pane:not([hidden])>*{flex:none;width:100%}
+ .doc-fieldset .step-workspace>.step-main>:is(.doc-sheet,.launch-options,.relaunch-details):not(:has(~:is(.doc-sheet,.launch-options,.relaunch-details))),.doc-fieldset .step-workspace>.step-main>.step-pane:not([hidden])>:is(.doc-sheet,.launch-options,.relaunch-details):not(:has(~:is(.doc-sheet,.launch-options,.relaunch-details))),
+ .doc-fieldset .step-workspace>.step-main>.doc-sheet.fill,.doc-fieldset .step-workspace>.step-main>.step-pane:not([hidden])>.doc-sheet.fill{flex-grow:1;display:flex;flex-direction:column}
+ .doc-fieldset .step-workspace>.step-main .doc-sheet.fill>*{flex:none}
+ .doc-fieldset .step-workspace>.step-main .doc-sheet.fill>.formfield:has(>textarea){flex:1 0 auto;display:flex;flex-direction:column}
+ .doc-fieldset .step-workspace>.step-main .doc-sheet.fill>.formfield>textarea{flex:1 0 auto}
+ /* Admin launch: the Listing info sheet and the publication channels under it read as one card */
+ .doc-fieldset .step-workspace>.step-main>.step-pane:not([hidden])>.doc-sheet:has(+.launch-options){border-bottom:0;border-bottom-left-radius:0;border-bottom-right-radius:0;box-shadow:none}
+ .doc-fieldset .step-workspace>.step-main>.step-pane:not([hidden])>.doc-sheet+.launch-options{margin-top:0;border-top:1px solid var(--line);border-top-left-radius:0;border-top-right-radius:0}
+ /* D104: a console page whose panel holds a paged list fills the screen: the panel reaches the bottom and its pager sits
+    on the panel's bottom edge, so no empty band is left under the card */
+ .main-content:has(>.panel>.paged-area){display:flex;flex-direction:column;min-height:calc(100vh - 18px - var(--topbar-h));box-sizing:border-box}
+ .main-content:has(>.panel>.paged-area)>*{flex:none}
+ .main-content>.panel:has(>.paged-area){flex:1 0 auto;display:flex;flex-direction:column}
+ .main-content>.panel:has(>.paged-area)>*{flex:none}
+ .main-content>.panel:has(>.paged-area)>.paged-area{flex:1 0 auto}
 }
 .relaunch-sheet,.reopen-sheet{max-width:920px}
 
@@ -244,6 +267,8 @@ dialog.modal.decision-modal{width:min(720px,calc(100vw - 32px))}
 .booking-link-row{display:flex;gap:8px;align-items:center}
 .booking-link-row input{flex:1;min-width:0}
 .booking-link-help{line-height:1.6}
+/* the booking's Link row shows the meeting address itself; a long one breaks anywhere instead of widening the window */
+.booking-link .plain-link{overflow-wrap:anywhere}
 .booking-link-help .plain-link{display:inline-flex;align-items:center;gap:3px}
 .invite-failed{display:grid;gap:6px;justify-items:start;color:var(--bad,#c5221f)}
 .invite-failed b{color:var(--bad,#c5221f)}

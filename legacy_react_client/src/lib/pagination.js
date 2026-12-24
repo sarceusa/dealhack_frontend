@@ -13,6 +13,20 @@ export function pageWindow(page, pages) {
   return out;
 }
 
+// D104: every row of a list the server sends a page at a time, so the screen can page it (useFitPaged).
+// `get(page)` returns {total, rows}; asking stops at the total, on an empty page, or after 40 pages.
+export async function allPages(get) {
+  const rows = [];
+  let total = 0;
+  for (let page = 1; page <= 40; page++) {
+    const r = await get(page);
+    total = r.total || 0;
+    rows.push(...(r.rows || []));
+    if (!r.rows?.length || rows.length >= total) break;
+  }
+  return {total, rows};
+}
+
 // One page of a list: its rows, the page shown (a page past the end, e.g. after a filter, shows the last one) and
 // the number of pages.
 export const PAGE_SIZE = 10;

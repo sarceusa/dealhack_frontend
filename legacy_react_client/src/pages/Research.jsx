@@ -41,7 +41,7 @@ export default function Research({deal,setDeal,focus}){
    <Tabs key={focus||'research'} initial={focus==='completeness'?'completeness':'research'} tabs={[
     {key:'completeness',label:`Completeness score (${completeness.score}/100)`,content:<>
   <div className="panel form-panel" id="tool-completeness">
-   <div className="panel-heading"><div><span className="eyebrow">BEFORE THE CIM</span><h3>Completeness score</h3><small>Weighted from the intake, interview and financial review. First-call material is optional and never blocks.</small></div><div className="score-badge"><strong>{completeness.score}</strong><small>/ 100</small></div></div>
+   <div className="panel-heading"><div><span className="eyebrow">BEFORE THE CIM</span><h3>Completeness score</h3></div><div className="score-badge"><strong>{completeness.score}</strong><small>/ 100</small></div></div>
    <table className="mini-table"><thead><tr><th>Part</th><th>Weight</th><th>Complete</th><th className="num">Points</th></tr></thead><tbody>{completeness.parts.map(p=><tr key={p.key}><td>{p.label}</td><td>{p.weight}</td><td><div className="meter"><i style={{width:`${Math.round(p.value*100)}%`}}/></div></td><td className="num">{p.points}</td></tr>)}</tbody></table>
   </div>
     </>},
@@ -57,7 +57,7 @@ export default function Research({deal,setDeal,focus}){
     {t.internal.map((e,i)=><p className="internal-line" key={i}><small>{e.source} · {e.status}</small>{e.text.length>220?e.text.slice(0,220)+'…':e.text}</p>)}
     {t.findings.map(f=><div className="finding-row" key={f._id}><div><p>{f.finding}</p>{f.quote&&<blockquote className="finding-quote">“{f.quote}”</blockquote>}{f.unread&&!f.verified&&<small className="warn-text">DealHack could not match this quote on the page itself. Open the source and check it before you tick Verified.</small>}<small>{sourceLink(f.source)} · retrieved {f.retrievedAt}{f.by?` · added by ${f.by}`:''}{f.verified?` · verified by ${f.verifiedBy}`:''}</small></div><div className="tool-actions"><label className="checkbox-row compact"><input type="checkbox" checked={f.verified} onChange={e=>run(()=>api.patch(`${url}/research/${f._id}`,{verified:e.target.checked}))}/> Verified</label><button className="iconbtn" title="Delete finding" aria-label="Delete finding" onClick={()=>{if(confirm('Delete this finding?'))run(()=>api.del(`${url}/research/${f._id}`))}}><Trash2 size={15}/></button></div></div>)}
    </div>}))}/>
-   {adding&&<Modal title="Add a finding" sub="A finding starts unverified. Tick “Verified” once you have checked it against the source." onClose={()=>setAdding(false)} foot={close=><><span className="grow"/><Button kind="outline" type="button" onClick={close}>Cancel</Button><Button loading={busy} type="submit" form="finding-form"><Plus size={15}/> Add finding</Button></>}>
+   {adding&&<Modal title="Add a finding" onClose={()=>setAdding(false)} foot={close=><><span className="grow"/><Button kind="outline" type="button" onClick={close}>Cancel</Button><Button loading={busy} type="submit" form="finding-form"><Plus size={15}/> Add finding</Button></>}>
    <form id="finding-form" onSubmit={add}>{error&&<Notice tone="error" onClose={()=>setError('')}>{error}</Notice>}<div className="form-grid">
     <Field label="Topic" required><select value={form.topic} onChange={e=>setForm({...form,topic:e.target.value})}>{data.topics.map(([k,l])=><option key={k} value={k}>{l}</option>)}</select></Field>
     <TextField label="Retrieved on" type="date" required value={form.retrievedAt} onChange={v=>setForm({...form,retrievedAt:v})}/>

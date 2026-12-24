@@ -152,7 +152,7 @@ export default function InterviewEditor({deal,setDeal,updateFrom,saveAction,busy
  async function saveQuestions(){if(saveConflictRef.current)return;setWarning('');if(askText())return;const body=saveBody(questions,known.current);if(!body.questions.length&&questions.length){setWarning('Enter a question before saving, or remove the empty row.');return}if(submitted)return;setSaving(true);try{const r=await api.patch(`/deals/${deal._id}/interview`,body);if(r.notice)setInfo(r.notice);setDeal(r.deal);load(r.deal);setDirty(false);editing.current=false;setSavedAt(new Date())}catch(e){if(interviewWriteConflict(e))await pauseForConflict(e);else setWarning(e.message)}finally{setSaving(false)}}
  async function approve(){if(saveConflictRef.current)return;setWarning('');if(askText())return;try{const body=saveBody(questions,known.current);if(!body.questions.length){setWarning('Add at least one question before approving.');return}if(dirty){const r=await api.patch(`/deals/${deal._id}/interview`,body);if(r.notice)setInfo(r.notice);setDeal(r.deal);load(r.deal);setDirty(false)}const result=await api.post(`/deals/${deal._id}/interview/approve`);updateFrom(result);load(result.deal)}catch(e){if(interviewWriteConflict(e))await pauseForConflict(e);else setWarning(e.message)}}
  // The AI editing box: its ticked changes are applied to the page like the broker's own edits (and autosaved). It is
- // open in the right pane while the interview can be edited; the ribbon's Edit with AI button reopens it and puts the
+ // open in the right pane while the interview can be edited; the Edit with AI button at the top of the right pane opens it and puts the
  // cursor in it.
  const [aiEdit,setAiEdit]=useState(false);
  const openAi=()=>{setAiEdit(true);setTimeout(()=>frameRef.current?.querySelector('.ai-edit-box textarea')?.focus(),0)};
@@ -356,14 +356,14 @@ export default function InterviewEditor({deal,setDeal,updateFrom,saveAction,busy
    </>}
   </div>};
  return <div className="interview-stack">
-  {/* Concept 06, in one screen: the ribbon (Insert, More, Word, Save, Approve, Edit with AI), a slim
+  {/* Concept 06, in one screen: the ribbon (Insert, More, Word, Save, Approve), a slim
       line of notices, the Navigation pane, the pages, the right pane (Edit with AI, follow-up questions,
       version history, the client, seller-proposed questions), and the bottom bar (pages, Add question at end, the save
       state, REVIEW CIM and SEND INTERVIEW TO CLIENT). Only the pages, the Navigation pane and the right pane scroll. */}
   <div className={'doc-frame'+(aiBusy?' ai-busy':'')} ref={frameRef}>
    <div className="doc-ribbon">
     {!submitted?<><div className="ribbon-group ribbon-insert" role="toolbar" aria-label="Insert after the selected row"><span className="ribbon-label">Insert</span>
-     {INSERTS.map(([kind,label,Icon])=><button type="button" key={kind} className="ribbon-btn" onClick={()=>insert(kind)} disabled={insertOff(kind)} title={insertTitle(kind)} aria-label={label}><Icon size={16}/><span>{label}</span></button>)}</div>
+     {INSERTS.map(([kind,label,Icon])=><button type="button" key={kind} className="ribbon-btn ribbon-icon" onClick={()=>insert(kind)} disabled={insertOff(kind)} title={insertTitle(kind)} aria-label={label}><Icon size={17}/></button>)}</div>
      {ctxTools}</>
      :<div className="ribbon-title"><FileText size={15}/><b>Seller Interview.docx</b></div>}
     <div className="ribbon-end">
@@ -375,8 +375,7 @@ export default function InterviewEditor({deal,setDeal,updateFrom,saveAction,busy
      {!submitted&&!aiBusy&&<label className={'btn outline ribbon-squeeze'+(uploadingAnswers||saveConflict?' disabled':'')} title={withSeller?"The seller sent the completed interview back? Upload it: its answers are filled in as the seller's":"Upload the interview edited in Word, or a completed Word or PDF"}><Upload size={15}/> {uploadingAnswers?'Uploading…':'Upload Word or PDF'}<input type="file" hidden accept=".docx,.pdf" disabled={uploadingAnswers||saveConflict} onChange={uploadAnswers}/></label>}
      <Button kind="outline" className="ribbon-squeeze" onClick={()=>downloadFile(`/deals/${deal._id}/interview.docx`)} title="Download Word"><FileDown size={15}/> Word</Button>
      {!submitted&&<><Button kind="outline" className="ribbon-squeeze" onClick={saveQuestions} disabled={saving||aiBusy||saveConflict} title="Save"><Check size={15}/> Save</Button>
-     <Button onClick={approve} disabled={saving||aiBusy||saveConflict||questionsWithText===0} title={aiBusy?'Wait for the AI suggestions to finish':undefined}><CheckCircle2 size={16}/> Approve</Button>
-     {!aiEdit&&<Button kind="outline" className="ribbon-ai" onClick={openAi} disabled={aiBusy||saveConflict} title="Edit the questions with AI (right pane)"><Sparkles size={15}/> Edit with AI</Button>}</>}
+     <Button onClick={approve} disabled={saving||aiBusy||saveConflict||questionsWithText===0} title={aiBusy?'Wait for the AI suggestions to finish':undefined}><CheckCircle2 size={16}/> Approve</Button></>}
     </div>
    </div>
    <div className="doc-notices">
@@ -463,9 +462,11 @@ export default function InterviewEditor({deal,setDeal,updateFrom,saveAction,busy
     </div>
 
     <aside className="doc-pane" aria-label="Edit with AI and the seller">
-     {aiEdit&&!submitted&&!aiBusy&&!saveConflict&&<Modal title="Edit with AI" sub="The AI proposes changes to the questions; you choose which to apply. It never sees or writes answers." className="ai-edit-modal" onClose={()=>setAiEdit(false)}><AiEditBox dealId={deal._id} rows={questions} activeSection={active} flush={flushEdits} onApply={applyAiEdits} onClose={()=>setAiEdit(false)}/></Modal>}
+     {/* D104: Edit with AI sits at the top of the right pane: a button, and the box itself once opened */}
+     {!submitted&&(aiEdit&&!aiBusy&&!saveConflict?<AiEditBox dealId={deal._id} rows={questions} activeSection={active} flush={flushEdits} onApply={applyAiEdits} onClose={()=>setAiEdit(false)}/>
+      :<Button kind="outline" className="ribbon-ai pane-ai" onClick={openAi} disabled={aiBusy||saveConflict}><Sparkles size={15}/> Edit with AI</Button>)}
      {submitted&&<FollowupPanel deal={deal} setDeal={setDeal}/>}
-     {showVersions&&<Modal title="Version history" sub="Every saved version of the Seller Interview" className="version-modal" onClose={()=>setShowVersions(false)}><VersionHistory deal={deal} submitted={submitted||withSeller} dirty={dirty} aiBusy={aiBusy} onRestored={r=>{updateFrom(r);load(r.deal);setDirty(false);editing.current=false}} onClose={()=>setShowVersions(false)}/></Modal>}
+     {showVersions&&<Modal title="Version history" className="version-modal" onClose={()=>setShowVersions(false)}><VersionHistory deal={deal} submitted={submitted||withSeller} dirty={dirty} aiBusy={aiBusy} onRestored={r=>{updateFrom(r);load(r.deal);setDirty(false);editing.current=false}} onClose={()=>setShowVersions(false)}/></Modal>}
      <EditorialReview deal={deal} updateFrom={updateFrom} locked={aiBusy||submitted||saveConflict} flush={async()=>{if(dirty)await persist()}} onShow={id=>{const i=questions.findIndex(q=>q._id===id);if(i>=0)showQuestion(i)}}/>
      <section className="pane-card client-card" aria-label="Seller">
       <h4><UserRound size={15}/> Seller</h4>
@@ -482,7 +483,7 @@ export default function InterviewEditor({deal,setDeal,updateFrom,saveAction,busy
   {/* Like Word's "Edit Data": a chart's numbers open in their own window, with the chart drawn beside them */}
   {(()=>{const ci=chartData==null?-1:questions.findIndex((q,i)=>rowKey(q,i)===chartData);if(ci<0)return null;const q=questions[ci];
    return <Modal className="chart-data-modal" title={<><ChartColumn size={16}/> Edit data · Chart {numbers[ci]}{q.text?.trim()?`: ${q.text.trim()}`:''}</>}
-    sub="The first column names the bars or points (years, products); each other column is a series of numbers." onClose={()=>setChartData(null)}
+    onClose={()=>setChartData(null)}
     foot={close=><><small className="muted">Changes save automatically.</small><span className="grow"/><Button onClick={close}>Done</Button></>}>
     <div className="chart-data">
      <DataGrid columns={q.columns||[]} answer={q.answer} label={`Chart ${numbers[ci]} data`} minColumns={2} firstHint="The first column names the bars or points (years, products); each other column is a series of numbers." onChange={v=>update(ci,{...v,confirmed:false,source:''})}/>
@@ -515,7 +516,7 @@ function SellerSuggestions({deal,updateFrom}){const [open,setOpen]=useState(fals
  return <section className="pane-card seller-suggestions" aria-label="Seller-proposed additional questions">
   <h4><ListPlus size={15}/> Seller-proposed additional questions</h4>
   <Button kind="outline" onClick={()=>{setError('');setOpen(true)}} aria-haspopup="dialog">{waiting?`Review ${waiting} proposed question${waiting===1?'':'s'}`:`View ${list.length} proposed question${list.length===1?'':'s'}`}</Button>
-  {open&&<Modal className="suggest-modal" title={<><ListPlus size={16}/> Seller-proposed additional questions</>} sub="Questions the seller added at the end of the interview. Approving one adds it, with the seller's answer, to the Seller Additions section." onClose={()=>setOpen(false)}
+  {open&&<Modal className="suggest-modal" title={<><ListPlus size={16}/> Seller-proposed additional questions</>} onClose={()=>setOpen(false)}
    foot={close=><><small className="muted">{list.length} proposed · {waiting?`${waiting} to review`:'all reviewed'}</small><span className="grow"/><Button kind="outline" onClick={close}>Close</Button></>}>
    {error&&<Notice tone="error" onClose={()=>setError('')}>{error}</Notice>}
    <ol className="suggest-list">{list.map(s=><li key={s._id}><div><b>{s.text}</b><p>{s.answer||'No suggested answer'}</p></div>
@@ -539,7 +540,7 @@ function EditorialReview({deal,updateFrom,locked,flush,onShow}){const [open,setO
   {error&&!open&&<Notice tone="error" onClose={()=>setError('')}>{error}</Notice>}
   {list.length>0&&<Button kind="outline" onClick={()=>{setError('');setOpen(true)}} aria-haspopup="dialog">{waiting?`Review ${waiting} finding${waiting===1?'':'s'}`:`View ${list.length} finding${list.length===1?'':'s'}`}</Button>}
   {ed.canRun&&!locked&&!running&&<Button kind="outline" onClick={run} loading={busy==='run'}><ClipboardCheck size={14}/> {ed.state==='off'?'Run editorial review':'Run editorial review again'}</Button>}
-  {open&&<Modal className="suggest-modal" title={<><ClipboardCheck size={16}/> Editorial review</>} sub="The Editor Agent's findings on this interview. Open a question to fix it, then mark the finding Fixed, or dismiss it." onClose={()=>setOpen(false)}
+  {open&&<Modal className="suggest-modal" title={<><ClipboardCheck size={16}/> Editorial review</>} onClose={()=>setOpen(false)}
    foot={close=><><small className="muted">{list.length} finding{list.length===1?'':'s'} · {waiting?`${waiting} open`:'all handled'}</small><span className="grow"/><Button kind="outline" onClick={close}>Close</Button></>}>
    {error&&<Notice tone="error" onClose={()=>setError('')}>{error}</Notice>}
    <ol className="suggest-list editorial-list">{list.map(f=><li key={f._id}><div>

@@ -65,9 +65,9 @@ export default function Listings({deal,updateFrom,saveAction,busy,go}){const [l,
    <div className="step-main">
     <AttentionList><StaleBanner entry={deal.validity?.cim} label="The approved CIM" go={go}/>{!cimStale&&approved&&<StaleBanner entry={deal.validity?.listing} label="The approved listing content"/>}</AttentionList>
     {notice&&!quietAi&&!(approved&&notice.tone==='info'&&!notice.busy)&&<StepAlert tone={notice.tone} busy={notice.busy} title={notice.title} testId="listing-writer">{notice.text}{notice.tone==='error'&&canGenerate?' Press Try again above when it is fixed.':''}</StepAlert>}
-    <Pane show={part==='marketplace'}><div className="doc-sheet listing-sheet">
+    <Pane show={part==='marketplace'}><div className="doc-sheet listing-sheet fill">
      <h4 className="pane-title">Marketplace Content — BizBuySell & third-party websites</h4><TextField label="Marketplace description" rows={16} value={l.marketplace} onChange={v=>change('marketplace',v)} maxLength={4000} wide disabled={writing}/></div>
-     {comparing&&deal.listings.relaunchCompare&&<Modal title="Comparison with the previous launch" sub="Relaunch copy must be materially re-worded (below 60% similar) and use only figures found in the verified sources." className="relaunch-modal" onClose={()=>setComparing(false)}><RelaunchCompare data={deal.listings.relaunchCompare}/></Modal>}
+     {comparing&&deal.listings.relaunchCompare&&<Modal title="Comparison with the previous launch" className="relaunch-modal" onClose={()=>setComparing(false)}><RelaunchCompare data={deal.listings.relaunchCompare}/></Modal>}
     </Pane>
     <Pane show={part==='overview'}><div className="doc-sheet"><h4 className="pane-title">Company Overview — brokerage website</h4><p className="muted">Written differently from the Marketplace description (it must be less than 40% similar). Sections marked * are required; the others are used when they apply.</p>
      <div className="overview-grid">{sections.map(s=><div key={s.key} className={['intro','summary','brokerTakeaways'].includes(s.key)?'ov-wide':''}><TextField label={sectionLabel(s)} required={s.required} value={l.overview?.[s.key]||''} onChange={v=>overview(s.key,v)} rows={4} wide disabled={writing}/><small className="muted ov-count">{(l.overview?.[s.key]||'').length} characters</small></div>)}</div></div></Pane>

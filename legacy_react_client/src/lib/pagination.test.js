@@ -1,7 +1,21 @@
 // node --test: which page numbers the pager shows (the first, the last, the current one and its neighbours).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {pageWindow} from './pagination.js';
+import {pageWindow, allPages} from './pagination.js';
+
+test('allPages gathers a server list page by page until it has every row (D104)', async () => {
+  const rows = Array.from({length: 120}, (_, i) => i), asked = [];
+  const got = await allPages(async page => { asked.push(page); return {total: rows.length, rows: rows.slice((page - 1) * 50, page * 50)}; });
+  assert.deepEqual(got, {total: 120, rows});
+  assert.deepEqual(asked, [1, 2, 3]);
+});
+
+test('allPages stops on an empty page and on a list that fits one page', async () => {
+  assert.deepEqual(await allPages(async () => ({total: 10, rows: []})), {total: 10, rows: []});
+  let calls = 0;
+  assert.deepEqual(await allPages(async () => { calls += 1; return {total: 2, rows: ['a', 'b']}; }), {total: 2, rows: ['a', 'b']});
+  assert.equal(calls, 1);
+});
 
 test('a short list shows every page', () => {
   assert.deepEqual(pageWindow(1, 5), [1, 2, 3, 4, 5]);

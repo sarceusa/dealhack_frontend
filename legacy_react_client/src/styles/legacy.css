@@ -912,7 +912,7 @@ details.side-card>summary{cursor:pointer;font-weight:700;list-style:none}details
 /* Edit with AI and Version history open as modals: their own headers are the modal's */
 .ai-edit-modal{width:min(760px,94vw)}.ai-edit-modal .ai-edit-head{display:none}.version-modal{width:min(1000px,94vw)}.version-modal .version-panel>.panel-heading{display:none}
 /* Details open in a window over the list (no panel under the table with its own scrollbar) */
-.email-modal{width:min(1000px,94vw)}.email-modal .email-frame{display:block;width:100%;height:1200px;border:1px solid var(--line,#e3eaf0);border-radius:8px;margin-top:12px;background:#fff}.listing-version-modal{width:min(900px,94vw)}
+.email-modal{width:min(1000px,94vw)}.email-modal .email-frame{display:block;width:100%;height:160px;min-height:0;border:1px solid var(--line,#e3eaf0);border-radius:8px;margin-top:12px;background:#fff}.listing-version-modal{width:min(900px,94vw)}
 /* No box scrolls inside a page or a window: lists grow with the page (or the window) */
 .folders-list{max-height:none;overflow:visible}.modal .version-view,.modal .ai-edit-list,.modal .version-pages{max-height:none;overflow:visible}
 /* One pager under every list: Previous, page numbers, Next, together in the middle */
