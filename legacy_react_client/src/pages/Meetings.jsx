@@ -45,7 +45,7 @@ export default function Meetings(){
  const skippedList=(data.skippedCalls||[]).map(c=>`${c.title}${c.startedAt?` · ${dateTime(c.startedAt)}`:''}`).join('\n');
  const counts=Object.fromEntries(LEGEND.map(([k])=>[k,calendarEvents(data.meetings,data.bookings).filter(e=>e.state===k).length]));
  return <div className="meetings-page gcal-page">
-  {error&&<Notice tone="error" onClose={()=>setError('')}>{error}</Notice>}{notice&&<Notice tone="success" onClose={()=>setNotice('')}>{notice}</Notice>}
+  {error&&<Notice tone="error" onClose={()=>setError('')}>{error}</Notice>}{notice&&<Notice tone="success" toast onClose={()=>setNotice('')}>{notice}</Notice>}
   <div className="gcal">
    <aside className="gcal-side">
     <Button className="gcal-create" onClick={()=>schedule(anchor>=today?anchor:today)}><Plus size={18}/> Schedule</Button>
