@@ -16,13 +16,13 @@ import {TitleBlock,RunningFooter,SectionHeading,TableHead,Caption,captionLabel,S
 const MIN_NA_REASON=3;
 const THANK_YOU='Thank you. Your completed Seller Interview has been submitted to your broker for further processing. No additional action is required at this time.';
 
-// Same rule as the server (interviews/services.question_issue): prefilled answers count once confirmed,
-// and Not applicable needs a short reason.
+// Same rule as the server (interviews/services.question_issue): what the seller wrote counts as it is, a suggestion
+// once confirmed, and Not applicable needs a short reason.
 function issueOf(q){
   if(q.required===false||!isAnswerable(q.kind))return null;
   if(q.notApplicable)return (q.naReason||'').trim().length>=MIN_NA_REASON?null:'Not applicable needs a reason';
   if(!q.answer?.trim())return 'Needs an answer';
-  return q.confirmed?null:'Answer not confirmed yet';
+  return q.confirmed||q.own?null:'Suggested answer not confirmed yet';
 }
 function count(list){const required=list.filter(q=>q.required!==false&&isAnswerable(q.kind));return {total:required.length,complete:required.filter(q=>!issueOf(q)).length}}
 // Only the rows the seller changed since the last save are sent, so a page left open never writes back answers the
@@ -55,13 +55,13 @@ export default function SellerPortal(){
   const {token}=useParams();
   const [interview,setInterview]=useState(null),[answers,setAnswers]=useState([]),[error,setError]=useState(''),[notice,setNotice]=useState('');
   const [saving,setSaving]=useState(false),[dirty,setDirty]=useState(false),[done,setDone]=useState(false);
-  const [suggestion,setSuggestion]=useState({text:'',answer:''}),[upload,setUpload]=useState(null),[outstanding,setOutstanding]=useState(null),[finishing,setFinishing]=useState(false);
+  const [suggestion,setSuggestion]=useState({text:'',answer:''}),[upload,setUpload]=useState(null),[outstanding,setOutstanding]=useState(null),[needed,setNeeded]=useState(Infinity),[finishing,setFinishing]=useState(false);
   const [started,setStarted]=useState(()=>!!localStorage.getItem(startedKey(token))),[target,setTarget]=useState(null),[adding,setAdding]=useState(null);
-  const listRef=useRef(null),finishRef=useRef(null),deskRef=useRef(null),seeded=useRef({}),blockEdits=useRef({}),blockTimers=useRef({}),touched=useRef(new Set());
+  const listRef=useRef(null),finishRef=useRef(null),deskRef=useRef(null),at=useRef(null),blockEdits=useRef({}),blockTimers=useRef({}),touched=useRef(new Set());
   const changed=list=>{const ids=new Set(touched.current);return {ids,body:payload(list.filter(q=>ids.has(q.id)))}};
   const sent=ids=>ids.forEach(id=>touched.current.delete(id));
 
-  useEffect(()=>{api.get(`/seller/${token}`).then(r=>{setInterview(r.interview);setAnswers(r.interview.questions.map(q=>({...q})));seeded.current=Object.fromEntries(r.interview.questions.map(q=>[q.id,q.answer||'']));if(r.interview.status==='submitted')setDone(true)}).catch(e=>setError(e.message))},[token]);
+  useEffect(()=>{api.get(`/seller/${token}`).then(r=>{setInterview(r.interview);setAnswers(r.interview.questions.map(q=>({...q})));if(r.interview.status==='submitted')setDone(true)}).catch(e=>setError(e.message))},[token]);
 
   const progress=count(answers);
   const layoutKey=answers.map(q=>q.id).join();
@@ -95,33 +95,35 @@ export default function SellerPortal(){
     ?<Picture key={q.id} q={q} token={token}/>
     :!isAnswerable(q.kind)
     ?<p className="wb-fig wb-fig-note" id={`seller-q-${q.id}`} key={q.id}>{q.text}</p>
-    :<Question key={q.id} q={q} n={numbers[q.id]} issue={issueOf(q)} isTarget={target===q.id} suggested={!!q.answer&&q.answer===seeded.current[q.id]&&!q.confirmed}
-        onTag={goNext} onFocus={()=>setTarget(t=>issueOf(q)?q.id:t)} update={(k,v)=>update(q.id,k,v)} onDone={()=>advance(q.id)}
+    :<Question key={q.id} q={q} n={numbers[q.id]} issue={issueOf(q)} isTarget={target===q.id} suggested={!!q.answer?.trim()&&!q.own&&!q.confirmed}
+        onTag={goNext} onFocus={()=>{at.current=q.id;setTarget(t=>issueOf(q)?q.id:t)}} onLeave={()=>{if(target===q.id&&!issueOf(q))advance(q.id)}} update={(k,v)=>update(q.id,k,v)} onDone={()=>advance(q.id)}
         onAdd={canAddAfter(q)?(kind,file)=>addBlock(q.id,kind,file):null} adding={adding===q.id}/>};
   const complete=progress.total>0&&progress.complete===progress.total;
 
-  const update=(id,k,v)=>{touched.current.add(id);setAnswers(x=>x.map(q=>q.id===id?{...q,[k]:v,...(k==='answer'?{confirmed:false,notApplicable:false}:{}),...(k==='notApplicable'&&v?{confirmed:false}:{})}:q));setDirty(true);setOutstanding(o=>o?o.filter(x=>x.id!==id):o)};
+  const update=(id,k,v)=>{touched.current.add(id);setAnswers(x=>x.map(q=>q.id===id?{...q,[k]:v,...(k==='answer'?{own:true,confirmed:!!v.trim(),notApplicable:false}:{}),...(k==='notApplicable'&&v?{confirmed:false}:{})}:q));setDirty(true);setOutstanding(o=>o?o.filter(x=>x.id!==id):o)};
   const save=async()=>{if(!dirty||saving)return;setSaving(true);setError('');try{const {ids,body}=changed(answers);const r=await api.patch(`/seller/${token}/answers`,body);sent(ids);setInterview(r.interview);setDirty(touched.current.size>0)}catch(e){setError(e.message)}finally{setSaving(false)}};
   useEffect(()=>{if(!dirty)return;const t=setTimeout(()=>{save().catch(()=>{})},1200);return ()=>clearTimeout(t)},[answers,dirty]);
 
-  // The NEXT tag sits on the target question; once that question is complete it moves on (without scrolling).
+  // The NEXT tag sits on the target question; once that question is complete and the seller has left it, the tag moves
+  // on (without scrolling). `at`: the question the seller is at, so NEXT goes to the tag first when it is elsewhere.
   const nextAfter=id=>{const at=answers.findIndex(q=>q.id===id);const later=answers.slice(at+1).find(q=>issueOf(q));return later||answers.find(q=>q.id!==id&&issueOf(q))||null};
-  useEffect(()=>{if(!started||!target)return;const q=answers.find(x=>x.id===target);if(q&&!issueOf(q))setTarget(nextAfter(target)?.id||null)},[answers]);
-  const show=(id,focus=true)=>{setTarget(id);requestAnimationFrame(()=>{const el=document.getElementById(`seller-q-${id}`);if(!el)return;el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.add('sv-flash');setTimeout(()=>el.classList.remove('sv-flash'),1400);if(focus)setTimeout(()=>el.querySelector('textarea:not(:disabled),input:not([type=checkbox]):not(:disabled),.sv-confirm')?.focus({preventScroll:true}),350)})};
-  const goNext=()=>{const next=target?nextAfter(target)||open[0]:open[0];
+  useEffect(()=>{if(!started||!target)return;const q=answers.find(x=>x.id===target);if(q&&!issueOf(q)&&!document.getElementById(`seller-q-${target}`)?.contains(document.activeElement))setTarget(nextAfter(target)?.id||null)},[answers]);
+  const show=(id,focus=true)=>{at.current=id;setTarget(id);requestAnimationFrame(()=>{const el=document.getElementById(`seller-q-${id}`);if(!el)return;el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.add('sv-flash');setTimeout(()=>el.classList.remove('sv-flash'),1400);if(focus)setTimeout(()=>el.querySelector('textarea:not(:disabled),input:not([type=checkbox]):not(:disabled),.sv-confirm')?.focus({preventScroll:true}),350)})};
+  const goNext=()=>{const tagged=target!==at.current&&open.find(q=>q.id===target);const next=tagged||(target?nextAfter(target)||open[0]:open[0]);
     if(next){show(next.id);return}setTarget(null);finishRef.current?.scrollIntoView({behavior:'smooth',block:'center'});finishRef.current?.focus({preventScroll:true})};
-  const advance=id=>{const next=nextAfter(id);if(next)setTarget(next.id)};
+  const advance=id=>setTarget(nextAfter(id)?.id||null);
   function start(){localStorage.setItem(startedKey(token),'1');setStarted(true);const first=open[0];if(first)setTimeout(()=>show(first.id),60)}
 
-  // FINISH DOCUMENT is always clickable: with anything outstanding it lists what is left instead of submitting.
-  async function finish(){
+  // FINISH DOCUMENT is always clickable: with anything outstanding it lists what is left instead of submitting. From half
+  // of the required questions on, the list offers to finish without them (withOpen).
+  async function finish(withOpen=false){
     setError('');setFinishing(true);
     try{
       await saveAll();
-      const r=await api.post(`/seller/${token}/submit`);
+      const r=await api.post(`/seller/${token}/submit`,withOpen?{finishNow:true}:{});
       setOutstanding(null);setDone(true);setInterview(r.interview);window.scrollTo({top:0,behavior:'smooth'});
     }catch(e){
-      if(e.status===409&&e.data?.outstanding){setOutstanding(e.data.outstanding);setStarted(true);setTimeout(()=>listRef.current?.scrollIntoView({behavior:'smooth',block:'center'}),50)}
+      if(e.status===409&&e.data?.outstanding){setOutstanding(e.data.outstanding);setNeeded(e.data.needed??Infinity);setStarted(true);setTimeout(()=>listRef.current?.scrollIntoView({behavior:'smooth',block:'center'}),50)}
       else setError(e.message);
     }finally{setFinishing(false)}
   }
@@ -133,7 +135,7 @@ export default function SellerPortal(){
     clearTimeout(blockTimers.current[id]);blockTimers.current[id]=setTimeout(()=>flushBlock(id),900)};
   const saveAll=async()=>{await Promise.all(Object.keys(blockEdits.current).map(flushBlock));
     if(dirty){const {ids,body}=changed(answers);const r=await api.patch(`/seller/${token}/answers`,body);sent(ids);setInterview(r.interview);setDirty(touched.current.size>0)}};
-  const adopt=r=>{r.interview.questions.forEach(q=>{if(!(q.id in seeded.current))seeded.current[q.id]=q.answer||''});setInterview(r.interview);setAnswers(x=>withServerRows(x,r.interview.questions))};
+  const adopt=r=>{setInterview(r.interview);setAnswers(x=>withServerRows(x,r.interview.questions))};
   async function addBlock(after,kind,file){setError('');setNotice('');setAdding(after);
     try{await saveAll();
       const r=file?await uploadFile(`/seller/${token}/blocks`,file,null,{after,kind}):await api.post(`/seller/${token}/blocks`,{after,kind});
@@ -146,12 +148,12 @@ export default function SellerPortal(){
   async function uploadDoc(){if(!upload)return;setError('');try{await uploadFile(`/seller/${token}/files`,upload);setUpload(null);setNotice('Supporting file uploaded successfully.')}catch(e){setError(e.message)}}
   const word=()=>downloadFile(`/seller/${token}/interview.docx`);
   // Method 2: the seller fills the downloaded Word file and uploads it; its Seller Response column fills the fields.
-  async function importWord(file,confirmed){setError('');setNotice('');
+  async function importWord(file){setError('');setNotice('');
     await saveAll();
-    const r=await uploadFile(`/seller/${token}/import`,file,null,{confirm:confirmed?'1':'0'});
+    const r=await uploadFile(`/seller/${token}/import`,file);
     touched.current.clear();setInterview(r.interview);setAnswers(r.interview.questions.map(q=>({...q})));setOutstanding(null);
     if(!started){localStorage.setItem(startedKey(token),'1');setStarted(true)}
-    setNotice(`${r.imported?`${r.imported} answer${r.imported===1?'':'s'} updated from your document`:'Your document matches the current answers; nothing changed'}${r.unmatched?` · ${r.unmatched} row${r.unmatched===1?'':'s'} not matched to a question`:''}${r.missing?` · ${r.missing} question${r.missing===1?' was':'s were'} not in your document (an older copy?): answer ${r.missing===1?'it':'them'} on this page`:''}.${confirmed?'':' Press Confirm on each answer, or upload again with the confirmation ticked.'}`);
+    setNotice(`${r.imported?`${r.imported} answer${r.imported===1?'':'s'} updated from your document`:'Your document matches the current answers; nothing changed'}${r.unmatched?` · ${r.unmatched} row${r.unmatched===1?'':'s'} not matched to a question`:''}${r.missing?` · ${r.missing} question${r.missing===1?' was':'s were'} not in your document (an older copy?): answer ${r.missing===1?'it':'them'} on this page`:''}.`);
     window.scrollTo({top:0,behavior:'smooth'})}
 
   const uploadCard=<><h3>Upload supporting files</h3><p className="muted">Financial statements, spreadsheets, images or other documents (up to 25 MB each).</p><div className="file-uploader"><input type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.png,.jpg,.jpeg" onChange={e=>setUpload(e.target.files?.[0]||null)}/><Button kind="outline" disabled={!upload} onClick={uploadDoc}><Upload size={15}/> Upload file</Button></div></>;
@@ -160,7 +162,7 @@ export default function SellerPortal(){
   const active=interview&&!done&&started;
   const hasRail=active&&answers.length>0&&vw>=RAIL,hasSide=hasRail&&vw>=SIDE;
   const current=(answers.find(q=>q.id===target)?.section)||null;
-  const left=progress.total-progress.complete;
+  const left=progress.total-progress.complete,canFinish=progress.complete>=needed;
 
   return <div className="seller-app sv">
     <header className={'sv-bar'+(active?' active':'')}>
@@ -175,14 +177,14 @@ export default function SellerPortal(){
         <div className="sv-bar-progress"><div className="sv-bar-count"><b>{progress.complete} of {progress.total}</b> required complete<span className={'sv-save'+(dirty||saving?' busy':'')}>{saveLabel}</span></div><div className="sv-meter"><span style={{width:`${pct}%`}}/></div></div>
         <div className="sv-bar-actions">
           {!hasRail&&sections.length>1&&<details className="sv-sections"><summary title="Sections"><ListChecks size={15}/><span className="sv-hide-sm">Sections</span><ChevronDown size={14}/></summary><div className="sv-sections-list">{sections.map((s,i)=><button type="button" key={s.name} onClick={e=>{e.currentTarget.closest('details').open=false;document.getElementById(`seller-s-${i+1}`)?.scrollIntoView({behavior:'smooth',block:'start'})}}><span>{i+1}. {s.name}</span><b className={s.done===s.total?'ok':''}>{s.done===s.total?<Check size={13}/>:`${s.done}/${s.total}`}</b></button>)}</div></details>}
-          {!hasSide&&<details className="sv-sections sv-upload-pop"><summary title="Upload your completed Word or PDF"><FileUp size={15}/><span className="sv-hide-sm">Upload Word or PDF</span><ChevronDown size={14}/></summary><div className="sv-sections-list"><WordUpload onUpload={async(f,c)=>{await importWord(f,c);document.querySelector('.sv-upload-pop')?.removeAttribute('open')}} onDownload={word}/></div></details>}
-          <span ref={finishRef} tabIndex={-1} className="sv-finish-wrap"><Button kind={complete?'mint':'primary'} className={'sv-finish'+(complete?' ready':'')} loading={finishing} disabled={progress.total===0} onClick={finish}><CheckCircle2 size={16}/> FINISH DOCUMENT</Button></span>
+          {!hasSide&&<details className="sv-sections sv-upload-pop"><summary title="Upload your completed Word or PDF"><FileUp size={15}/><span className="sv-hide-sm">Upload Word or PDF</span><ChevronDown size={14}/></summary><div className="sv-sections-list"><WordUpload onUpload={async f=>{await importWord(f);document.querySelector('.sv-upload-pop')?.removeAttribute('open')}} onDownload={word}/></div></details>}
+          <span ref={finishRef} tabIndex={-1} className="sv-finish-wrap"><Button kind={complete?'mint':'primary'} className={'sv-finish'+(complete?' ready':'')} loading={finishing} disabled={progress.total===0} onClick={()=>finish()}><CheckCircle2 size={16}/> FINISH DOCUMENT</Button></span>
         </div>
       </div>}
     </header>
 
     <main className={'sv-main'+(hasRail?' wide':'')}>{!interview&&!error?<Loading/>:<>{interview&&<>
-      {done?<div className="seller-done sv-paper" data-testid="seller-done"><CheckCircle2 size={46}/><h2>Interview submitted</h2><p>{THANK_YOU}</p><Button kind="outline" onClick={word}><FileDown size={16}/> Download a copy (Word)</Button></div>
+      {done?<div className="seller-done sv-paper" data-testid="seller-done"><CheckCircle2 size={46}/><h2>{interview.completedByBroker?'Interview completed':'Interview submitted'}</h2><p>{interview.completedByBroker?'Your broker has completed this interview with you. To add or change something, please contact your broker.':THANK_YOU}</p><Button kind="outline" onClick={word}><FileDown size={16}/> Download a copy (Word)</Button></div>
       :!started?<div className="sv-paper sv-welcome">
         <span className="eyebrow">{interview.brand} · SELLER INTERVIEW</span>
         <h1>Please review and complete your Seller Interview</h1>
@@ -193,7 +195,7 @@ export default function SellerPortal(){
           <div className="sv-method"><span className="sv-method-no">2</span><h3>Upload your completed document</h3><p>Already filled in the Word file? Upload it, as Word or saved as PDF.</p><WordUpload onUpload={importWord} onDownload={word} only="upload"/></div>
           <div className="sv-method"><span className="sv-method-no">3</span><h3>Download the Word file</h3><p>Fill it in offline, then come back and upload it.</p><WordUpload onUpload={importWord} onDownload={word} only="download"/></div>
         </div>
-        <p className="sv-lead">You can mix these, leave and come back any time with the same secure link, and press <b>FINISH DOCUMENT</b> when every required question is complete.</p>
+        <p className="sv-lead">You can mix these, leave and come back any time with the same secure link, and press <b>FINISH DOCUMENT</b> when you are done.</p>
       </div>
       :<><div className={'sv-layout'+(hasRail?' has-rail':'')+(hasSide?' has-side':'')}>
         {hasRail&&<aside className="sv-rail" aria-label="Sections">
@@ -205,7 +207,8 @@ export default function SellerPortal(){
         </aside>}
         <div className="sv-center">
         {error&&<Notice tone="error">{error}</Notice>}{notice&&<Notice tone="success" onClose={()=>setNotice('')}>{notice}</Notice>}
-        {outstanding&&outstanding.length>0&&<div className="sv-paper sv-outstanding" ref={listRef} data-testid="seller-outstanding"><h3><AlertTriangle size={17}/> {outstanding.length} required question{outstanding.length===1?'':'s'} still to complete</h3><p className="muted">Complete these and press FINISH DOCUMENT again, or use the yellow NEXT tag to go through them one by one.</p><ol>{outstanding.slice(0,12).map(o=><li key={o.id}><a href={`#seller-q-${o.id}`} onClick={e=>{e.preventDefault();show(o.id)}}>Question {numbers[o.id]||o.number}: {o.text}</a><small>{o.section} · {o.reason}</small></li>)}</ol>{outstanding.length>12&&<p className="muted">…and {outstanding.length-12} more.</p>}</div>}
+        {outstanding&&outstanding.length>0&&<div className="sv-paper sv-outstanding" ref={listRef} data-testid="seller-outstanding"><h3><AlertTriangle size={17}/> {outstanding.length} required question{outstanding.length===1?'':'s'} still to complete</h3><p className="muted">{canFinish?'Answer them now, or finish without them: your broker sees which ones are open and may ask you later.':`Complete these and press FINISH DOCUMENT again.${needed<progress.total?` From ${needed} of ${progress.total} on, you can also finish without the rest.`:''}`}</p><ol>{outstanding.slice(0,12).map(o=><li key={o.id}><a href={`#seller-q-${o.id}`} onClick={e=>{e.preventDefault();show(o.id)}}>Question {numbers[o.id]||o.number}: {o.text}</a><small>{o.section} · {o.reason}</small></li>)}</ol>{outstanding.length>12&&<p className="muted">…and {outstanding.length-12} more.</p>}
+          {canFinish&&<Button kind="outline" loading={finishing} onClick={()=>finish(true)}>Finish without {outstanding.length===1?'it':'them'}</Button>}</div>}
         {answers.length===0?<div className="sv-paper"><p className="muted">The broker is preparing your questionnaire. No questions are available yet.</p></div>
         :<div className="sv-desk wb" ref={deskRef} style={workbookStyle(book)} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))remeasure(n=>n+1)}}>{pages.map(page=><div className={`doc-page sv-page wb-page wb-page-${page.kind}`} key={page.number} data-page={page.number}>
           <div className="wb-body">
@@ -228,7 +231,7 @@ export default function SellerPortal(){
             <div>{uploadCard}</div>
           </div>
           </details>
-          <div className="sv-doc-end"><div><b>{complete?'Everything is complete.':`${progress.total-progress.complete} required question${progress.total-progress.complete===1?'':'s'} left`}</b><small>{complete?'Press FINISH DOCUMENT to send the interview to your broker.':'FINISH DOCUMENT lists anything still outstanding.'}</small></div><Button kind={complete?'mint':'primary'} loading={finishing} disabled={progress.total===0} onClick={finish}><CheckCircle2 size={16}/> FINISH DOCUMENT</Button></div>
+          <div className="sv-doc-end"><div><b>{complete?'Everything is complete.':`${progress.total-progress.complete} required question${progress.total-progress.complete===1?'':'s'} left`}</b><small>{complete?'Press FINISH DOCUMENT to send the interview to your broker.':'FINISH DOCUMENT lists anything still outstanding.'}</small></div><Button kind={complete?'mint':'primary'} loading={finishing} disabled={progress.total===0} onClick={()=>finish()}><CheckCircle2 size={16}/> FINISH DOCUMENT</Button></div>
         </div>
         </div>
         {hasSide&&<aside className="sv-side">
@@ -281,9 +284,10 @@ function measurePages(answers){
 
 // One question as a row of the Word table: question on the left, the DocuSign-style field on the right.
 // Required and incomplete fields are yellow; the target row carries the NEXT tag in the page margin.
-function Question({q,n,issue,isTarget,suggested,onTag,onFocus,update,onDone,onAdd,adding}){
+function Question({q,n,issue,isTarget,suggested,onTag,onFocus,onLeave,update,onDone,onAdd,adding}){
   const ref=useFitHeight(q.answer,40),naRef=useRef(null);
   const required=q.required!==false;
+  const leave=e=>{if(!e.currentTarget.contains(e.relatedTarget))onLeave()};
   const confirm=()=>{update('confirmed',!q.confirmed);if(!q.confirmed)onDone()};
   const field=q.notApplicable?<div className="sv-na">
       <label><span>N/A — please say why</span><input ref={naRef} value={q.naReason||''} onChange={e=>update('naReason',e.target.value)} onBlur={()=>{if((q.naReason||'').trim().length>=MIN_NA_REASON)onDone()}} placeholder="For example: we have no employees"/></label>
@@ -297,18 +301,18 @@ function Question({q,n,issue,isTarget,suggested,onTag,onFocus,update,onDone,onAd
   const label=suggested&&!q.notApplicable&&<span className="wb-label" title="Drafted from information you already shared with your broker: please check, edit and confirm">{SUGGESTED_LABEL}</span>;
   const actions=(!q.notApplicable||onAdd)&&<div className="sv-q-actions">
     {onAdd&&<AddBlock onAdd={onAdd} busy={adding}/>}
-    {!q.notApplicable&&q.answer?.trim()&&<button type="button" className={'sv-confirm'+(q.confirmed?' on':'')} onClick={confirm}>{q.confirmed?<><Check size={13}/> Confirmed</>:'Confirm'}</button>}
+    {!q.notApplicable&&!q.own&&q.answer?.trim()&&<button type="button" className={'sv-confirm'+(q.confirmed?' on':'')} onClick={confirm}>{q.confirmed?<><Check size={13}/> Confirmed</>:'Confirm'}</button>}
     {!q.notApplicable&&q.allowNa!==false&&<button type="button" className="sv-na-link" onClick={()=>{update('notApplicable',true);setTimeout(()=>naRef.current?.focus(),30)}}>N/A</button>}
   </div>;
   const tag=isTarget&&<button type="button" className="sv-tag" onClick={onTag}>NEXT</button>;
   // A table or chart to fill in: a full-width block with its caption ("Table 1.10 · …"), as in the Word file.
-  if(isTabular(q.kind))return <div className={`sv-row wb-fig wb-fig-${q.kind}`+state} id={`seller-q-${q.id}`} onFocus={onFocus}>
+  if(isTabular(q.kind))return <div className={`sv-row wb-fig wb-fig-${q.kind}`+state} id={`seller-q-${q.id}`} onFocus={onFocus} onBlur={leave}>
     {tag}
     <Caption label={captionLabel(q.kind,n)} after={status}>{q.text}</Caption>
     {q.kind==='chart'&&<p className="wb-fig-label">Chart: {CHART_LABELS[chartTypeOf(q.chartType)]}</p>}
     {label}<div className="sv-fieldbox">{field}</div>{actions}
   </div>;
-  return <div className={'doc-row sv-row wb-row'+state} id={`seller-q-${q.id}`} onFocus={onFocus}>
+  return <div className={'doc-row sv-row wb-row'+state} id={`seller-q-${q.id}`} onFocus={onFocus} onBlur={leave}>
     {tag}
     <div className="doc-cell sv-qcell wb-q"><span className="wb-num">{n}</span><p>{q.text}{status}</p></div>
     <div className="doc-cell sv-acell wb-a">{label}<div className="sv-fieldbox">{field}</div>{actions}</div>
@@ -354,20 +358,19 @@ function SellerBlock({q,n,token,onChange,onAnswer,onRemove}){
   </div>;
 }
 
-// Method 2: download the Word document, fill the Seller Response column, upload it with an accuracy confirmation.
+// Method 2: download the Word document, fill the Seller Response column, upload it.
 // only: 'upload' or 'download' shows that half alone (the welcome's separate choices).
 function WordUpload({onUpload,onDownload,only}){
-  const [confirmed,setConfirmed]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(''),[last,setLast]=useState('');
+  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[last,setLast]=useState('');
   const picker=useRef(null);
   // One click: the button opens the file picker and the chosen .docx or .pdf uploads straight away.
-  const send=async file=>{if(!file)return;setBusy(true);setError('');setLast(file.name);try{await onUpload(file,confirmed)}catch(e){setError(e.message)}finally{setBusy(false);if(picker.current)picker.current.value=''}};
+  const send=async file=>{if(!file)return;setBusy(true);setError('');setLast(file.name);try{await onUpload(file)}catch(e){setError(e.message)}finally{setBusy(false);if(picker.current)picker.current.value=''}};
   return <div className="sv-word-upload">
     <div className="sv-word-actions">
       {only!=='upload'&&<Button kind="outline" onClick={onDownload}><FileDown size={15}/> Download Word</Button>}
       {only!=='download'&&<Button loading={busy} onClick={()=>picker.current?.click()}>{!busy&&<FileUp size={15}/>} {busy?'Uploading…':'Upload Word or PDF'}</Button>}
       <input ref={picker} type="file" accept=".docx,.pdf" hidden onChange={e=>send(e.target.files?.[0])}/>
     </div>
-    {only!=='download'&&<label className="checkbox-row sv-word-confirm"><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/> I confirm the answers in my document are accurate</label>}
     {error&&<Notice tone="error" onClose={()=>setError('')}>{error}</Notice>}{!error&&last&&!busy&&<small className="muted">Last upload: {last}</small>}
   </div>;
 }

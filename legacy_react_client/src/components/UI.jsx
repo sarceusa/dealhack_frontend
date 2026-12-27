@@ -12,23 +12,29 @@ export function Notice({children,tone='info',onClose,toast,inline,action}){const
  const float=!inline&&(toast||tone==='error');
  const [closed,setClosed]=useState(false),anchor=useRef(null),[host,setHost]=useState(null),[paused,setPaused]=useState(false);
  useLayoutEffect(()=>{if(float)setHost(placeLayer(toastLayer(anchor.current?.closest('dialog')||openModal()||document.body)))},[float]);
+ // It keeps its place on the page that is open now: an action may end on another step, with other bars.
+ useEffect(()=>{if(!host||closed)return;const timer=setInterval(()=>placeLayer(host),200);return()=>clearInterval(timer)},[host,closed]);
  const close=onClose||(()=>setClosed(true));
  const closeRef=useRef(close);closeRef.current=close;
  // The time left before it hides; pointing at it (or focusing its buttons) pauses the countdown, as the bar shows.
  const life=tone==='error'?10000:5000,left=useRef(life);
- useEffect(()=>{if(!float||closed||paused)return;const start=Date.now(),timer=setTimeout(()=>closeRef.current(),left.current);return()=>{clearTimeout(timer);left.current=Math.max(0,left.current-(Date.now()-start))}},[float,closed,paused]);
+ // Another message in the same place (one upload after another) is a new notice: it opens again with its full time.
+ const text=typeof children==='string'?children:'';
+ useEffect(()=>{left.current=life;setClosed(false)},[text,life]);
+ useEffect(()=>{if(!float||closed||paused)return;const start=Date.now(),timer=setTimeout(()=>closeRef.current(),left.current);return()=>{clearTimeout(timer);left.current=Math.max(0,left.current-(Date.now()-start))}},[float,closed,paused,text]);
  const hold=float?{onMouseEnter:()=>setPaused(true),onMouseLeave:()=>setPaused(false),onFocus:()=>setPaused(true),onBlur:()=>setPaused(false)}:{};
  const message=float?<div className="toast-body"><span>{breakable(children)}</span>{action&&<div className="toast-actions">{action}</div>}</div>:<><span className="notice-text">{children}</span>{action&&<span className="notice-action">{action}</span>}</>;
  const icon=float?<span className="toast-icon"><Icon size={16}/></span>:<Icon size={17}/>;
- const box=<div className={'notice '+tone+(float?' toast':'')+(paused?' paused':'')} role={tone==='error'?'alert':'status'} {...hold}>{icon}{message}{(onClose||float)&&<button type="button" className="plain" onClick={close} aria-label="Close"><X size={16}/></button>}{float&&<i className="toast-time" style={{animationDuration:life+'ms'}} aria-hidden="true"/>}</div>;
+ const box=<div className={'notice '+tone+(float?' toast':'')+(paused?' paused':'')} role={tone==='error'?'alert':'status'} {...hold}>{icon}{message}{(onClose||float)&&<button type="button" className="plain" onClick={close} aria-label="Close"><X size={16}/></button>}{float&&<i key={text} className="toast-time" style={{animationDuration:life+'ms'}} aria-hidden="true"/>}</div>;
  if(!float)return box;
  return <><span ref={anchor} hidden/>{host&&!closed&&createPortal(box,host)}</>}
 // A long unbroken word in a notification (a file name such as Seller_Interview_Workbook_v4.docx) may break after _ - . or /
 // before it breaks anywhere else.
 const breakable=c=>typeof c!=='string'?c:c.split(/(?<=\w[_./-])(?=\p{L}{2})/u).flatMap((part,i)=>i?[<wbr key={i}/>,part]:[part]);
-// On the page, notifications sit in the top-right corner just below the page's bars (the top bar, the steps and a
-// document toolbar), so they never cover a toolbar's buttons such as Edit with AI; over a pop-up, at the same spot.
-function placeLayer(layer){const bottoms=[...document.querySelectorAll('.topbar,.flow-line,.doc-ribbon,.action-dock')].filter(e=>!e.closest('dialog')).map(e=>e.getBoundingClientRect()).filter(r=>r.height&&r.top<320).map(r=>r.bottom);
+// On the page, notifications sit in the top-right corner of the screen (D122), over the right column if there is one,
+// just below the page's bars (the top bar, the steps, the step's title row, a document toolbar, a page-wide progress line),
+// so they never cover a bar's buttons or the middle of the page; over a pop-up, at the same spot.
+function placeLayer(layer){const bottoms=[...document.querySelectorAll('.topbar,.flow-line,.doc-ribbon,.action-dock,.step-track')].filter(e=>!e.closest('dialog,aside,.step-rail')).map(e=>e.getBoundingClientRect()).filter(r=>r.height&&r.top<320).map(r=>r.bottom);
  layer.style.top=`${Math.round(Math.max(0,...bottoms)+10)}px`;return layer}
 // A page's own message (say, a booking window's "Add to my calendar" failing) while a pop-up is open goes into that
 // pop-up, the last one opened: on the page it would sit under the pop-up's backdrop, unseen and unclickable.

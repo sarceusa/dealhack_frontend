@@ -1,6 +1,6 @@
 import React,{useEffect,useMemo,useState,useRef} from 'react';
 import {shortNote,editorialStatus} from '../lib/notes.js';
-import {ChevronDown,FileDown,Upload,Plus,ArrowUp,ArrowDown,Trash2,Send,Copy,Check,CheckCircle2,ChevronRight,ChevronLeft,Search,Asterisk,Pencil,ListPlus,StickyNote,Table2,Ban,BadgeCheck,History,Eye,RotateCcw,X,Lock,LoaderCircle,Sparkles,AlertTriangle,ImagePlus,Image as ImageIcon,ChartColumn,CircleHelp,Heading1,UserRound,FileText,Ellipsis,BetweenHorizontalEnd,BetweenVerticalEnd,Rows3,Columns3,ClipboardCheck} from 'lucide-react';
+import {ChevronDown,FileDown,Plus,ArrowUp,ArrowDown,Trash2,Send,Copy,Check,ChevronRight,ChevronLeft,Search,Asterisk,Pencil,ListPlus,StickyNote,Table2,Ban,BadgeCheck,History,Eye,RotateCcw,X,Lock,LoaderCircle,Sparkles,ImagePlus,Image as ImageIcon,ChartColumn,CircleHelp,Heading1,UserRound,FileText,Ellipsis,BetweenHorizontalEnd,BetweenVerticalEnd,Rows3,Columns3,ClipboardCheck,ChartNoAxesColumn} from 'lucide-react';
 import {api,uploadFile,downloadFile,dateTime,sendOnExit} from '../lib/api.js';
 import {useUnsavedGuard} from '../lib/save.js';
 import {exitBody} from '../lib/exitSave.js';
@@ -20,7 +20,10 @@ import AiEditBox from '../components/AiEditBox.jsx';
 import {applyOperations} from '../lib/interviewAiEdit.js';
 import {sendAlert, sendButton} from '../lib/invite.js';
 import Avatar from '../components/Avatar.jsx';
+import {useSearchParams} from 'react-router-dom';
 import {tally} from '../lib/interviewTally.js';
+import {interviewRoute,continueQuestion,financialsLine} from '../lib/interviewRoute.js';
+import CompletionPanel,{CompletionTools} from '../components/CompletionPanel.jsx';
 
 // A new table or chart starts with these headings (a chart: categories, then a series of numbers).
 const NEW_COLUMNS={table:['Item','Details'],chart:['Year','Revenue']};
@@ -58,7 +61,7 @@ function AiStatus({ai,status,onRetry,retrying}){
   return <div className="ai-background" role="status"><LoaderCircle className="spinner" size={22}/><div><h3>Preparing the seller interview in the background</h3><p>DealHack is {step}. This usually takes a few minutes. You can leave this page: you'll get a notification when the interview is ready to review.</p></div></div>;
  }
 
- if(ai.state==='blocked'||ai.state==='failed')return <Notice tone="error" inline><b>AI suggestions stopped.</b> {shortNote(ai.message)}{ai.prefilled?` ${ai.prefilled} suggested answer${ai.prefilled===1?' was':'s were'} saved before it stopped.`:''}</Notice>;
+ if(ai.state==='blocked'||ai.state==='failed')return <Notice tone="error" inline><b>AI suggestions stopped.</b> {shortNote(ai.message)}{ai.prefilled?` ${ai.prefilled} suggested answer${ai.prefilled===1?' was':'s were'} saved before it stopped.`:''}{ai.canRetry&&<> <button type="button" className="plain-link" onClick={onRetry} disabled={retrying}>{retrying?'Trying…':'Try again'}</button></>}</Notice>;
  return null; // finished: the questions and suggested answers are in the interview; research is in Research & context
 }
 
@@ -84,7 +87,6 @@ function PictureCell({dealId,image,caption,busy,onPick}){
 }
 
 export default function InterviewEditor({deal,setDeal,updateFrom,saveAction,busy,go}){
- const [uploadingAnswers,setUploadingAnswers]=useState(false);
  const [questions,setQuestions]=useState(()=>fromDeal(deal)),[dirty,setDirty]=useState(false),[saving,setSaving]=useState(false),[savedAt,setSavedAt]=useState(null),[invite,setInvite]=useState(''),[warning,setWarning]=useState(''),[info,setInfo]=useState(''),editing=useRef(false);
  const [saveConflict,setSaveConflict]=useState(false),saveConflictRef=useRef(false);
  // A user can copy the unsaved text before choosing to reload the server's version.
@@ -112,14 +114,19 @@ export default function InterviewEditor({deal,setDeal,updateFrom,saveAction,busy
  const setEdit=updater=>{if(locked.current)return;editSeq.current++;setQuestions(qs=>withKeys(updater(qs)));setDirty(true);editing.current=true};
  // Autosave sends the rows that have text; a blank row (a question just added) stays on screen and is saved once typed.
  // After the seller submits, the interview is read-only: follow-up questions (panel below the read-only bar) reopen it for re-sending.
- const submitted=deal.interview?.status==='submitted',[showVersions,setShowVersions]=useState(false);
+ const submitted=deal.interview?.status==='submitted',leftOpen=submitted?(deal.interview.progress?.total||0)-(deal.interview.progress?.complete||0):0;
+ // Lists open one at a time in a window: findings, followups, versions, proposed.
+ // Edit with AI is one button; it opens its box under it, ready to type, and closes it again (what was typed stays).
+ const [aiOpen,setAiOpen]=useState(false),toggleAi=()=>{if(!aiOpen)setTimeout(()=>frameRef.current?.querySelector('.ai-edit-box textarea')?.focus(),0);setAiOpen(!aiOpen)};
+ const [panel,setPanel]=useState(''),closePanel=()=>setPanel(''),[,setParams]=useSearchParams();
  // While the seller has the interview, Word import and version restore are off: they would replace the seller's answers.
  const withSeller=['sent','in_progress'].includes(deal.interview?.status);
  // While the AI step runs it writes into the interview, so the document is read-only (a stale save would undo it).
  const ai=deal.interview?.ai,aiBusy=ai?.state==='queued'||ai?.state==='running',[retrying,setRetrying]=useState(false);
  locked.current=submitted||aiBusy||saveConflict;
  const editorial=deal.interview?.editorial,reviewBusy=editorial?.state==='queued'||editorial?.state==='running';
- useEffect(()=>{if(!aiBusy&&!reviewBusy)return;const t=setInterval(()=>{api.get(`/deals/${deal._id}`).then(r=>setDeal(r.deal)).catch(()=>{})},4000);return()=>clearInterval(t)},[deal._id,aiBusy,reviewBusy]);
+ const money=financialsLine(deal),reading=money.state==='reading';
+ useEffect(()=>{if(!aiBusy&&!reviewBusy&&!reading)return;const t=setInterval(()=>{api.get(`/deals/${deal._id}`).then(r=>setDeal(r.deal)).catch(()=>{})},4000);return()=>clearInterval(t)},[deal._id,aiBusy,reviewBusy,reading]);
  // When the AI step ends, show what it saved, even if no new version was made; nothing can be edited while it runs,
  // so only an empty row added before it started is dropped.
  const wasBusy=useRef(aiBusy);
@@ -150,14 +157,8 @@ export default function InterviewEditor({deal,setDeal,updateFrom,saveAction,busy
  const askText=()=>{const i=questions.findIndex(needsText);if(i<0)return false;const q=questions[i],table=q.kind==='table';
   setWarning(`${table?'Table':'Question'} ${numbers[i]} needs its text before it can be saved: ${table?'type what the seller fills in':'type the question'}, or delete the row.`);showQuestion(i,q.section||'Questions');setCur(rowKey(q,i));return true};
  async function saveQuestions(){if(saveConflictRef.current)return;setWarning('');if(askText())return;const body=saveBody(questions,known.current);if(!body.questions.length&&questions.length){setWarning('Enter a question before saving, or remove the empty row.');return}if(submitted)return;setSaving(true);try{const r=await api.patch(`/deals/${deal._id}/interview`,body);if(r.notice)setInfo(r.notice);setDeal(r.deal);load(r.deal);setDirty(false);editing.current=false;setSavedAt(new Date())}catch(e){if(interviewWriteConflict(e))await pauseForConflict(e);else setWarning(e.message)}finally{setSaving(false)}}
- async function approve(){if(saveConflictRef.current)return;setWarning('');if(askText())return;try{const body=saveBody(questions,known.current);if(!body.questions.length){setWarning('Add at least one question before approving.');return}if(dirty){const r=await api.patch(`/deals/${deal._id}/interview`,body);if(r.notice)setInfo(r.notice);setDeal(r.deal);load(r.deal);setDirty(false)}const result=await api.post(`/deals/${deal._id}/interview/approve`);updateFrom(result);load(result.deal)}catch(e){if(interviewWriteConflict(e))await pauseForConflict(e);else setWarning(e.message)}}
- // The AI editing box: its ticked changes are applied to the page like the broker's own edits (and autosaved). It is
- // open in the right pane while the interview can be edited; the Edit with AI button at the top of the right pane opens it and puts the
- // cursor in it.
- const [aiEdit,setAiEdit]=useState(false);
- const openAi=()=>{setAiEdit(true);setTimeout(()=>frameRef.current?.querySelector('.ai-edit-box textarea')?.focus(),0)};
- // Version history opens in the right pane, under Edit with AI: bring it into view there.
- useEffect(()=>{if(!showVersions)return;const t=setTimeout(()=>frameRef.current?.querySelector('.doc-pane .version-panel')?.scrollIntoView({block:'nearest',behavior:'smooth'}),60);return ()=>clearTimeout(t)},[showVersions]);
+ async function approve(){if(saveConflictRef.current)return;setWarning('');if(askText())return;try{const body=saveBody(questions,known.current);if(!body.questions.length){setWarning('Add at least one question before approving.');return}if(dirty){const r=await api.patch(`/deals/${deal._id}/interview`,body);if(r.notice)setInfo(r.notice);setDeal(r.deal);load(r.deal);setDirty(false)}const result=await api.post(`/deals/${deal._id}/interview/approve`);updateFrom(result);load(result.deal);return true}catch(e){if(interviewWriteConflict(e))await pauseForConflict(e);else setWarning(e.message)}}
+ // The AI editing box: its ticked changes are applied to the page like the broker's own edits (and autosaved).
  const flushEdits=async()=>{if(dirty)await persist()};
  const applyAiEdits=ops=>{if(!ops.length)return;setEdit(v=>applyOperations(v,ops));setInfo(`${ops.length} change${ops.length===1?'':'s'} from the AI applied. They save automatically.`)};
  // SEND INTERVIEW TO CLIENT: green "✓ SENT" only once the email provider accepted the email (lib/invite.js); while the
@@ -165,12 +166,24 @@ export default function InterviewEditor({deal,setDeal,updateFrom,saveAction,busy
  const send=sendButton(deal.interview?.invite);
  const sendProblem=sendAlert(deal.interview?.invite),[closedAlert,setClosedAlert]=useState('');
  useEffect(()=>{if(!send.polling)return;const t=setInterval(()=>{api.get(`/deals/${deal._id}`).then(r=>setDeal(r.deal)).catch(()=>{})},4000);return()=>clearInterval(t)},[deal._id,send.polling]);
- async function makeLink(again){if(saveConflictRef.current)return;setWarning('');try{if(dirty){setWarning('Save your edits and approve the interview first.');return}
+ async function makeLink(again,saved){if(saveConflictRef.current)return;setWarning('');try{if(dirty&&!saved){setWarning('Save your edits and approve the interview first.');return}
   if(again&&!window.confirm(`Send a new link to ${deal.sellerEmail}? The earlier link stops working.`))return;
   const r=await api.post(`/deals/${deal._id}/interview/invite`);setInvite(r.sellerUrl);if(r.noticeTone==='error'){updateFrom({deal:r.deal});setClosedAlert('');if(!sendAlert(r.deal?.interview?.invite))setWarning(r.notice)}else updateFrom(r)}catch(e){setWarning(e.message)}}
- // One "Upload Word or PDF": before sending, a Word file brings back the questions and answers edited in Word; a PDF,
- // or any file once the seller has the interview, fills in the answers only, as the seller's (the server decides).
- async function uploadAnswers(e){if(saveConflictRef.current)return;const file=e.target.files?.[0];e.target.value='';if(!file)return;setUploadingAnswers(true);setWarning('');try{if(dirty)await persist();const r=await uploadFile(`/deals/${deal._id}/interview/import`,file);updateFrom(r);load(r.deal);setDirty(false);setPageNo(1)}catch(err){setWarning(err.message)}finally{setUploadingAnswers(false)}}
+ // Completing the interview: SEND INTERVIEW TO CLIENT, or the completed Word or PDF uploaded by the broker. From half of
+ // the required questions answered the deal goes on to the CIM (the server decides and says what is missing). The same
+ // upload brings back questions edited in Word; the interview then stays open (D117).
+ const route=interviewRoute(deal.interview),[completing,setCompleting]=useState('');
+ async function complete(kind,run){if(saveConflictRef.current||completing)return;setWarning('');setCompleting(kind);
+  try{if(dirty)await persist();const r=await run();if(!r)return;setDirty(false);editing.current=false;load(r.deal);if(r.completed)go(3);updateFrom(r)}
+  catch(e){if(interviewWriteConflict(e)&&e.status===409&&/no longer be edited/.test(e.message))await pauseForConflict(e);else setWarning(e.message)}finally{setCompleting('')}}
+ const ask=text=>!text||window.confirm(text);
+ const uploadInterview=e=>{const file=e.target.files?.[0];e.target.value='';if(!file)return;
+  if(!ask(route.withSeller?'If at least half of the questions are answered, the interview is completed and the seller can no longer change it from their link. Continue?':''))return;
+  return complete('upload',()=>uploadFile(`/deals/${deal._id}/interview/import`,file,null,{auto:'1'}))};
+ const continueToCim=confirmAll=>ask(continueQuestion(route,confirmAll))&&complete('continue',()=>api.post(`/deals/${deal._id}/interview/complete`,{acceptSuggestions:!!confirmAll}));
+ const reopen=()=>complete('reopen',()=>api.post(`/deals/${deal._id}/interview/reopen`));
+ // Sending saves and approves first, so there is no separate approval; once the seller has it, sending again is a new link.
+ const sendToSeller=async()=>{setCompleting('send');try{const out=['sent','in_progress'].includes(status);if(out){if(dirty&&!await persist())return}else if((status!=='approved'||dirty)&&!await approve())return;await makeLink(!!deal.interview?.sentAt,true)}catch{/* shown by persist */}finally{setCompleting('')}};
 
  // ---- pages: every page is shown, stacked like Word's Print Layout, in the Word file's design ----
  // Page 1 opens with the title block, then the sections (a heading, the question tables and the standalone blocks; questions numbered 1.1).
@@ -241,7 +254,6 @@ export default function InterviewEditor({deal,setDeal,updateFrom,saveAction,busy
  const addQuestionTo=name=>{const [next,at]=addToSection(questions,name);setEdit(()=>next);setNewIndex(at);showQuestion(at,name)};
  const addSectionAfter=name=>{const title=uniqueSectionName(questions);const [next,at]=insertSection(questions,name,title);setEdit(()=>next);setNewIndex(null);setRenaming({name:title,where:'page'});showQuestion(at,title)};
  const deleteSection=name=>{const n=questions.filter(q=>(q.section||'Questions')===name).length;if(!window.confirm(`Delete the section "${name}" and its ${n} question${n===1?'':'s'}?`))return;const at=sections.findIndex(s=>s.name===name);const next=sections[at-1]||sections[at+1];setEdit(v=>removeSection(v,name));if(next)showSection(next.name)};
- const addAtEnd=()=>{const name=sections.length?sections[sections.length-1].name:'General Information';if(!sections.length){const [next,at]=insertSection(questions,null,name);setEdit(()=>next);setNewIndex(at);return}addQuestionTo(name)};
  // Section actions live in the Sections list (Word's Navigation pane), behind one "…" button per section; on the page a
  // heading is renamed by clicking it.
  const sectionMenu=(name,number)=><details className="sec-menu" onClick={e=>{if(e.target.closest('.sec-menu-pop button'))e.currentTarget.open=false}}>
@@ -255,8 +267,10 @@ export default function InterviewEditor({deal,setDeal,updateFrom,saveAction,busy
    <button type="button" role="menuitem" className="danger" onClick={()=>deleteSection(name)}><Trash2 size={13}/>Delete section</button>
   </div></details>;
 
- const questionsWithText=questions.filter(q=>q.text?.trim()).length;
+ const proposals=deal.interview?.suggestions||[];
  const status=deal.interview?.status;
+ // What the right panel offers only when it applies: suggest answers again, confirm them all, the seller's new questions.
+ const suggestAgain=ai?.canRetry&&!['blocked','failed'].includes(ai.state),confirmAll=route.canConfirmAll&&route.enoughWithSuggestions,toReview=proposals.filter(p=>p.status==='pending').length;
  // Answer counts for the section list and the legend (lib/interviewTally.js: the server's rule for a complete answer).
  const counts=useMemo(()=>tally(questions),[questions]);
  const sectionState=c=>!c?.count?'none':c.confirmed===c.count?'done':c.confirmed+c.suggested>0?'part':'none';
@@ -267,30 +281,29 @@ export default function InterviewEditor({deal,setDeal,updateFrom,saveAction,busy
  // selected in the pane.
  const lastIn=name=>{let at=-1;questions.forEach((q,i)=>{if((q.section||'Questions')===name)at=i});return at};
  const insert=kind=>{if(cq){const name=cq.section||'Questions';if(kind==='section'){addSectionAfter(name);return}addTo(name,curIndex,kind);showQuestion(curIndex+1,name);return}
-  if(kind==='question'){if(active)addQuestionTo(active);else addAtEnd();return}
+  if(kind==='question'){if(active)addQuestionTo(active);else{const [next,at]=insertSection(questions,null,'General Information');setEdit(()=>next);setNewIndex(at)}return}
   if(kind==='section'){addSectionAfter(active||null);return}
   const at=lastIn(active);if(at<0)return;addTo(active,at,kind);showQuestion(at+1,active)};
  const INSERTS=[['question','Question',CircleHelp],['section','Section',Heading1],['table','Table',Table2],['chart','Chart',ChartColumn],['image','Picture',ImagePlus],['note','Note',StickyNote]];
  const insertOff=kind=>aiBusy||(!cq&&!['question','section'].includes(kind)&&lastIn(active)<0);
  const insertTitle=kind=>{const what=kind==='image'?'a picture':kind==='question'?'a question':`a ${kind}`;
   if(kind==='section')return `Add a new section after ${cq?.section||active||'the last one'}`;return cq?`Add ${what} after ${rowName.toLowerCase()}`:`Add ${what} to ${active||'the interview'}`};
- const canEdit=!submitted&&!aiBusy&&!saveConflict,off=!cq||!canEdit,none=cq?undefined:'Click a question, table, chart, picture or note in the document first';
+ const canEdit=!submitted&&!aiBusy&&!saveConflict,off=!cq||!canEdit;
  const removeRow=i=>{const q=questions[i],n=questions[i+1]?.section===q.section?i+1:i-1;setCur(n>=0&&questions[n]?rowKey(questions[n],n):null);remove(i)};
  const tableCmd=name=>grids.current.get(cur)?.[name]?.();
  const pickFor=i=>document.querySelector(`#iv-q-${i} .wb-picture input[type=file]`)?.click();
- const menuClose=e=>{if(e.target.closest('.more-menu-list button'))e.currentTarget.open=false};
- const ctxTools=<div className="ribbon-group ribbon-ctx" role="toolbar" aria-label={cq?`Selected: ${rowName}`:'Selected row'}>
+ const menuClose=e=>{if(e.target.closest('.more-menu-list button, .more-menu-list label'))e.currentTarget.open=false};
+ // Icons only (D116): each says what it does in its tooltip, and the page marks the selected row.
+ const ctxTools=<div className="ribbon-group ribbon-ctx" role="toolbar" aria-label={cq?`Selected: ${rowName}`:'The selected question'}>
   <span className="ribbon-sep" aria-hidden="true"/>
-  <span className={'ribbon-ctx-name'+(cq?'':' none')} title={none}>{cq?rowName:'No selection'}</span>
-  <button type="button" className="ribbon-btn ribbon-icon" disabled={off||curIndex<=0} onClick={()=>move(curIndex,-1)} title={none||'Move up (Alt+↑)'} aria-label="Move up"><ArrowUp size={16}/></button>
-  <button type="button" className="ribbon-btn ribbon-icon" disabled={off||curIndex>=questions.length-1} onClick={()=>move(curIndex,1)} title={none||'Move down (Alt+↓)'} aria-label="Move down"><ArrowDown size={16}/></button>
-  <button type="button" className="ribbon-btn ribbon-icon" disabled={off||!isAnswerable(ckind)} aria-pressed={cq&&isAnswerable(ckind)?cq.required!==false:undefined} onClick={()=>update(curIndex,{required:cq.required===false})} title={none||(!isAnswerable(ckind)?'Notes and pictures are not answered':cq.required===false?'Optional · click to make it required':'Required · click to make it optional')} aria-label="Required"><Asterisk size={16}/></button>
-  <button type="button" className="ribbon-btn ribbon-icon" disabled={off||ckind!=='question'} aria-pressed={cq&&ckind==='question'?cq.allowNa===false:undefined} onClick={()=>update(curIndex,{allowNa:cq.allowNa===false})} title={none||(ckind!=='question'?'Only questions can be answered Not applicable':cq.allowNa===false?'Not applicable is not allowed · click to allow it':'The seller may answer Not applicable · click to forbid it')} aria-label="Do not allow Not applicable"><Ban size={16}/></button>
-  <button type="button" className="ribbon-btn ribbon-icon" disabled={off||ckind!=='question'||!cq.answer?.trim()} aria-pressed={cq&&ckind==='question'&&cq.answer?.trim()?!!cq.confirmed:undefined} onClick={()=>update(curIndex,{confirmed:!cq.confirmed})} title={none||(ckind!=='question'||!cq.answer?.trim()?'Only an answer can be confirmed':cq.confirmed?'Confirmed by the broker · click to undo':'Confirm this answer (checked with the seller)')} aria-label="Confirm answer"><BadgeCheck size={16}/></button>
-  <button type="button" className="ribbon-btn ribbon-icon" disabled={off} onClick={()=>removeRow(curIndex)} title={none||`Delete ${rowName.toLowerCase()}`} aria-label="Delete"><Trash2 size={16}/></button>
-  {cq&&canEdit&&isSuggestion(cq)&&<span className="ribbon-note" title={cq.source||undefined}>{sourceHint(cq)}</span>}
+  <button type="button" className="ribbon-btn ribbon-icon" disabled={off||curIndex<=0} onClick={()=>move(curIndex,-1)} title={cq?'Move up (Alt+↑)':'Move up · click a question on the page first'} aria-label="Move up"><ArrowUp size={16}/></button>
+  <button type="button" className="ribbon-btn ribbon-icon" disabled={off||curIndex>=questions.length-1} onClick={()=>move(curIndex,1)} title={cq?'Move down (Alt+↓)':'Move down · click a question on the page first'} aria-label="Move down"><ArrowDown size={16}/></button>
+  <button type="button" className="ribbon-btn ribbon-icon" disabled={off||!isAnswerable(ckind)} aria-pressed={cq&&isAnswerable(ckind)?cq.required!==false:undefined} onClick={()=>update(curIndex,{required:cq.required===false})} title={(!cq?'Required':!isAnswerable(ckind)?'Notes and pictures are not answered':cq.required===false?'Optional · click to make it required':'Required · click to make it optional')} aria-label="Required"><Asterisk size={16}/></button>
+  <button type="button" className="ribbon-btn ribbon-icon" disabled={off||ckind!=='question'} aria-pressed={cq&&ckind==='question'?cq.allowNa===false:undefined} onClick={()=>update(curIndex,{allowNa:cq.allowNa===false})} title={(!cq?'Not applicable':ckind!=='question'?'Only questions can be answered Not applicable':cq.allowNa===false?'Not applicable is not allowed · click to allow it':'The seller may answer Not applicable · click to forbid it')} aria-label="Do not allow Not applicable"><Ban size={16}/></button>
+  <button type="button" className="ribbon-btn ribbon-icon" disabled={off||ckind!=='question'||!cq?.answer?.trim()} aria-pressed={cq&&ckind==='question'&&cq.answer?.trim()?!!cq.confirmed:undefined} onClick={()=>update(curIndex,{confirmed:!cq.confirmed})} title={(!cq?'Confirm the answer':ckind!=='question'||!cq.answer?.trim()?'Only an answer can be confirmed':cq.confirmed?'Confirmed by the broker · click to undo':`${isSuggestion(cq)?`${sourceHint(cq)} · `:''}Confirm this answer (checked with the seller)`)} aria-label="Confirm answer"><BadgeCheck size={16}/></button>
+  <button type="button" className="ribbon-btn ribbon-icon" disabled={off} onClick={()=>removeRow(curIndex)} title={cq?`Delete ${rowName.toLowerCase()}`:'Delete'} aria-label="Delete"><Trash2 size={16}/></button>
   {cq&&canEdit&&ckind==='table'&&<><span className="ribbon-sep" aria-hidden="true"/><details className="more-menu ribbon-menu" onClick={menuClose}>
-   <summary className="ribbon-btn" title="Rows and columns of the table"><Table2 size={16}/><span>Table</span><ChevronDown size={13}/></summary>
+   <summary className="ribbon-btn" title="Rows and columns of the table" aria-label="Table"><Table2 size={16}/><ChevronDown size={13}/></summary>
    <div className="more-menu-list">
     <button type="button" onClick={()=>tableCmd('insertRow')}><BetweenHorizontalEnd size={15}/> Insert row below</button>
     <button type="button" disabled={(cq.columns||[]).length>=MAX_COLUMNS} onClick={()=>tableCmd('insertColumn')}><BetweenVerticalEnd size={15}/> Insert column right</button>
@@ -299,22 +312,22 @@ export default function InterviewEditor({deal,setDeal,updateFrom,saveAction,busy
    </div></details></>}
   {cq&&canEdit&&ckind==='chart'&&<><span className="ribbon-sep" aria-hidden="true"/>
    <label className="ribbon-select" title="Chart type"><ChartColumn size={16}/><select value={cq.chartType||'bar'} onChange={e=>update(curIndex,{chartType:e.target.value})} aria-label={`${rowName} type`}>{CHART_TYPES.map(t=><option key={t} value={t}>{CHART_LABELS[t]}</option>)}</select></label>
-   <button type="button" className="ribbon-btn" onClick={()=>setChartData(cur)} title="Edit the chart's numbers" aria-haspopup="dialog"><Table2 size={16}/><span>Edit data</span></button></>}
+   <button type="button" className="ribbon-btn ribbon-icon" onClick={()=>setChartData(cur)} title="Edit the chart's numbers" aria-label="Edit data" aria-haspopup="dialog"><Table2 size={16}/></button></>}
   {cq&&canEdit&&ckind==='image'&&<><span className="ribbon-sep" aria-hidden="true"/><details className="more-menu ribbon-menu" onClick={menuClose}>
-   <summary className="ribbon-btn" title="The picture"><ImageIcon size={16}/><span>Picture</span><ChevronDown size={13}/></summary>
+   <summary className="ribbon-btn" title="Replace or remove the picture" aria-label="Picture"><ImageIcon size={16}/><ChevronDown size={13}/></summary>
    <div className="more-menu-list">
     <button type="button" disabled={uploading===cur} onClick={()=>pickFor(curIndex)}><ImagePlus size={15}/> {cq.image?'Replace picture':'Choose picture'}</button>
     {cq.image&&<button type="button" onClick={()=>setPicture(cur,null)}><Trash2 size={15}/> Remove picture</button>}
    </div></details></>}
  </div>;
- const sendHelp='Emails the seller a secure link to the interview. Approve the interview first. The button turns green with the time once the email provider has accepted the email.';
- // The save state in the bottom bar: the time only when saved today (the full date and time are in its tooltip).
+ // The save state beside Save: the time only when saved today (the full date and time are in its tooltip).
  const savedTime=savedAt||deal.updatedAt,savedToday=savedTime&&new Date(savedTime).toDateString()===new Date().toDateString();
  const saveLabel=saveConflict?'Saving paused — conflict':saving?'Saving…':dirty?'Unsaved edits':`Saved ${savedToday?new Date(savedTime).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):dateTime(savedTime)}`;
  // A row or block of the document: selecting it (focus or pointer) makes it the ribbon's "current" row.
  const rowProps=(q,i)=>({id:`iv-q-${i}`,'data-section':q.section||'Questions',onFocus:()=>{select(q.section||'Questions');hold(q,i);setCur(rowKey(q,i))},onPointerDown:()=>setCur(rowKey(q,i)),onKeyDown:e=>moveKey(e,i)});
  const rowState=(q,i)=>(cur===rowKey(q,i)?' current':'')+(highlight===i?' highlight':'')+(q.required===false&&isAnswerable(q.kind)?' optional':'');
  const sellerTag=q=>q.addedBy==='seller'&&<span className="doc-tag seller-added" title="The seller added this after the question above">Added by the seller</span>;
+ const ownTag=q=>q.learned&&<span className="doc-tag own-question" title="From your earlier interviews in this industry. See Preferences, My interview questions.">Yours</span>;
  const naLine=(q,i)=><p className="wb-na">N/A{q.naReason?` - ${q.naReason}`:''}<button type="button" className="plain-link" onClick={()=>update(i,{na:false})}>Answer instead</button></p>;
  // A question: a row of the two-column question table.
  const questionRow=i=>{const q=questions[i],suggested=isSuggestion(q);
@@ -323,7 +336,7 @@ export default function InterviewEditor({deal,setDeal,updateFrom,saveAction,busy
     <span className="wb-num">{numbers[i]}</span>
     <div className="wb-q-text">
      <CellText label={`Question ${numbers[i]}`} value={q.text} placeholder="Type the question…" autoFocus={newIndex===i} onChange={v=>update(i,{text:v})}/>
-     {(q.addedBy==='seller'||q.required===false)&&<div className="wb-q-tags">{sellerTag(q)}{q.required===false&&<span className="wb-optional">(optional)</span>}</div>}
+     {(q.addedBy==='seller'||q.learned||q.required===false)&&<div className="wb-q-tags">{sellerTag(q)}{ownTag(q)}{q.required===false&&<span className="wb-optional">(optional)</span>}</div>}
     </div>
    </div>
    <div className="doc-cell wb-a">
@@ -356,26 +369,23 @@ export default function InterviewEditor({deal,setDeal,updateFrom,saveAction,busy
    </>}
   </div>};
  return <div className="interview-stack">
-  {/* Concept 06, in one screen: the ribbon (Insert, More, Word, Save, Approve), a slim
-      line of notices, the Navigation pane, the pages, the right pane (Edit with AI, follow-up questions,
-      version history, the client, seller-proposed questions), and the bottom bar (pages, Add question at end, the save
-      state, REVIEW CIM and SEND INTERVIEW TO CLIENT). Only the pages, the Navigation pane and the right pane scroll. */}
+  {/* One screen (D113): the toolbar (Insert, the selected row's tools, how much is answered, the save
+      state, Upload interview, Suggest answers again, Save, Word), a slim line of notices, then
+      the Navigation pane with the pager, the pages, and the tools at the right (Edit with AI, the review findings, the
+      seller, the financials, the versions). Every tool is in view and shows once. The bar at the bottom of the screen has only the
+      page's main buttons (D116, CompletionPanel). */}
   <div className={'doc-frame'+(aiBusy?' ai-busy':'')} ref={frameRef}>
    <div className="doc-ribbon">
-    {!submitted?<><div className="ribbon-group ribbon-insert" role="toolbar" aria-label="Insert after the selected row"><span className="ribbon-label">Insert</span>
+    {!submitted?<><div className="ribbon-group ribbon-insert" role="toolbar" aria-label="Insert after the selected question">
      {INSERTS.map(([kind,label,Icon])=><button type="button" key={kind} className="ribbon-btn ribbon-icon" onClick={()=>insert(kind)} disabled={insertOff(kind)} title={insertTitle(kind)} aria-label={label}><Icon size={17}/></button>)}</div>
      {ctxTools}</>
      :<div className="ribbon-title"><FileText size={15}/><b>Seller Interview.docx</b></div>}
+    <CompletionTools route={route} busy={completing} off={aiBusy||saveConflict||saving} onUpload={uploadInterview}
+     saved={<small className={'doc-saved'+(dirty||saving?' busy':'')} role="status" title={`Seller Interview.docx · Version ${deal.interview?.version}`}>{!dirty&&!saving&&!saveConflict&&<Check size={13} strokeWidth={2.6}/>}{saveLabel}</small>}>
+     {suggestAgain&&!submitted&&<Button kind="outline" onClick={retryAi} disabled={retrying||saveConflict} title="The AI drafts answers for the open questions from the deal's calls and files"><Sparkles size={15}/> {ai.state==='off'?'Suggest answers':'Suggest answers again'}</Button>}</CompletionTools>
     <div className="ribbon-end">
-     {!submitted&&ai?.canRetry&&(ai.state==='blocked'||ai.state==='failed')&&<Button kind="outline" className="ribbon-retry" onClick={retryAi} loading={retrying} disabled={saveConflict} title="Try again: the AI suggestions stopped" aria-label="Try again"><RotateCcw size={15}/> Try again</Button>}
-     <details className="more-menu" onClick={e=>{if(e.target.closest('.more-menu-list button'))e.currentTarget.open=false}}><summary className="btn outline">More <ChevronDown size={14}/></summary><div className="more-menu-list">
-      <button type="button" onClick={()=>setShowVersions(v=>!v)}><History size={15}/> Version history</button>
-      {!submitted&&ai?.canRetry&&ai.state!=='blocked'&&ai.state!=='failed'&&<button type="button" onClick={retryAi} disabled={retrying}><Sparkles size={15}/> {ai.state==='off'?'Suggest answers with AI':'Suggest answers again'}</button>}
-     </div></details>
-     {!submitted&&!aiBusy&&<label className={'btn outline ribbon-squeeze'+(uploadingAnswers||saveConflict?' disabled':'')} title={withSeller?"The seller sent the completed interview back? Upload it: its answers are filled in as the seller's":"Upload the interview edited in Word, or a completed Word or PDF"}><Upload size={15}/> {uploadingAnswers?'Uploading…':'Upload Word or PDF'}<input type="file" hidden accept=".docx,.pdf" disabled={uploadingAnswers||saveConflict} onChange={uploadAnswers}/></label>}
-     <Button kind="outline" className="ribbon-squeeze" onClick={()=>downloadFile(`/deals/${deal._id}/interview.docx`)} title="Download Word"><FileDown size={15}/> Word</Button>
-     {!submitted&&<><Button kind="outline" className="ribbon-squeeze" onClick={saveQuestions} disabled={saving||aiBusy||saveConflict} title="Save"><Check size={15}/> Save</Button>
-     <Button onClick={approve} disabled={saving||aiBusy||saveConflict||questionsWithText===0} title={aiBusy?'Wait for the AI suggestions to finish':undefined}><CheckCircle2 size={16}/> Approve</Button></>}
+     {!submitted&&<Button kind="outline" onClick={saveQuestions} disabled={saving||aiBusy||saveConflict}>Save</Button>}
+     <Button kind="outline" onClick={()=>downloadFile(`/deals/${deal._id}/interview.docx`)} title="Download the interview as Word"><FileDown size={15}/> Word</Button>
     </div>
    </div>
    <div className="doc-notices">
@@ -383,7 +393,8 @@ export default function InterviewEditor({deal,setDeal,updateFrom,saveAction,busy
     {sendProblem&&!warning&&closedAlert!==sendProblem&&<Notice tone="error" inline onClose={()=>setClosedAlert(sendProblem)}>{sendProblem}</Notice>}
     {saveConflict&&<div className="notice info readonly-bar" role="alert"><Lock size={15}/><span><b>Autosave paused: conflict with the saved interview.</b> Any unsaved changes are still on this page. Copy them before reloading.</span><button type="button" className="btn outline" onClick={copyUnsaved}>Copy unsaved text</button></div>}
     {info&&<Notice onClose={()=>setInfo('')}>{info}</Notice>}
-    {submitted&&<div className="notice info readonly-bar"><Lock size={15}/><span><b>Submitted by the seller — read-only.</b> To ask the seller for more information, add follow-up questions in “Ask the seller follow-up questions”. The interview then reopens for editing, approval and re-sending.</span></div>}
+    {submitted&&deal.interview?.completedByBroker&&<div className="notice info readonly-bar"><Lock size={15}/><span><b>Interview completed — read-only.</b> To edit it again, choose “Reopen to make changes” below.</span></div>}
+    {submitted&&!deal.interview?.completedByBroker&&<div className="notice info readonly-bar"><Lock size={15}/><span><b>Submitted by the seller — read-only.</b> {leftOpen>0&&`${leftOpen} required question${leftOpen===1?' was':'s were'} left open. `}To ask for more, use Follow-up questions at the right.</span></div>}
     <AiStatus ai={ai} status={status} onRetry={retryAi} retrying={retrying}/>
    </div>
 
@@ -391,7 +402,6 @@ export default function InterviewEditor({deal,setDeal,updateFrom,saveAction,busy
     <aside className="doc-nav" aria-label="Navigation">
      <div className="nav-head">
       <div className="doc-nav-tabs" role="tablist" aria-label="Show"><button role="tab" aria-selected={navTab==='sections'} className={navTab==='sections'?'on':''} onClick={()=>{setNavTab('sections');setQuery('')}}>Sections</button><button role="tab" aria-selected={navTab==='pages'} className={navTab==='pages'?'on':''} onClick={()=>{setNavTab('pages');setQuery('')}}>Pages</button></div>
-      <small className="nav-count" title={`${counts.total.confirmed} of ${counts.total.count} answers confirmed`}><Check size={12} strokeWidth={2.5}/>{counts.total.confirmed}/{counts.total.count}</small>
      </div>
      <form className="doc-find" role="search" onSubmit={e=>{e.preventDefault();const i=asNumber?goTarget:matches[0]?.i;if(i!=null&&i>=0){showQuestion(i);if(asNumber)setQuery('')}}}>
       <label className="doc-search"><Search size={14}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search or go to 2.3" aria-label="Search the questions, or type a question number and press Enter"/></label>
@@ -412,13 +422,17 @@ export default function InterviewEditor({deal,setDeal,updateFrom,saveAction,busy
           {c?.count>0&&<em className="sec-count">{c.confirmed}/{c.count}</em>}</button>}
         {!submitted&&renaming?.name!==s.name&&sectionMenu(s.name,s.number)}
        </div>})}
-       {!submitted&&<button className="doc-add-section" onClick={()=>addSectionAfter(sections.length?sections[sections.length-1].name:null)}><ListPlus size={13}/> Add section</button>}
       </div>}
+     <div className="nav-foot">
+     <div className="doc-pager" role="group" aria-label="Pages">
+      <button type="button" onClick={()=>turn(current-1)} disabled={current<=1} aria-label="Previous page"><ChevronLeft size={16}/></button>
+      <span>Page <b>{current}</b> of {total}</span>
+      <button type="button" onClick={()=>turn(current+1)} disabled={current>=total} aria-label="Next page"><ChevronRight size={16}/></button></div>
      <ul className="doc-legend" aria-label="Answers">
       <li><i className="legend-dot confirmed"/>Confirmed<b>{counts.total.confirmed}</b></li>
       <li><i className="legend-dot suggested"/>Suggested · needs confirming<b>{counts.total.suggested}</b></li>
       <li><i className="legend-dot open"/>Open<b>{counts.total.open}</b></li>
-     </ul>
+     </ul></div>
     </aside>
 
     <div className="doc-center">
@@ -444,42 +458,36 @@ export default function InterviewEditor({deal,setDeal,updateFrom,saveAction,busy
       <RunningFooter book={book}/>
      </div>)}
     </div></fieldset>
-
-    <div className="doc-statusbar">
-     <div className="doc-pager">
-      <button onClick={()=>turn(current-1)} disabled={current<=1} aria-label="Previous page"><ChevronLeft size={16}/></button>
-      <span>Page <b>{current}</b> of {total} · {sections.length} sections</span>
-      <button onClick={()=>turn(current+1)} disabled={current>=total} aria-label="Next page"><ChevronRight size={16}/></button>
-     </div>
-     {!submitted&&!saveConflict&&<Button kind="outline" onClick={addAtEnd}><Plus size={15}/> Add question at end</Button>}
-     <small className="doc-saved" title={`Seller Interview.docx · Version ${deal.interview?.version} · ${saving?'Saving…':dirty?'Unsaved edits':`Saved ${dateTime(savedTime)}`}`}>{saveLabel} · Version {deal.interview?.version}</small>
-     <div className="send-panel">
-      <Button kind="outline" onClick={()=>go(3)}>REVIEW CIM <ChevronRight size={16}/></Button>
-      <div className="send-actions">{send.tone==='sent'?<span className="btn sent-button" role="status" data-testid="sent-button">{send.label} · {dateTime(send.at)}</span>
-       :<Button onClick={()=>makeLink(!!deal.interview?.sentAt)} disabled={send.disabled||!['approved','sent','in_progress'].includes(status)||dirty||saveConflict} title={sendHelp}>{send.polling?<LoaderCircle className="spinner" size={16}/>:<Send size={16}/>} {send.label}</Button>}</div>
-     </div>
-    </div>
     </div>
 
-    <aside className="doc-pane" aria-label="Edit with AI and the seller">
-     {/* D104: Edit with AI sits at the top of the right pane: a button, and the box itself once opened */}
-     {!submitted&&(aiEdit&&!aiBusy&&!saveConflict?<AiEditBox dealId={deal._id} rows={questions} activeSection={active} flush={flushEdits} onApply={applyAiEdits} onClose={()=>setAiEdit(false)}/>
-      :<Button kind="outline" className="ribbon-ai pane-ai" onClick={openAi} disabled={aiBusy||saveConflict}><Sparkles size={15}/> Edit with AI</Button>)}
-     {submitted&&<FollowupPanel deal={deal} setDeal={setDeal}/>}
-     {showVersions&&<Modal title="Version history" className="version-modal" onClose={()=>setShowVersions(false)}><VersionHistory deal={deal} submitted={submitted||withSeller} dirty={dirty} aiBusy={aiBusy} onRestored={r=>{updateFrom(r);load(r.deal);setDirty(false);editing.current=false}} onClose={()=>setShowVersions(false)}/></Modal>}
-     <EditorialReview deal={deal} updateFrom={updateFrom} locked={aiBusy||submitted||saveConflict} flush={async()=>{if(dirty)await persist()}} onShow={id=>{const i=questions.findIndex(q=>q._id===id);if(i>=0)showQuestion(i)}}/>
-     <section className="pane-card client-card" aria-label="Seller">
-      <h4><UserRound size={15}/> Seller</h4>
+    <aside className="doc-pane" aria-label="Tools">
+     {!submitted&&<section className="pane-card" data-testid="pane-ai">
+      <Button kind="outline" className="pane-ai" onClick={toggleAi} disabled={!canEdit} aria-expanded={aiOpen}><Sparkles size={15}/> Edit with AI</Button>
+      <div className="pane-ai-box" hidden={!aiOpen}><AiEditBox dealId={deal._id} rows={questions} disabled={!canEdit} flush={flushEdits} onApply={applyAiEdits}/></div>
+      {confirmAll&&<div className="pane-row">
+       <Button kind="outline" onClick={()=>continueToCim(true)} disabled={aiBusy||saveConflict||saving||!!completing} title="Mark every suggested answer as correct and go on to the CIM"><BadgeCheck size={14}/> Confirm all {route.suggested} suggestions and review the CIM</Button></div>}</section>}
+     {submitted&&<section className="pane-card pane-line"><h4><CircleHelp size={15}/> Follow-up questions</h4><Button kind="outline" onClick={()=>setPanel('followups')} aria-haspopup="dialog">Open</Button></section>}
+     {proposals.length>0&&<section className="pane-card pane-line"><h4><ListPlus size={15}/> Questions from the seller</h4>{toReview>0&&<StatePill tone="amber">{toReview} new</StatePill>}<Button kind="outline" onClick={()=>setPanel('proposed')} aria-haspopup="dialog">Review</Button></section>}
+     {editorial&&(editorial.state!=='off'||editorial.canRun)&&<ReviewCard deal={deal} updateFrom={updateFrom} locked={!canEdit} flush={flushEdits} onOpen={()=>setPanel('findings')}/>}
+     <section className="pane-card client-card" aria-label="Seller" data-testid="pane-seller"><h4><UserRound size={15}/> Seller</h4>
       <div className="client-id"><Avatar name={deal.sellerName} id={deal.sellerEmail} size={32} round/><div><b>{deal.sellerName}</b><small>{deal.sellerEmail}</small></div></div>
       <InviteLadder invite={deal.interview?.invite}/>
-      {send.resend&&['sent','in_progress'].includes(status)&&<button type="button" className="plain-link" onClick={()=>makeLink(true)} disabled={dirty}>{send.resend}</button>}
-      {send.note&&!(deal.interview?.invite?.flow||[]).some(f=>f.label===send.note)&&<small className="send-note">{send.note}</small>}
-      {invite&&<div className="link-box"><div><b>{send.tone==='sent'?`Secure link emailed to ${deal.sellerEmail}`:send.error?'Secure link: copy it to the seller.':send.note?`Secure link created — ${send.note.toLowerCase()}`:`Secure link created; sending it to ${deal.sellerEmail}…`}</b><input readOnly value={invite}/><small>Expires after 14 days. Creating a new link invalidates the previous one.</small></div><Button kind="outline" onClick={()=>navigator.clipboard?.writeText(invite)}><Copy size={16}/> Copy link</Button><a href={invite} target="_blank" rel="noreferrer" className="btn outline">Open seller preview</a></div>}
-     </section>
-     {deal.interview?.suggestions?.length>0&&<SellerSuggestions deal={deal} updateFrom={updateFrom}/>}
+      {invite?<div className="link-box"><div><b>Secure link</b><input readOnly value={invite} aria-label="Secure link"/><small>Valid for 14 days. A new link ends it.</small></div><div className="link-actions"><Button kind="outline" onClick={()=>navigator.clipboard?.writeText(invite)}><Copy size={15}/> Copy link</Button><a href={invite} target="_blank" rel="noreferrer" className="btn outline">Open preview</a></div></div>
+       :route.sent&&!submitted&&<p className="muted">The secure link is shown once, when it is sent. Send again to get a new one.</p>}
+      {route.sent&&withSeller&&<Button kind="outline" onClick={sendToSeller} disabled={saving||!!completing||send.disabled} loading={completing==='send'}><Send size={15}/> {send.resend||send.label}</Button>}</section>
+     <section className="pane-card pane-line pane-money" data-state={money.state} data-testid="pane-financials"><h4><ChartNoAxesColumn size={15}/> Financials</h4>{money.state==='reading'&&<LoaderCircle className="spinner" size={14}/>}<small>{money.text}</small>
+      {money.action&&<Button kind="outline" onClick={()=>setParams({step:'2',view:'financials'})}>{money.action}</Button>}</section>
+     <section className="pane-card pane-line" data-testid="pane-versions"><h4><History size={15}/> Versions</h4><small>Version {deal.interview?.version}</small>
+      <Button kind="outline" onClick={()=>setPanel('versions')} title="Earlier versions of the interview: look at one, or bring it back" aria-haspopup="dialog">Open</Button></section>
     </aside>
    </div>
   </div>
+  <CompletionPanel route={route} send={send} busy={completing} off={aiBusy||saveConflict||saving} reopenable={deal.interview?.completedByBroker}
+   onSend={sendToSeller} onReview={()=>submitted?go(3):continueToCim(false)} onReopen={reopen}/>
+  {panel==='findings'&&<EditorialReview deal={deal} updateFrom={updateFrom} onClose={closePanel} onShow={id=>{closePanel();const i=questions.findIndex(q=>q._id===id);if(i>=0)showQuestion(i)}}/>}
+  {panel==='followups'&&<FollowupPanel deal={deal} setDeal={setDeal} onClose={closePanel}/>}
+  {panel==='proposed'&&<SellerSuggestions deal={deal} updateFrom={updateFrom} onClose={closePanel}/>}
+  {panel==='versions'&&<Modal title="Version history" className="version-modal" onClose={closePanel}><VersionHistory deal={deal} submitted={submitted||withSeller} dirty={dirty} aiBusy={aiBusy} onRestored={r=>{updateFrom(r);load(r.deal);setDirty(false);editing.current=false}}/></Modal>}
   {/* Like Word's "Edit Data": a chart's numbers open in their own window, with the chart drawn beside them */}
   {(()=>{const ci=chartData==null?-1:questions.findIndex((q,i)=>rowKey(q,i)===chartData);if(ci<0)return null;const q=questions[ci];
    return <Modal className="chart-data-modal" title={<><ChartColumn size={16}/> Edit data · Chart {numbers[ci]}{q.text?.trim()?`: ${q.text.trim()}`:''}</>}
@@ -504,62 +512,66 @@ export default function InterviewEditor({deal,setDeal,updateFrom,saveAction,busy
 const INVITE_ONGOING=['prepared','in_progress'];
 function InviteLadder({invite}){if(!invite)return null;const flow=invite.flow||[];const side=['failed','resend_required'].includes(invite.state);const at=flow.findIndex(f=>f.state===invite.state);
  const now=side||at<0?-1:INVITE_ONGOING.includes(invite.state)?at:at+1;
- return <div className="invite-track rail-track" data-testid="invite-ladder"><StepTrack items={flow.map((f,i)=>({label:f.label,state:now<0?'todo':i<now?'done':i===now?'current':'todo'}))}/>{side&&<div className="invite-side"><StatePill tone="error">{invite.label}</StatePill></div>}{!side&&invite.reason&&<small className="muted">{invite.reason}</small>}</div>}
+ return <div className="invite-track rail-track" data-testid="invite-ladder"><StepTrack items={flow.map((f,i)=>({label:f.state==='opened'&&i===now?'Waiting for the client to open it':f.label,state:now<0?'todo':i<now?'done':i===now?'current':'todo'}))}/>{side&&<div className="invite-side"><StatePill tone="error">{invite.label}</StatePill></div>}{!side&&invite.reason&&<small className="muted">{invite.reason}</small>}</div>}
 
-// Questions the seller proposed at the end of the interview. The side pane holds a small card (how many, how many
-// still to review); the list, with approve / decline, opens in a modal. Approving adds the question and its answer
+// Questions the seller proposed at the end of the interview, with approve / decline. Approving adds the question and its answer
 // to the interview's "Seller Additions" section (interviews/services.py review_suggestion).
 const SUGGESTION_TONE={pending:'amber',approved:'good',declined:'muted'};
-function SellerSuggestions({deal,updateFrom}){const [open,setOpen]=useState(false),[busy,setBusy]=useState(''),[error,setError]=useState('');
+function SellerSuggestions({deal,updateFrom,onClose}){const [busy,setBusy]=useState(''),[error,setError]=useState('');
  const list=deal.interview.suggestions,waiting=list.filter(s=>s.status==='pending').length;
  const review=async(s,decision)=>{setBusy(s._id+decision);setError('');try{updateFrom(await api.post(`/deals/${deal._id}/suggestions/${s._id}/review`,{decision}))}catch(e){setError(e.message)}finally{setBusy('')}};
- return <section className="pane-card seller-suggestions" aria-label="Seller-proposed additional questions">
-  <h4><ListPlus size={15}/> Seller-proposed additional questions</h4>
-  <Button kind="outline" onClick={()=>{setError('');setOpen(true)}} aria-haspopup="dialog">{waiting?`Review ${waiting} proposed question${waiting===1?'':'s'}`:`View ${list.length} proposed question${list.length===1?'':'s'}`}</Button>
-  {open&&<Modal className="suggest-modal" title={<><ListPlus size={16}/> Seller-proposed additional questions</>} onClose={()=>setOpen(false)}
+ return <Modal className="suggest-modal" title={<><ListPlus size={16}/> Seller-proposed additional questions</>} onClose={onClose}
    foot={close=><><small className="muted">{list.length} proposed · {waiting?`${waiting} to review`:'all reviewed'}</small><span className="grow"/><Button kind="outline" onClick={close}>Close</Button></>}>
    {error&&<Notice tone="error" onClose={()=>setError('')}>{error}</Notice>}
    <ol className="suggest-list">{list.map(s=><li key={s._id}><div><b>{s.text}</b><p>{s.answer||'No suggested answer'}</p></div>
     <div className="suggest-side"><StatePill tone={SUGGESTION_TONE[s.status]||'muted'}>{s.status}</StatePill>{s.status==='pending'&&['approved','declined'].map(decision=><Button key={decision} kind="outline" loading={busy===s._id+decision} disabled={!!busy} onClick={()=>review(s,decision)}>{decision}</Button>)}</div></li>)}</ol>
-  </Modal>}
- </section>}
+ </Modal>}
 
 // INT-05: the Editor Agent's review of the interview (interviews/editorial.py): code checks for repeated questions,
 // formatting and unsupported figures, and an AI pass for missing information, industry relevance and accuracy. It runs
 // after the AI suggestions are drafted and on "Run editorial review". Findings are advisory: the broker marks each
 // one Fixed or dismisses it, and none of them stops approval or sending. Each finding opens its question.
 const FINDING_TONE={major:'amber',minor:'muted'},FINDING_DONE={fixed:'Fixed',dismissed:'Dismissed'};
-function EditorialReview({deal,updateFrom,locked,flush,onShow}){const [open,setOpen]=useState(false),[busy,setBusy]=useState(''),[error,setError]=useState('');
- const ed=deal.interview?.editorial;if(!ed||(ed.state==='off'&&!ed.canRun))return null;
+// The card in the right panel says what was found and runs the review; its window lists the findings.
+function ReviewCard({deal,updateFrom,locked,flush,onOpen}){const [busy,setBusy]=useState(false),[error,setError]=useState('');
+ const ed=deal.interview.editorial,list=ed.findings||[],waiting=ed.counts?.open||0,running=ed.state==='queued'||ed.state==='running';
+ const run=async()=>{setBusy(true);setError('');try{await flush();updateFrom(await api.post(`/deals/${deal._id}/interview/review`))}catch(e){setError(e.message)}finally{setBusy(false)}};
+ return <section className="pane-card review-card" aria-label="Review findings" data-testid="pane-review"><h4><ClipboardCheck size={15}/> Review findings{waiting>0&&!running&&<StatePill tone={ed.counts.major?'amber':'muted'}>{waiting} open</StatePill>}</h4>
+  <ReviewStatus ed={ed} running={running}/>
+  {error&&<Notice tone="error" onClose={()=>setError('')}>{error}</Notice>}
+  {list.length>0&&<Button kind="outline" onClick={onOpen} aria-haspopup="dialog">{waiting?`Review ${waiting} finding${waiting===1?'':'s'}`:`View ${list.length} finding${list.length===1?'':'s'}`}</Button>}
+  {ed.canRun&&!locked&&!running&&<Button kind="outline" onClick={run} loading={busy}><ClipboardCheck size={14}/> {ed.state==='off'?'Run the review':'Run the review again'}</Button>}
+ </section>}
+function ReviewStatus({ed,running}){
+ if(running)return <p className="muted"><LoaderCircle className="spinner" size={14}/> Reviewing the interview…</p>;
+ if(!ed.message)return null;
+ if(ed.state!=='done')return <Notice tone="error"><span title={ed.message}>{shortNote(ed.message)}</span></Notice>;
+ const v=editorialStatus(ed.message);return <p className={'pane-help status-'+v.tone} title={ed.message}>{v.text}</p>}
+function EditorialReview({deal,updateFrom,onShow,onClose}){const [busy,setBusy]=useState(''),[error,setError]=useState('');
+ const ed=deal.interview?.editorial||{};
  const list=ed.findings||[],waiting=ed.counts?.open||0,running=ed.state==='queued'||ed.state==='running';
- const run=async()=>{setBusy('run');setError('');try{await flush();updateFrom(await api.post(`/deals/${deal._id}/interview/review`))}catch(e){setError(e.message)}finally{setBusy('')}};
  const mark=async(f,status)=>{setBusy(f._id+status);setError('');try{updateFrom(await api.patch(`/deals/${deal._id}/interview/review/${f._id}`,{status}))}catch(e){setError(e.message)}finally{setBusy('')}};
- return <section className="pane-card editorial-review" aria-label="Editorial review">
-  <h4><ClipboardCheck size={15}/> Editorial review{waiting>0&&<StatePill tone={ed.counts.major?'amber':'muted'}>{waiting} open</StatePill>}</h4>
-  {running?<p className="pane-help"><LoaderCircle className="spinner" size={14}/> Reviewing the interview…</p>:ed.message&&(ed.state==='done'?(st=>{const v=editorialStatus(ed.message);return <p className={'pane-help status-'+v.tone} title={ed.message}>{v.text}</p>})():<Notice tone="error"><span title={ed.message}>{shortNote(ed.message)}</span></Notice>)}
-  {error&&!open&&<Notice tone="error" onClose={()=>setError('')}>{error}</Notice>}
-  {list.length>0&&<Button kind="outline" onClick={()=>{setError('');setOpen(true)}} aria-haspopup="dialog">{waiting?`Review ${waiting} finding${waiting===1?'':'s'}`:`View ${list.length} finding${list.length===1?'':'s'}`}</Button>}
-  {ed.canRun&&!locked&&!running&&<Button kind="outline" onClick={run} loading={busy==='run'}><ClipboardCheck size={14}/> {ed.state==='off'?'Run editorial review':'Run editorial review again'}</Button>}
-  {open&&<Modal className="suggest-modal" title={<><ClipboardCheck size={16}/> Editorial review</>} onClose={()=>setOpen(false)}
-   foot={close=><><small className="muted">{list.length} finding{list.length===1?'':'s'} · {waiting?`${waiting} open`:'all handled'}</small><span className="grow"/><Button kind="outline" onClick={close}>Close</Button></>}>
+ return <Modal className="suggest-modal" title={<><ClipboardCheck size={16}/> Review findings</>} onClose={onClose}
+   foot={close=><><small className="muted">{list.length?`${list.length} finding${list.length===1?'':'s'} · ${waiting?`${waiting} open`:'all handled'}`:''}</small><span className="grow"/>
+    <Button kind="outline" onClick={close}>Close</Button></>}>
+  <ReviewStatus ed={ed} running={running}/>
    {error&&<Notice tone="error" onClose={()=>setError('')}>{error}</Notice>}
    <ol className="suggest-list editorial-list">{list.map(f=><li key={f._id}><div>
-     <button type="button" className="plain-link" onClick={()=>{setOpen(false);onShow(f.questionId)}}>{f.section}: {f.question}</button>
+     <button type="button" className="plain-link" onClick={()=>onShow(f.questionId)}>{f.section}: {f.question}</button>
      <p>{f.message}</p>{f.fix&&<p className="finding-fix"><b>Suggested fix:</b> {f.fix}</p>}<small className="muted">{f.source==='editor'?'Editor Agent':'Automatic check'}</small></div>
     <div className="suggest-side"><StatePill tone={f.status==='open'?FINDING_TONE[f.severity]:'good'}>{f.status==='open'?(f.severity==='major'?'Major':'Minor'):FINDING_DONE[f.status]}</StatePill>
      {f.status==='open'?<><Button kind="outline" loading={busy===f._id+'fixed'} disabled={!!busy} onClick={()=>mark(f,'fixed')}><Check size={14}/> Fixed</Button><Button kind="outline" loading={busy===f._id+'dismissed'} disabled={!!busy} onClick={()=>mark(f,'dismissed')}>Dismiss</Button></>
       :<Button kind="outline" loading={busy===f._id+'open'} disabled={!!busy} onClick={()=>mark(f,'open')}>Reopen</Button>}</div></li>)}</ol>
-  </Modal>}
- </section>}
+ </Modal>}
 
 // Version history: every save, approval, submission, correction and restore is a numbered snapshot. Viewing is
 // read-only; restoring makes the chosen snapshot current again as a new version (nothing is deleted).
-function VersionHistory({deal,submitted,dirty,aiBusy,onRestored,onClose}){const [data,setData]=useState(null),[view,setView]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(null);
+function VersionHistory({deal,submitted,dirty,aiBusy,onRestored}){const [data,setData]=useState(null),[view,setView]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(null);
  useEffect(()=>{api.get(`/deals/${deal._id}/interview/versions`).then(setData).catch(e=>setError(e.message))},[deal._id,deal.interview?.version]);
  const open=async n=>{setError('');try{setView(await api.get(`/deals/${deal._id}/interview/versions/${n}`))}catch(e){setError(e.message)}};
  const restore=async n=>{if(aiBusy){setError('AI suggestions are being added; restore a version once they finish.');return}if(dirty){setError('Save or discard your current edits before restoring.');return}const note='';if(!window.confirm(`Restore version ${n}? The current questions are kept in the history.`))return;
   setBusy(n);setError('');try{onRestored(await api.post(`/deals/${deal._id}/interview/versions/${n}/restore`,{note}));setView(null)}catch(e){setError(e.message)}finally{setBusy(null)}};
- return <div className="version-panel"><div className="panel-heading"><div><span className="eyebrow">VERSION HISTORY</span><h3>Seller Interview versions</h3></div><Button kind="outline" onClick={onClose}><X size={15}/> Close</Button></div>
+ return <div className="version-panel">
   {error&&<Notice tone="error" onClose={()=>setError('')}>{error}</Notice>}
   {!data?<p className="muted">Loading…</p>:<table className="mini-table"><thead><tr><th>Version</th><th>Status</th><th>Questions</th><th>Saved</th><th>Note</th><th/></tr></thead><tbody>{data.versions.map(v=><tr key={v.number} className={v.number===data.current?'current':''}><td><b>v{v.number}</b>{v.number===data.current&&<small> · current</small>}</td><td data-label="Status">{v.status}</td><td data-label="Questions">{v.questions}</td><td data-label="Saved">{dateTime(v.createdAt)}</td><td data-label="Note">{v.note||'—'}</td><td className="row-actions"><Button kind="ghost" onClick={()=>open(v.number)}><Eye size={14}/> View</Button>{!submitted&&v.number!==data.current&&<Button kind="outline" loading={busy===v.number} onClick={()=>restore(v.number)}><RotateCcw size={14}/> Restore</Button>}</td></tr>)}</tbody></table>}
   {view&&<div className="version-view"><div className="panel-heading"><div><span className="eyebrow">READ-ONLY · VERSION {view.number}</span><h3>{view.note||`Status: ${view.status}`}</h3></div><Button kind="outline" onClick={()=>setView(null)}><X size={15}/> Close</Button></div>

@@ -51,7 +51,7 @@
 /* position:relative makes the panel the box for absolutely placed children (hidden checkboxes, menus): without it they
    escape the panel's scrolling, stay put when it scrolls and stretch the window, which then scrolls too. */
 .main-area{position:relative;margin:8px 8px 8px 0;height:calc(100vh - 16px);overflow-y:auto;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow-card)}
-.topbar{height:var(--topbar-h);padding:0 14px 0 20px;background:var(--surface);border-bottom:1px solid var(--line);border-radius:var(--r-lg) var(--r-lg) 0 0}
+.topbar{height:var(--topbar-h);padding:0 14px 0 20px;background:var(--surface);border-bottom:1px solid var(--line);gap:12px;border-radius:var(--r-lg) var(--r-lg) 0 0}
 .top-left,.top-right{gap:6px;min-width:0}
 .breadcrumbs{display:flex;align-items:center;gap:6px;min-width:0;font-size:13px;font-weight:500;color:var(--text-3)}
 .breadcrumbs b{margin:0;color:var(--text);font-size:13.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

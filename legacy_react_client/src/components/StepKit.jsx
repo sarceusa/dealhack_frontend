@@ -1,5 +1,6 @@
 import React,{useLayoutEffect,useRef} from 'react';
 import {useSearchParams} from 'react-router-dom';
+import BottomBar from './BottomBar.jsx';
 import {Check,AlertCircle,Info,ChevronRight,LoaderCircle} from 'lucide-react';
 
 // Shared layout pieces for the long workspace steps (3–5): tabs inside a step, a sticky action dock that always
@@ -25,10 +26,12 @@ function Mark({tone='muted',text}){
 export function Pane({show,children}){return <div className="step-pane" hidden={!show}>{children}</div>}
 
 // The step's bar, at the top of the step and sticky under the app's top bar: one row with the step's title or tabs
-// (lead), why the primary action is not available yet (reasons) or that it is ready, its status and its actions.
+// (lead), why the primary action is not available yet (reasons) or that it is ready, its status and, at the
+// right, what is not a main button (tools: the downloads). The step's main buttons (children) are in the bar at the
+// bottom of the screen (BottomBar, D113, D119).
 // reasons: [{text,onClick?}] — empty → "ready".
 // Its height is published as --dock-h so the step's rails can stick right under it.
-export function ActionDock({lead,status,reasons=[],ready,children}){
+export function ActionDock({lead,status,reasons=[],ready,tools,children}){
  const ref=useRef(null);
  useLayoutEffect(()=>{const el=ref.current,root=document.documentElement;if(!el||typeof ResizeObserver==='undefined')return;
   const set=()=>root.style.setProperty('--dock-h',`${getComputedStyle(el).position==='sticky'?el.offsetHeight:0}px`);
@@ -39,7 +42,8 @@ export function ActionDock({lead,status,reasons=[],ready,children}){
     :<span key={r.text} className="dock-chip">{r.text}</span>)}</div>
    :ready?<div className="dock-info"><div className="dock-ready" title={typeof ready==='string'?ready:undefined}><Check size={13} strokeWidth={3}/> <span>{ready}</span></div></div>:null;
  return <div ref={ref} className="action-dock" role="region" aria-label="Step actions">
-  <div className="dock-row">{lead&&<div className="dock-lead">{lead}</div>}{info}<div className="dock-status">{status}</div><div className="dock-actions">{children}</div></div>
+  <div className="dock-row">{lead&&<div className="dock-lead">{lead}</div>}{info}<div className="dock-status">{status}</div>{tools&&<div className="dock-actions" data-testid="dock-tools">{tools}</div>}</div>
+  {children&&<BottomBar label="Step actions">{children}</BottomBar>}
  </div>;
 }
 

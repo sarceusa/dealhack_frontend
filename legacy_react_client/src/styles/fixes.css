@@ -35,7 +35,7 @@ dialog.modal.decision-modal{width:min(720px,calc(100vw - 32px))}
    area and the rail scroll inside (the user's request, which replaces the earlier one-long-page rule for steps 4–6). */
 @media(min-width:1101px){
  .main-content:has(>.doc-fieldset :is(.interview-stack,.cim-workspace,.step-workspace)){padding-bottom:0!important}
- .main-content:has(>.doc-fieldset .step-workspace){display:flex;flex-direction:column;height:calc(100vh - 18px - var(--topbar-h));min-height:560px}
+ .main-content:has(>.doc-fieldset .step-workspace){display:flex;flex-direction:column;height:calc(100vh - 18px - var(--topbar-h) - var(--bar-h,0px));min-height:560px}
  .main-content:has(>.doc-fieldset .step-workspace)>*{flex:none}
  .main-content:has(>.doc-fieldset .step-workspace)>.doc-fieldset{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
  .doc-fieldset>.stack:has(.step-workspace),.doc-fieldset .step-panel:has(>.step-workspace){display:flex;flex-direction:column;flex:1 1 auto;min-height:0;gap:0}
@@ -60,7 +60,7 @@ dialog.modal.decision-modal{width:min(720px,calc(100vw - 32px))}
  .doc-fieldset .step-workspace>.step-main>.step-pane:not([hidden])>.doc-sheet+.launch-options{margin-top:0;border-top:1px solid var(--line);border-top-left-radius:0;border-top-right-radius:0}
  /* D104: a console page whose panel holds a paged list fills the screen: the panel reaches the bottom and its pager sits
     on the panel's bottom edge, so no empty band is left under the card */
- .main-content:has(>.panel>.paged-area){display:flex;flex-direction:column;min-height:calc(100vh - 18px - var(--topbar-h));box-sizing:border-box}
+ .main-content:has(>.panel>.paged-area){display:flex;flex-direction:column;min-height:calc(100vh - 18px - var(--topbar-h) - var(--bar-h,0px));box-sizing:border-box}
  .main-content:has(>.panel>.paged-area)>*{flex:none}
  .main-content>.panel:has(>.paged-area){flex:1 0 auto;display:flex;flex-direction:column}
  .main-content>.panel:has(>.paged-area)>*{flex:none}
@@ -70,7 +70,7 @@ dialog.modal.decision-modal{width:min(720px,calc(100vw - 32px))}
 
 /* Deal chat, ChatGPT style (D63): one centred column, the broker's messages on the right, answers on the left, the
    question box fixed at the bottom; only the messages scroll. */
-.main-content:has(>.chat-page){display:flex;flex-direction:column;height:calc(100vh - 18px - var(--topbar-h));min-height:520px;padding-bottom:12px!important;box-sizing:border-box}
+.main-content:has(>.chat-page){display:flex;flex-direction:column;height:calc(100vh - 18px - var(--topbar-h) - var(--bar-h,0px));min-height:520px;padding-bottom:12px!important;box-sizing:border-box}
 .chat-page{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
 .chat-page>*{flex:none}
 .chat-page>.chat-panel{flex:1 1 auto;height:auto;min-height:0;border-color:var(--line);border-radius:var(--r-lg);background:var(--surface)}
@@ -129,7 +129,7 @@ dialog.modal.decision-modal{width:min(720px,calc(100vw - 32px))}
 
 /* Meetings, Google Calendar style (D71): side column (Schedule, small month, calendars, Fathom), toolbar, then the
    day/week hour grid or the month grid. The page never scrolls; the hour grid scrolls inside. */
-.main-content:has(>.gcal-page){display:flex;flex-direction:column;height:calc(100vh - 18px - var(--topbar-h));min-height:560px;padding-bottom:12px!important;box-sizing:border-box}
+.main-content:has(>.gcal-page){display:flex;flex-direction:column;height:calc(100vh - 18px - var(--topbar-h) - var(--bar-h,0px));min-height:560px;padding-bottom:12px!important;box-sizing:border-box}
 .gcal-page{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;gap:10px}
 .gcal-page>*{flex:none}
 .gcal-page>.gcal{flex:1 1 auto;min-height:0}
@@ -254,7 +254,6 @@ dialog.modal.decision-modal{width:min(720px,calc(100vw - 32px))}
  .section-head,.create-head{margin-bottom:12px}
  .section-head h1,.create-head h1{font-size:22px}
  .form-panel{padding:16px 20px}
- .create-page .intake-form{gap:10px 14px}
  .create-page .formfield textarea{min-height:56px}
  .create-page .panel-heading,.create-page .create-section-head{padding-top:10px;padding-bottom:10px}
  .stat{padding:10px 14px}
@@ -302,16 +301,11 @@ dialog.modal.decision-modal{width:min(720px,calc(100vw - 32px))}
 .cim-preview.cim-preview-page{margin-top:10px;border:1px solid var(--line);justify-content:center}
 .cim-preview.cim-preview-page b{font-family:Cambria,Georgia,serif;font-variant:small-caps;font-size:20px}
 
-/* The interview toolbar stays one row when "Try again" (a stopped AI step) is in it: labels give way a step earlier. */
-@container (max-width:1719px){.doc-ribbon:has(.ribbon-retry) .ribbon-insert .ribbon-btn>span{display:none}}
-@container (max-width:1339px){.doc-ribbon:has(.ribbon-retry) .ribbon-label,.doc-ribbon:has(.ribbon-retry) .ribbon-ctx .ribbon-btn>span,.doc-ribbon:has(.ribbon-retry) .ribbon-ctx .ribbon-note{display:none}}
-@container (max-width:1299px){.doc-ribbon:has(.ribbon-retry) .ribbon-ctx-name{display:none}.doc-ribbon:has(.ribbon-retry) .ribbon-end .ribbon-squeeze{gap:0;padding-inline:9px;font-size:0}}
 
 /* While the AI prepares the interview, its progress card sits in the middle of the whole work area on the page's
    own background (no white band, no empty grey block below it). */
 .doc-frame.ai-busy .doc-notices{flex:1 1 auto;display:grid;align-content:center;justify-items:center;padding:24px;border-bottom:0;background:var(--canvas)}
 .doc-frame.ai-busy .doc-notices>.ai-background{width:min(640px,100%);margin:0 0 8vh;background:var(--surface);box-shadow:var(--shadow-pop)}
-@container (max-width:1099px){.doc-ribbon .ribbon-retry{gap:0;padding-inline:9px;font-size:0}}
 
 /* Calls (D81): the call service choice in the booking form, and Preferences > Calls */
 .booking-call .seg-control{margin-top:2px}

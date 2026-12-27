@@ -6,6 +6,7 @@ import {useSaver} from '../lib/save.js';
 import {Button,Notice,StatePill,SaveState,StaleBanner,TextField} from '../components/UI.jsx';
 import {CheckCircle2,FileText,ChevronLeft,ChevronRight,History,ShieldAlert,Plus,X,RefreshCcw,Download,PenLine,ArrowRight,CircleAlert,LoaderCircle,Info,MoreHorizontal} from 'lucide-react';
 import {ActionDock,AttentionList,HowTo,StepTrack,StepAlert} from '../components/StepKit.jsx';
+import BottomBar from '../components/BottomBar.jsx';
 import ImagePanel from '../components/ImagePanel.jsx';
 import Modal from '../components/Modal.jsx';
 import {pageFields,samePages,blockLines,blockSummary,revisionBody,drawnAs,renderedSlide,financialPage,slideRail,slideHint,pointsText,pointsFromText,snapshotText,snapshotFromText,remakeRequest,slideNumbers} from '../lib/cimPages.js';
@@ -14,6 +15,8 @@ import {writerStatus} from '../lib/cimWriter.js';
 import {liveReasons} from '../lib/pictureStatus.js';
 import {editorStatus,editorSummary,reviewPending} from '../lib/cimEditor.js';
 import {FIRST,isLong,qaList} from '../lib/qaList.js';
+import {cimFinancials,figuresUsed} from '../lib/financialForm.js';
+import CimFinancials from '../components/CimFinancials.jsx';
 
 // Step 3 — EDIT & DOWNLOAD CIM (client workflow "STEP 3" and prototype step3Cim).
 // The CIM is produced automatically once the Seller Interview is submitted and the financial review is approved;
@@ -53,7 +56,8 @@ export default function CimReview({deal,updateFrom,saveAction,busy,go}){
  // The Principal Editor (backend collateral/editor.py) reviews each rendered version; approval waits for it.
  const editor=cim.editor||{},reviewing=reviewPending(cim);
  const review=editorStatus(editor),reviewed=editorSummary(editor);
- useEffect(()=>{if(!rendering&&!writing&&!reviewing)return;const t=setInterval(()=>{api.get(`/deals/${deal._id}`).then(r=>updateFrom({deal:r.deal})).catch(()=>{})},4000);return()=>clearInterval(t)},[deal._id,rendering,writing,reviewing]);
+ const finance=cimFinancials(deal),used=figuresUsed(deal);
+ useEffect(()=>{if(!rendering&&!writing&&!reviewing&&finance.state!=='reading')return;const t=setInterval(()=>{api.get(`/deals/${deal._id}`).then(r=>updateFrom({deal:r.deal})).catch(()=>{})},4000);return()=>clearInterval(t)},[deal._id,rendering,writing,reviewing,finance.state]);
  useEffect(()=>{api.get(`/deals/${deal._id}/readiness`).then(setReadiness).catch(e=>setError(e.message))},[deal._id,deal.updatedAt]);
  // A new version from the server (regenerate, edit) replaces local page edits.
  useEffect(()=>{setPages(cim.pages?.map(p=>({...p}))||[]);setCur(c=>Math.min(c,Math.max(0,(cim.pages?.length||1)-1)));setQaAll(false)},[cim.number]);
@@ -112,8 +116,9 @@ export default function CimReview({deal,updateFrom,saveAction,busy,go}){
 
  // Inputs the CIM needs (production waits on these).
  const blockers=[];
- if(readiness&&!readiness.interviewReady)blockers.push({text:'Seller Interview not submitted',sub:`${readiness.interviewProgress?.complete||0} of ${readiness.interviewProgress?.total||0} required answers confirmed`,cta:'Go to step 2',fn:()=>go(2)});
- if(readiness&&!readiness.financialReady)blockers.push({text:'Financial review not approved',sub:readiness.financial?.label||'Enter and approve the financials',cta:'Open financial dashboard',fn:openFinancials});
+ if(readiness&&!readiness.interviewReady)blockers.push({text:'Seller Interview not complete',sub:readiness.responses?.canContinue?`${readiness.responses.percent}% is answered: press REVIEW CIM in step 2`:`${readiness.responses?.count||0} of ${readiness.responses?.total||0} required questions answered; half is enough. Send it to the seller, or upload the completed interview.`,cta:'Go to step 2',fn:()=>go(2)});
+ // Before the first CIM the financials are settled on this page (CimFinancials); with a CIM, figures changed since are looked over first.
+ if(hasCim&&readiness&&!readiness.financialReady)blockers.push({text:'The financials changed',sub:'Look them over and use them for the CIM',cta:'Open financials',fn:openFinancials});
  if(readiness?.reopened?.length)blockers.push({text:`${readiness.reopened.length} relaunch answer${readiness.reopened.length>1?'s':''} reopened`,sub:'Confirm them in the Seller Interview',cta:'Go to step 2',fn:()=>go(2)});
 
  const stage=approved?5:writing?(writer.state==='queued'?1:2):readiness&&!readiness.canStartCim?0:!cim.number||cim.status==='queued'||renderStatus==='queued'?1
@@ -121,6 +126,7 @@ export default function CimReview({deal,updateFrom,saveAction,busy,go}){
  const badge=cim.number?`v${cim.number} · ${approved?'Approved':cim.status==='approved'?'Out of date':STAGES[stage]}`:'Not produced yet';
 
  const reasons=[];
+ if(!hasCim&&readiness&&finance.state!=='used')reasons.push({text:finance.state==='reading'?'Reading the financials':'The financials are missing'});
  blockers.forEach(b=>reasons.push({text:b.text,onClick:b.fn}));
  if(hasCim&&!pages.some(x=>x.body?.trim()))reasons.push({text:'Pages have no text'});
  if(dirty)reasons.push({text:'Save the page edit',onClick:()=>setEditing(true)});
@@ -128,7 +134,7 @@ export default function CimReview({deal,updateFrom,saveAction,busy,go}){
  else if(rendering)reasons.push({text:'Production is still running'});
  else if(reviewing)reasons.push({text:'The Principal Editor is still reviewing the CIM'});
  else if(['blocked','failed'].includes(renderStatus))reasons.push({text:'Rendering failed — retry production'});
- if(blocking.length)reasons.push({text:`${blocking.length} QA finding${blocking.length>1?'s':''} to fix or waive`});
+ if(blocking.length&&!writing&&!rendering&&!reviewing)reasons.push({text:`${blocking.length} QA finding${blocking.length>1?'s':''} to fix or waive`});
  const outdated=hasCim&&!approved&&cim.status==='approved';
  if(outdated)reasons.push({text:'Inputs changed — press REGENERATE CIM',onClick:readiness?.canStartCim&&remaking?remake:undefined});
  const canApprove=!!readiness?.canStartCim&&pages.some(x=>x.body?.trim())&&cim.status==='ready'&&!blocking.length&&!dirty;
@@ -156,7 +162,7 @@ export default function CimReview({deal,updateFrom,saveAction,busy,go}){
  const versions=cim.versions||[];
  // The CIM's production states: at the top of the review rail once there is a CIM, otherwise under the step's bar.
  const track=<StepTrack items={STAGES.map((s,i)=>({label:s,state:i<stage||approved?'done':i===stage?'current':'todo'}))}/>;
- // The CIM's lasting state, as step alerts at the top of the page viewer (D86); the fixes are in the toolbar above.
+ // The CIM's lasting state, as step alerts at the top of the page viewer (D86); the fixes are in the bar at the bottom.
  const writerFailed=['blocked','failed'].includes(writer.state),renderFailed=['blocked','failed'].includes(renderStatus);
  const legacy=hasCim&&!!cim.legacyFormat&&!approved&&!writing;
  const approvedOld=!(cim.status==='approved'||validity.cim?.state!=='stale')&&[...(cim.versions||[])].filter(v=>v.status==='approved').sort((x,y)=>y.version-x.version)[0];
@@ -170,31 +176,32 @@ export default function CimReview({deal,updateFrom,saveAction,busy,go}){
     :<StepAlert title={`${approvedOld?`v${approvedOld.version}`:'The approved version'} is the approved version, but its inputs changed.`}>v{cim.number} uses the current interview and financials. Review it and approve it to replace {approvedOld?`v${approvedOld.version}`:'it'}{rendering?' once production finishes':''}.</StepAlert>}
   </AttentionList>
   {counts.critical>0&&!approved&&!progress&&!review&&!rendering&&<StepAlert tone="error" title="This version needs manual review.">{counts.critical} Critical finding{counts.critical>1?'s':''} could not be corrected automatically, so it cannot be approved or sent to a buyer. See the findings on the right.</StepAlert>}
-  {renderStatus==='blocked'&&<StepAlert tone="error" title="Production is blocked.">{cim.render.error}{cim.render.escalated?' Retries are used up; an administrator has been notified.':' Press Retry production above.'}</StepAlert>}
-  {renderStatus==='failed'&&<StepAlert tone="error" title={`Production failed after ${cim.render.attempts} attempt(s).`}>{cim.render.escalated?'It has been escalated to an administrator. ':''}{cim.render.error} Press Retry production above.</StepAlert>}
+  {renderStatus==='blocked'&&<StepAlert tone="error" title="Production is blocked.">{cim.render.error}{cim.render.escalated?' Retries are used up; an administrator has been notified.':' Press Retry production below.'}</StepAlert>}
+  {renderStatus==='failed'&&<StepAlert tone="error" title={`Production failed after ${cim.render.attempts} attempt(s).`}>{cim.render.escalated?'It has been escalated to an administrator. ':''}{cim.render.error} Press Retry production below.</StepAlert>}
   {cim.financialsCurrent===false&&hasCim&&!legacy&&!writing&&!rendering&&!reviewing&&<StepAlert title={cim.financialsChange==='redraw'?'The financial pages were drawn by an earlier version of DealHack.':'The approved financials changed after this version.'}>{cim.financialsChange==='redraw'?'The figures are the approved ones. Update financial pages draws those pages again in the current layout and keeps every other page\'s text.':'Update financial pages draws only those pages again and keeps every other page\'s text. REGENERATE CIM writes the whole CIM again.'} <Button kind="outline" onClick={updateFinancials} loading={saveState.status==='saving'} disabled={dirty}>Update financial pages</Button></StepAlert>}
-  {legacy&&<StepAlert title="This CIM was built with the earlier page format.">Press REGENERATE CIM above to get the new layout and AI-written pages.</StepAlert>}
+  {legacy&&<StepAlert title="This CIM was built with the earlier page format.">Press REGENERATE CIM below to get the new layout and AI-written pages.</StepAlert>}
  </>;
  // A full remake waits for the version being produced; a request does not.
- const regenerateButton=<Button kind={(outdated||legacy)&&remaking?undefined:'outline'} onClick={regenerate} loading={sending||saveState.status==='saving'} title={remaking?'Make the whole CIM again from the current interview and financials':`Apply the ${textQueue.length} waiting request${textQueue.length===1?'':'s'}`}
+ const remakeFirst=(outdated||legacy)&&remaking,regenerateButton=<Button kind={remakeFirst?undefined:'outline'} onClick={regenerate} loading={sending||saveState.status==='saving'} title={remaking?'Make the whole CIM again from the current interview and financials':`Apply the ${textQueue.length} waiting request${textQueue.length===1?'':'s'}`}
   disabled={dirty||!readiness?.canStartCim||writing||(remaking&&(rendering||reviewing))}><RefreshCcw size={15}/> REGENERATE CIM{textQueue.length>0&&<span className="btn-count">{textQueue.length}</span>}</Button>;
- const howTo=<HowTo>The CIM is produced automatically from the submitted Seller Interview and the approved financial review. Review it page by page, add revision instructions for any page and press REGENERATE CIM: each instruction is applied as a targeted change and saved as a new version, so earlier versions are never lost. With no instruction waiting, REGENERATE CIM makes the whole CIM again from the current interview and financials. After each render the Principal Editor checks the rendered pages and reviews the text, corrects what it can (at most two rounds) and lists the rest with a suggested fix. Approval needs a finished render and review, no open Critical findings and every Major finding fixed or waived. The approved version is locked; later changes to the financials or the interview make it out of date.</HowTo>;
+ const howTo=<HowTo>The CIM is produced automatically from the completed Seller Interview and the financials. Review it page by page, add revision instructions for any page and press REGENERATE CIM: each instruction is applied as a targeted change and saved as a new version, so earlier versions are never lost. With no instruction waiting, REGENERATE CIM makes the whole CIM again from the current interview and financials. After each render the Principal Editor checks the rendered pages and reviews the text, corrects what it can (at most two rounds) and lists the rest with a suggested fix. Approval needs a finished render and review, no open Critical findings and every Major finding fixed or waived. The approved version is locked; later changes to the financials or the interview make it out of date.</HowTo>;
  return <div className="stack cim-doc">
   <div className="panel form-panel step-panel cim-step">
    <ActionDock lead={<><h3>EDIT & DOWNLOAD CIM</h3><StatePill tone={approved?'good':cim.status==='approved'?'error':cim.number?'amber':'muted'}>{badge}</StatePill></>}
     status={<><SaveState state={saveState}/>{approved&&<small className="dock-note">Locked · earlier versions are preserved</small>}{queue.length>0&&!approved&&<small className="dock-note">{queue.length} revision request{queue.length>1?'s':''} waiting</small>}</>}
-    reasons={hasCim&&!approved?reasons:[]} ready={hasCim?(approved?'Approved — continue to the listing content':'Ready to approve'):undefined}>
-    {hasCim&&<>
+    reasons={hasCim&&!approved?reasons:[]} ready={hasCim?(approved?'Approved — continue to the listing content':'Ready to approve'):undefined}
+    tools={hasCim&&<>
      <Button kind="outline" onClick={()=>dl(cim.pptxFileId,'pptx')} disabled={!cim.pptxFileId} title={cim.pptxFileId?'PowerPoint (.pptx) · Editable':'PowerPoint not built yet'}><Download size={15}/> PowerPoint</Button>
      <Button kind="outline" onClick={()=>dl(cim.pdfFileId,'pdf')} disabled={!cim.pdfFileId} title={cim.pdfFileId?'PDF · High-quality print version':'PDF not rendered yet'}><Download size={15}/> PDF</Button>
      <details className="head-menu dock-more" onClick={e=>{if(e.target.closest('.menu-pop button'))e.currentTarget.open=false}}><summary className="btn outline icon-only" aria-label="More downloads" title="More downloads"><MoreHorizontal size={16}/></summary><div className="menu-pop"><button type="button" onClick={outline}><FileText size={15}/>Slide outline (.txt)</button>
       {cim.quality?.sourcesFileId&&<button type="button" onClick={()=>internal(cim.quality.sourcesFileId,'sources.csv')}><FileText size={15}/>Source manifest (.csv) · internal</button>}
-      {cim.quality?.reportFileId&&<button type="button" onClick={()=>internal(cim.quality.reportFileId,'quality_report.html')}><FileText size={15}/>Quality report (.html) · internal</button>}</div></details>
+      {cim.quality?.reportFileId&&<button type="button" onClick={()=>internal(cim.quality.reportFileId,'quality_report.html')}><FileText size={15}/>Quality report (.html) · internal</button>}</div></details></>}>
+    {hasCim&&<>
      {approved&&textQueue.length>0&&regenerateButton}
      {approved?<Button onClick={generateListing} loading={busy}>GENERATE LISTING CONTENT <ArrowRight size={15}/></Button>:<>
       {renderFailed&&<Button kind="outline" onClick={retryRender} loading={saveState.status==='saving'}><RefreshCcw size={15}/> Retry production</Button>}
       {regenerateButton}
-      <Button className="approve" onClick={approve} loading={busy} disabled={!canApprove}><CheckCircle2 size={16}/> APPROVE CIM</Button></>}</>}
+      <Button kind={remakeFirst?'outline':undefined} className={remakeFirst?'':'approve'} onClick={approve} loading={busy} disabled={!canApprove}><CheckCircle2 size={16}/> APPROVE CIM</Button></>}</>}
    </ActionDock>
    {!hasCim&&track}
 
@@ -205,8 +212,9 @@ export default function CimReview({deal,updateFrom,saveAction,busy,go}){
     <ul>{blockers.map(b=><li key={b.text}><span><strong>{b.text}</strong><small>{b.sub}</small></span><Button kind="outline" onClick={b.fn}>{b.cta} <ArrowRight size={14}/></Button></li>)}</ul>
     <p className="muted">The first-call recording is not required. Production starts automatically as soon as the last item is resolved.</p></div>}
 
-   {!hasCim&&!blockers.length&&<div className="cim-empty">{rendering||writing?<><LoaderCircle className="spinner" size={22}/><b>The AI writer is writing the CIM from the approved interview, verified research and financials; then the slides are rendered.</b><p className="muted">You can leave this page — it updates automatically.</p></>
-    :<><FileText size={26}/><b>The CIM is produced automatically once the Seller Interview is submitted and the financial review is approved.</b><p className="muted">Both are ready. If production has not started yet, start it now.</p><Button onClick={startNow} loading={saveState.status==='saving'}>Start production now</Button></>}
+   {!hasCim&&finance.state!=='used'&&<CimFinancials deal={deal} finance={finance} complete={!!readiness?.interviewReady} updateFrom={updateFrom} openFinancials={openFinancials}/>}
+   {!hasCim&&!blockers.length&&finance.state==='used'&&<div className="cim-empty">{rendering||writing?<><LoaderCircle className="spinner" size={22}/><b>The AI writer is writing the CIM from the approved interview, verified research and financials; then the slides are rendered.</b><p className="muted">You can leave this page — it updates automatically.</p></>
+    :<><FileText size={26}/><b>The Seller Interview and the financials are ready.</b><p className="muted">The CIM starts by itself. If production has not started yet, start it now.</p><BottomBar label="CIM production"><Button onClick={startNow} loading={saveState.status==='saving'}>Start production now</Button></BottomBar></>}
     <Composition deal={deal}/></div>}
    {!hasCim&&<ResearchCites deal={deal}/>}
 
@@ -227,7 +235,7 @@ export default function CimReview({deal,updateFrom,saveAction,busy,go}){
       <Button kind="outline" onClick={()=>goSlide(at+1)} disabled={at>=rail.length-1}>Next <ChevronRight size={15}/></Button></div>
      {hint&&<p className="cim-slide-hint muted">{hint}</p>}
      {shown.page&&financialPage(page)&&<div className="cim-fin-actions"><small>{cim.financialsCurrent===false?(cim.financialsChange==='redraw'?'These are the approved figures, in an earlier layout.':'These figures are older than the approved financials.'):cim.financialsCurrent===null?'The financials were changed and wait for approval.':'These figures come from the approved financials.'}</small>
-      {cim.financialsCurrent===false&&<Button onClick={updateFinancials} loading={saveState.status==='saving'} disabled={dirty||writing||rendering||reviewing}><RefreshCcw size={14}/> Update financial pages</Button>}</div>}
+      {cim.financialsCurrent===false&&<Button kind="outline" onClick={updateFinancials} loading={saveState.status==='saving'} disabled={dirty||writing||rendering||reviewing}><RefreshCcw size={14}/> Update financial pages</Button>}</div>}
      {/* The page editor, in a modal: the page as saved on the left, its words on the right; Previous / Next move
          through the pages without closing it. Edits stay (unsaved) when it closes, until saved or discarded. */}
      {editing&&<Modal className="page-edit-modal" title={<><PenLine size={16}/> Edit page {cur+1} of {pages.length}</>}
@@ -268,17 +276,20 @@ export default function CimReview({deal,updateFrom,saveAction,busy,go}){
      </Modal>}
     </section>
 
-    <aside className="cim-side" aria-label="Production, review, revisions, images and versions">
+    <aside className="cim-side" aria-label="Production, review, revisions, images, versions and financials">
      <section className="rail-card rail-track"><h4>CIM production</h4>{track}</section>
-     {/* Review, revisions, images and versions: a short card each; the full list opens in a window, so the side
+     {/* Review, revisions, images, versions and financials: a short card each; the full list opens in a window, so the side
         column never scrolls on its own. The cards are not hidden for the owner's read-only fieldset: they only open. */}
-     <section className="rail-card rail-summary"><h4>Review</h4>{reviewed&&<p className="qa-summary"><ShieldAlert size={15}/> {reviewed}</p>}
+     <section className="rail-card rail-summary"><h4>Review</h4>
       <div className="sev-tiles">{[['critical','Critical'],['major','Major'],['minor','Minor']].map(([k,label])=><div key={k} className={'sev-tile '+k+(counts[k]?' has':'')}><b>{counts[k]}</b><small>{label}</small></div>)}</div>
-      {findings.length?<Button kind={open.length?'primary':'outline'} onClick={()=>setRailModal('review')}>Show all {findings.length} findings</Button>:<p className="qa-pass"><CheckCircle2 size={14}/> All checks passed</p>}</section>
-     <section className="rail-card rail-summary"><div className="rail-row"><div><h4>Revisions</h4><small className="muted">{textQueue.length?`${textQueue.length} request${textQueue.length===1?'':'s'} waiting: press REGENERATE CIM to ${textQueue.some(remakeRequest)?'make the whole CIM again':'apply'}`:queue.length?'A request is about a picture: change it under Images':'Ask for changes to a page or the whole CIM.'}</small></div><Button kind="outline" onClick={()=>setRailModal('revisions')}>{queue.length?`Requests (${queue.length})`:'Request a revision'}</Button></div></section>
+      {findings.length?<Button kind="outline" onClick={()=>setRailModal('review')}>{findings.length===1?'Show the finding':`Show all ${findings.length} findings`}</Button>:<p className="qa-pass"><CheckCircle2 size={14}/> All checks passed</p>}
+      {reviewed&&editor.images?.note&&<small className="warn-text rail-note">Image review not complete · <button type="button" className="plain-link" onClick={()=>setRailModal('review')}>Why</button></small>}</section>
+     <section className="rail-card rail-summary"><div className="rail-row"><div><h4>Revisions</h4><small className="muted">{textQueue.length?`${textQueue.length} request${textQueue.length===1?'':'s'} waiting: press REGENERATE CIM to ${textQueue.some(remakeRequest)?'make the whole CIM again':'apply'}`:queue.length?'A request is about a picture: change it under Images':'A page or the whole CIM'}</small></div><Button kind="outline" onClick={()=>setRailModal('revisions')}>{queue.length?`Requests (${queue.length})`:'Request a revision'}</Button></div></section>
      <section className="rail-card rail-summary"><div className="rail-row"><div><h4>Images</h4><small className={(hasCim&&!dirty&&cim.imagesCurrent===false)||hiddenCount?'warn-text':'muted'}>{hasCim&&!dirty&&cim.imagesCurrent===false?`Changed: apply them as a new version${hiddenCount?` · ${hiddenCount} not shown`:''}`:`${placedCount} placed in the CIM${hiddenCount?` · ${hiddenCount} not shown`:''}`}</small></div><Button kind="outline" onClick={()=>setRailModal('images')}>Images</Button></div></section>
-     <section className="rail-card rail-summary"><div className="rail-row"><div><h4>Versions</h4><small className="muted">{versions.length} version{versions.length===1?'':'s'}; earlier ones stay readable</small></div><Button kind="outline" onClick={()=>setRailModal('versions')}>Versions</Button></div></section>
+     <section className="rail-card rail-summary"><div className="rail-row"><div><h4>Versions</h4><small className="muted">{versions.length} version{versions.length===1?'':'s'}</small></div><Button kind="outline" onClick={()=>setRailModal('versions')}>Versions</Button></div></section>
+     {used&&<section className="rail-card rail-summary" data-testid="cim-figures"><div className="rail-row"><div><h4>Financials</h4><small className={used.checks>0?'warn-text':'muted'}>{used.checks>0?`${used.checks} to check`:'Nothing to check'}</small></div><Button kind="outline" onClick={openFinancials} title={`Figures used: ${used.text}`}>View</Button></div></section>}
      {railModal==='review'&&<Modal title="Review findings" className="rail-modal" onClose={closeRail}><div className="rail-panel qa-panel">
+      {reviewed&&<p className="qa-summary"><ShieldAlert size={15}/> {reviewed}</p>}
       {!findings.length?<p className="qa-pass"><CheckCircle2 size={14}/> All checks passed</p>:<><ul className="qa-list">{qa.shown.map(f=>{const more=!!qaMore[f._id],folds=isLong(f.message)||!!f.fix;return <li key={f._id} className={f.status}>
        <div><StatePill tone={f.status==='open'?SEV_TONE[f.severity]:'good'}>{f.status==='open'?f.severity:f.status}</StatePill>{f.page&&<button type="button" className="plain-link" onClick={()=>setCur(Math.min(pages.length-1,f.page-1))}>Page {f.page}</button>}{f.source==='editor'&&<small className="qa-source">Principal Editor</small>}</div>
        <p className={folds&&!more?'qa-clamp':undefined}>{f.message}</p>

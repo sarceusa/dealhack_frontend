@@ -5,7 +5,7 @@ import {useAuth} from '../App.jsx';
 import {Button,Notice,TextField,StatePill,StaleBanner} from '../components/UI.jsx';
 import Modal from '../components/Modal.jsx';
 import {usePart,StepTabs,Pane,ActionDock,AttentionList,HowTo,StepTrack} from '../components/StepKit.jsx';
-import {CalendarDays,Mail,ChevronLeft,ChevronRight,CheckCircle2,XCircle,ArrowRight} from 'lucide-react';
+import {CalendarDays,Download,Mail,ChevronLeft,ChevronRight,CheckCircle2,XCircle,ArrowRight} from 'lucide-react';
 
 const channels=['Website','Facebook','Instagram','BizBuySell','Email blast'];
 const TIER_LABEL={showcase:'Showcase',diamond:'Diamond',needs_confirmation:'Needs confirmation'};
@@ -48,8 +48,8 @@ export default function Launch({deal,updateFrom,saveAction,busy,go}){
  return <div className="stack launch-doc"><div className="panel form-panel step-panel launch-step">
   <ActionDock lead={<><h3>Listing Info for Admin & Launch</h3></>}
    status={<>{l.blastDate?<span className={'slot-chip'+(changed?' new':'')}><CalendarDays size={14}/>{slotText(l.blastDate,l.blastPeriod)}{changed&&deal.launch?.blastDate?' (not saved)':''}</span>:<StatePill tone="amber">No slot picked</StatePill>}{pkgMissing>0&&<button type="button" className="dock-chip link" onClick={()=>setPart('package')}>{pkgMissing} package item{pkgMissing>1?'s':''} missing</button>}</>}
-   reasons={reasons} ready={sent?'Sent to admin — relaunch only when the listing needs refreshing':deal.launch?.blastDate&&!changed?'Slot reserved':'Ready to reserve'}>
-   {listings.formFileId&&<Button kind="ghost" title="Download the Listing Info for Admin (Word)" onClick={()=>downloadFile(`/deals/${deal._id}/files/${listings.formFileId}`,`${deal.code}_Listing_Info_for_Admin.docx`)}>Download admin form</Button>}
+   reasons={reasons} ready={sent?'Sent to admin — relaunch only when the listing needs refreshing':deal.launch?.blastDate&&!changed?'Slot reserved':'Ready to reserve'}
+   tools={listings.formFileId&&<Button kind="outline" title="Download the Listing Info for Admin (Word)" onClick={()=>downloadFile(`/deals/${deal._id}/files/${listings.formFileId}`,`${deal.code}_Listing_Info_for_Admin.docx`)}><Download size={15}/> Download admin form</Button>}>
    {sent?<Button onClick={()=>go(6)}>CONTINUE TO RELAUNCH DEAL <ArrowRight size={16}/></Button>
    :<Button onClick={save} loading={busy} disabled={listings.status!=='approved'||validity.listing?.state==='stale'||!l.blastDate}><CalendarDays size={15}/> Reserve slot & send to admin</Button>}
   </ActionDock>
@@ -132,10 +132,10 @@ function PackagePanel({deal,isAdmin,updateFrom,saveAction,busy,only,compact}){
   {only==="status"&&events.length>0&&!compact&&<div className="subsection first" data-testid="launch-states"><h4>Launch states</h4><ol className="launch-ladder">{events.map(r=><li key={r.label} className={r.state}><span className="n">{r.state==='done'?'✓':r.state==='stale'||r.state==='failed'?'!':''}</span><b>{r.label}</b><small>{r.detail}</small></li>)}</ol>
    <p className="muted tiny">A prepared package is never reported as a delivered email or a live listing.</p>
    {isAdmin&&pkg.complete&&!ackDone&&<div className="event-box"><TextField label="Note (optional)" value={note} onChange={setNote} wide/>
-    <div className="tool-actions"><Button onClick={acknowledge} loading={busy}>Acknowledge package</Button></div></div>}
+    <div className="tool-actions"><Button kind="outline" onClick={acknowledge} loading={busy}>Acknowledge package</Button></div></div>}
   </div>}
   {only==="status"&&compact&&isAdmin&&pkg.complete&&!ackDone&&<div className="subsection"><h4>Administrative acknowledgement</h4><div className="event-box"><TextField label="Note (optional)" value={note} onChange={setNote} wide/>
-   <div className="tool-actions"><Button onClick={acknowledge} loading={busy}>Acknowledge package</Button></div></div></div>}
+   <div className="tool-actions"><Button kind="outline" onClick={acknowledge} loading={busy}>Acknowledge package</Button></div></div></div>}
   {only==="status"&&deal.reservations?.length>0&&<div className="subsection"><h4>Reservation history</h4><table className="mini-table"><thead><tr><th>Launch</th><th>Slot</th><th>Status</th><th>Reserved</th></tr></thead><tbody>{deal.reservations.map((r,i)=><tr key={i}><td>#{r.launch}</td><td>{r.period} · {r.date}</td><td><StatePill tone={r.status==='released'?'muted':'good'}>{r.status}</StatePill></td><td>{new Date(r.reservedAt).toLocaleString()}</td></tr>)}</tbody></table></div>}
  </>
 }
@@ -174,7 +174,7 @@ function LaunchExtras({deal,updateFrom,saveAction,busy,only}){
  const last=packages[packages.length-1];
  if(only==="history")return <section className="rail-card rail-extra launch-history"><h4>Package</h4>
   <small className="muted">{packages.length?`${packages.length} prepared · last ${new Date(last.at).toLocaleDateString()}${last.complete?' · complete':` · ${last.missing.length} missing`}`:'Not prepared yet'}</small>
-  <div className="rail-actions">{packages.length>0&&<Button kind="outline" onClick={()=>setHistoryOpen(true)}>View history</Button>}<Button onClick={prepare} loading={busy} title="Rebuild the admin form and send it again when complete">Prepare package</Button></div>
+  <div className="rail-actions">{packages.length>0&&<Button kind="outline" onClick={()=>setHistoryOpen(true)}>View history</Button>}<Button kind="outline" onClick={prepare} loading={busy} title="Rebuild the admin form and send it again when complete">Prepare package</Button></div>
   {historyOpen&&<Modal title="Package history" sub={`Launch #${deal.launch.number}`} className="history-modal" onClose={()=>setHistoryOpen(false)}>{packages.length?<table className="mini-table"><thead><tr><th>When</th><th>By</th><th>Trigger</th><th>Complete</th><th>Emailed to</th><th>Form</th></tr></thead><tbody>{packages.map((p,i)=><tr key={i}><td>{new Date(p.at).toLocaleString()}</td><td>{p.by}</td><td>{TRIGGER_LABEL[p.trigger]||p.trigger}</td><td>{p.complete?<StatePill tone="good">Complete</StatePill>:<span title={p.missing.join(' · ')}><StatePill tone="amber">{p.missing.length} missing</StatePill></span>}</td><td>{p.emailedTo.join(', ')||'—'}</td><td><Button kind="ghost" onClick={()=>downloadFile(`/deals/${deal._id}/files/${p.formFileId}`,`${deal.code}_Listing_Info_for_Admin.docx`)}>Download</Button></td></tr>)}</tbody></table>:<p className="muted">No package prepared yet.</p>}</Modal>}
  </section>;
  return <section className="rail-card rail-extra extra-blasts"><h4>Extra email blasts</h4>

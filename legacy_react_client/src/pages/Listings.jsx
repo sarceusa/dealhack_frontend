@@ -64,7 +64,7 @@ export default function Listings({deal,updateFrom,saveAction,busy,go}){const [l,
   <div className="step-workspace">
    <div className="step-main">
     <AttentionList><StaleBanner entry={deal.validity?.cim} label="The approved CIM" go={go}/>{!cimStale&&approved&&<StaleBanner entry={deal.validity?.listing} label="The approved listing content"/>}</AttentionList>
-    {notice&&!quietAi&&!(approved&&notice.tone==='info'&&!notice.busy)&&<StepAlert tone={notice.tone} busy={notice.busy} title={notice.title} testId="listing-writer">{notice.text}{notice.tone==='error'&&canGenerate?' Press Try again above when it is fixed.':''}</StepAlert>}
+    {notice&&!quietAi&&!(approved&&notice.tone==='info'&&!notice.busy)&&<StepAlert tone={notice.tone} busy={notice.busy} title={notice.title} testId="listing-writer">{notice.text}{notice.tone==='error'&&canGenerate?' Press Try again below when it is fixed.':''}</StepAlert>}
     <Pane show={part==='marketplace'}><div className="doc-sheet listing-sheet fill">
      <h4 className="pane-title">Marketplace Content — BizBuySell & third-party websites</h4><TextField label="Marketplace description" rows={16} value={l.marketplace} onChange={v=>change('marketplace',v)} maxLength={4000} wide disabled={writing}/></div>
      {comparing&&deal.listings.relaunchCompare&&<Modal title="Comparison with the previous launch" className="relaunch-modal" onClose={()=>setComparing(false)}><RelaunchCompare data={deal.listings.relaunchCompare}/></Modal>}

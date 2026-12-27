@@ -3,18 +3,17 @@
 
 /* Create deal: numbered section cards with a header bar */
 .intake-form{counter-reset:form-section}
-.intake-form>.panel{margin-bottom:16px;padding:0;counter-increment:form-section}
-.intake-form>.panel>.panel-heading{display:flex;align-items:center;gap:12px;margin:0;padding:14px 20px;border-bottom:1px solid var(--line)}
-.intake-form>.panel>.panel-heading::before{content:counter(form-section);display:grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;background:var(--text);color:#fff;font-size:12px;font-weight:600}
-.intake-form>.panel>.panel-heading>div,.intake-form>.panel>.panel-heading>h3{flex:1;min-width:0;margin:0}
-.intake-form>.panel>.panel-heading .eyebrow{display:block;margin-bottom:1px}
-.intake-form>.panel>.form-grid{padding:18px 20px 20px}
+.intake-form .panel{margin-bottom:16px;padding:0;counter-increment:form-section}
+.intake-form .panel>.panel-heading{display:flex;align-items:center;gap:12px;margin:0;padding:14px 20px;border-bottom:1px solid var(--line)}
+.intake-form .panel>.panel-heading::before{content:counter(form-section);display:grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;background:var(--text);color:#fff;font-size:12px;font-weight:600}
+.intake-form .panel>.panel-heading>div,.intake-form .panel>.panel-heading>h3{flex:1;min-width:0;margin:0}
+.intake-form .panel>.panel-heading .eyebrow{display:block;margin-bottom:1px}
+.intake-form .panel>.form-grid{padding:18px 20px 20px}
 .form-grid{column-gap:16px;row-gap:16px}
 
 /* the action bar stays in view at the bottom of a long form */
 .form-footer{border-top:1px solid var(--line)}
 .form-footer>span{color:var(--text-3);font-size:12.5px}
-.intake-form>.form-footer{position:sticky;bottom:0;z-index:4;margin-top:16px;padding:12px 0;background:rgba(255,255,255,.94);-webkit-backdrop-filter:saturate(1.4) blur(8px);backdrop-filter:saturate(1.4) blur(8px)}
 
 /* file pickers as drop areas; the input itself stays (the browser test sets files on it) */
 .formfield input[type=file]:where(:not(.wb *)){display:block;width:100%;min-height:0;padding:10px 12px;border:1px dashed var(--line-strong);border-radius:var(--r-md);background:var(--subtle);box-shadow:none;color:var(--text-3);font-size:12.5px;cursor:pointer;transition:border-color .12s,background-color .12s}
@@ -66,13 +65,49 @@ dialog.modal.intake-modal{width:min(1000px,calc(100vw - 32px));max-height:calc(1
 .record-row:hover .walk-go{color:var(--text)}
 
 @media(max-width:720px){
- .intake-form>.panel>.panel-heading{padding:12px 16px}
- .intake-form>.panel>.form-grid{padding:14px 16px 16px}
- .intake-form>.form-footer>span{display:none}
- .notice-row{flex-wrap:wrap;padding:12px 14px}
+ .intake-form .panel>.panel-heading{padding:12px 16px}
+ .intake-form .panel>.form-grid{padding:14px 16px 16px}
+  .notice-row{flex-wrap:wrap;padding:12px 14px}
  .notice-row>span{order:3;width:100%;padding-left:19px}
  .walk-records .record-row{grid-template-areas:'deal go' 'resume resume'}
  .walk-records .walk-resume{grid-area:resume;padding-left:50px}
  .walk-records .walk-go{grid-area:go;align-self:start;padding-top:4px}
 }
 .file-uploader input[type=file]{border-color:var(--line-strong);border-radius:var(--r-sm);color:var(--text-2)}
+/* Financials in one place (D112, components/FinancialInput.jsx): page 1 and the CIM page */
+.create-financials .wide{grid-column:1/-1}
+.create-financials h3 .req{color:var(--bad);font-weight:inherit}
+.create-page .panel.create-financials.missing{border-color:var(--bad);box-shadow:0 0 0 1px var(--bad)}
+.fin-input{display:grid;gap:12px;container-type:inline-size}
+.fin-input .fin-drop{padding:20px 14px;cursor:pointer}
+.fin-input .fin-drop b{font-size:13.5px;font-weight:600}
+.fin-input .fin-drop small{font-size:12.5px}
+.fin-picked{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.fin-picked li{display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--line);border-radius:var(--r-sm);font-size:13px}
+.fin-picked svg{flex:none;color:var(--text-3)}
+.fin-picked span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fin-or{display:flex;align-items:center;gap:12px;margin:0;color:var(--text-3);font-size:12.5px}
+.fin-or::before,.fin-or::after{content:'';flex:1;height:1px;background:var(--line)}
+.fin-lines{display:grid;gap:8px}
+.fin-line{display:grid;grid-template-columns:minmax(138px,1.15fr) minmax(90px,1fr) minmax(90px,1fr) minmax(120px,1.3fr) 24px;gap:8px;align-items:start}
+.fin-line.fin-add{grid-template-columns:minmax(150px,2fr) minmax(90px,1fr) minmax(90px,1fr) 24px}
+.fin-line-head{color:var(--text-2);font-size:12.5px;font-weight:500;margin-bottom:-3px}
+.fin-line input,.fin-line select{width:100%;min-width:0;box-sizing:border-box;height:var(--h-control);padding:0 9px;border:1px solid var(--line-strong);border-radius:var(--r-sm);background:var(--surface);color:var(--text);font:inherit;font-size:13px}
+.fin-line .fin-num{text-align:right}
+.fin-line .fin-del{height:var(--h-control)}
+.fin-months{display:flex;align-items:center;gap:6px;color:var(--text-3);font-size:12px}
+.fin-more-links{display:flex;flex-wrap:wrap;gap:6px 18px}
+.fin-more-links .plain-link{display:inline-flex;align-items:center;gap:4px;font-size:13px}
+.fin-result{margin:0;padding:8px 10px;border-radius:var(--r-sm);background:var(--subtle);color:var(--text-2);font-size:12.5px}
+.create-price{display:flex;align-items:flex-end;flex-wrap:wrap;gap:12px 18px;padding-top:14px;border-top:1px solid var(--line)}
+.create-price .formfield{flex:0 1 240px;margin:0}
+.create-price .checkbox-row{height:var(--h-control);margin:0}
+/* the months of a part of a year take the whole line */
+/* which months: a second line under the row, so the amounts stay under their headings */
+.fin-line .fin-months{grid-column:1/-1;order:1}
+.fin-line .fin-months select{width:auto;min-width:112px}
+@container (max-width:470px){
+ .fin-line-head{display:none}
+ .fin-line,.fin-line.fin-add{grid-template-columns:1fr 1fr 24px}
+ .fin-line .fin-num::placeholder{color:var(--text-3)}
+}

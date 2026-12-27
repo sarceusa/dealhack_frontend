@@ -13,7 +13,7 @@ export default function WorkStatus({dealId}){
   tick();return()=>{live=false;clearTimeout(timer)}},[dealId]);
  if(!data||(!data.busy&&!data.attention.length))return null;
  const first=data.active[0],n=data.attention.length;
- const text=data.busy?`${first.label}${first.stage?` · ${first.stage}`:''}${data.active.length>1?` (+${data.active.length-1} more)`:''}`:`${n} task${n===1?'':'s'} need${n===1?'s':''} attention`;
+ const text=!first&&data.busy?'Working':data.busy?`${first.label}${first.stage?` · ${first.stage}`:''}${data.active.length>1?` (+${data.active.length-1} more)`:''}`:`${n} task${n===1?'':'s'} need${n===1?'s':''} attention`;
  const row=(i,icon)=><li key={i._id} className={'work-row '+i.state}>{icon}<span><b>{i.label}</b><small>{i.blocker||i.stage||(i.state==='done'?`Done ${i.finishedAt?dateTime(i.finishedAt):''}${i.seconds!=null?` · took ${took(i.seconds)}`:''}`:i.state)}</small></span></li>;
  return <><button type="button" className={'work-status '+(data.busy?'busy':'attention')} onClick={()=>setOpen(true)} title={text}>{data.busy?<Loader2 size={13} className="spinner"/>:<AlertTriangle size={13}/>}<span>{text}</span></button>
   {open&&<Modal title="Work on this deal" className="work-modal" onClose={()=>setOpen(false)}>

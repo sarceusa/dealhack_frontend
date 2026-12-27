@@ -1,5 +1,5 @@
 // node --test: the interview editor's section counts use the server's rule (interviews/services.question_issue):
-// an answer counts once confirmed, Not applicable counts with a reason, an empty answer is open.
+// a suggestion counts once confirmed, Not applicable counts with a reason, an empty answer is open.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {answerState, tally} from './interviewTally.js';
@@ -7,6 +7,11 @@ import {answerState, tally} from './interviewTally.js';
 test('an AI-prefilled answer is not complete until it is confirmed', () => {
   assert.equal(answerState({kind: 'question', answer: 'Founded in 2016.', confirmed: false}), 'suggested');
   assert.equal(answerState({kind: 'question', answer: 'Founded in 2016.', confirmed: true}), 'confirmed');
+});
+
+test("the seller's own answer counts without a confirmation (D126)", () => {
+  assert.equal(answerState({kind: 'question', answer: 'We ship daily.', confirmed: false, source: 'Seller Word (uploaded by the broker)'}), 'confirmed');
+  assert.equal(answerState({kind: 'question', answer: 'We ship daily.', confirmed: false, source: 'AI draft from: first call'}), 'suggested');
 });
 
 test('an empty answer is open, also when it is marked confirmed', () => {

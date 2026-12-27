@@ -20,5 +20,5 @@ export async function downloadFile(path,name){const res=await fetch('/api'+path,
 export function money(n,currency='USD'){return n==null||n===''?'Not set':new Intl.NumberFormat('en-US',{style:'currency',currency:currency||'USD',maximumFractionDigits:0}).format(n)}
 export const BRANDS=['Website Closers','SellerForce','DealPipe'];
 export const INDUSTRIES=['E-commerce','Amazon','SaaS','Agency','Wholesale','Services','Manufacturing','Other'];
-export const STAGES=['Create & generate interview','Edit & send interview','Review & approve CIM','Approve listing content','Admin launch','Relaunch deal'];
+export const STAGES=['Create & generate interview','Complete interview','Review & approve CIM','Approve listing content','Admin launch','Relaunch deal'];
 export function dateTime(d){return d?new Date(d).toLocaleString(): 'Not yet'}

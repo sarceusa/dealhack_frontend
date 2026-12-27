@@ -3,7 +3,7 @@ import {isAnswerable} from './blockKinds.js';
 // The seller page's rows after the seller adds or removes a table, chart or picture (Track A4).
 
 // Fields the seller types into a question; everything else (wording, order, headings, pictures) is the server's.
-const TYPED = ['answer', 'confirmed', 'notApplicable', 'naReason'];
+const TYPED = ['answer', 'own', 'confirmed', 'notApplicable', 'naReason'];
 
 // The server's rows, in its order, with what the seller typed on the page for each row it already had (an answer
 // typed a moment ago may not be saved yet). A row the server no longer has is gone; a new one is added as it came.

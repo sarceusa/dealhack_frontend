@@ -15,11 +15,12 @@ test('rows come in the server order: a new block appears, a removed one goes', (
 });
 
 test('unsaved answers on the page are kept; the rest comes from the server', () => {
-  const local = [row('a', {answer: 'typed, not saved yet', confirmed: true}), row('t', {kind: 'table', addedBy: 'seller', text: 'Old caption'})];
-  const server = [row('a', {answer: 'saved earlier', text: 'Reworded by the broker'}), row('t', {kind: 'table', addedBy: 'seller', text: 'New caption', columns: ['A', 'B']})];
+  const local = [row('a', {answer: 'typed, not saved yet', confirmed: true, own: true}), row('t', {kind: 'table', addedBy: 'seller', text: 'Old caption'})];
+  const server = [row('a', {answer: 'saved earlier', own: false, text: 'Reworded by the broker'}), row('t', {kind: 'table', addedBy: 'seller', text: 'New caption', columns: ['A', 'B']})];
   const [a, t] = withServerRows(local, server);
   assert.equal(a.answer, 'typed, not saved yet');
   assert.equal(a.confirmed, true);
+  assert.equal(a.own, true);  // what the seller typed needs no Confirm
   assert.equal(a.text, 'Reworded by the broker');
   assert.equal(t.text, 'New caption');
   assert.deepEqual(t.columns, ['A', 'B']);

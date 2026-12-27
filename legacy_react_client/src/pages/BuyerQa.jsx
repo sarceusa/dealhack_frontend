@@ -2,6 +2,7 @@ import React,{useEffect,useState} from 'react';
 import {Plus,Trash2,ArrowUp,ArrowDown,Download,Lock,Sparkles} from 'lucide-react';
 import {api,downloadFile} from '../lib/api.js';
 import {Button,Notice,Loading,StatePill} from '../components/UI.jsx';
+import BottomBar from '../components/BottomBar.jsx';
 
 // Buyer Q&A pack: anonymous questions and fact-checked answers. Approval locks a version and produces a Word file.
 // "Draft answers with AI" fills only the empty answers from the approved CIM; a drafted answer shows an "AI draft"
@@ -30,5 +31,5 @@ export default function BuyerQa({deal}){
    <textarea rows={3} value={it.answer} placeholder="Answer, from the interview and financials" onChange={e=>edit(i,{answer:e.target.value})}/>
    {it.source&&<small className="qa-source" title={it.source}><Sparkles size={12}/> AI draft</small>}
   </div>)}</div></fieldset>
-  <div className="approval-bar"><div><Button kind="outline" disabled={items.length>=60||drafting} onClick={()=>{setItems(l=>[...l,blank()]);setDirty(true)}}><Plus size={15}/> Add question</Button><small>{items.length} / 60</small></div><div><Button kind="outline" loading={drafting} disabled={busy||dirty||!unanswered} title={dirty?'Save first':!unanswered?'Every question has an answer':'Fill the empty answers from the approved CIM'} onClick={draft}><Sparkles size={15}/> Draft answers with AI</Button><Button kind="outline" loading={busy&&!drafting} disabled={!dirty||drafting} onClick={save}>Save draft</Button><Button loading={busy&&!drafting} disabled={dirty||drafting||qa.status!=='draft'} title={dirty?'Save first':''} onClick={()=>run(()=>api.post(`${url}/approve`))}><Lock size={15}/> Approve and lock</Button></div></div>
+  <BottomBar info={<><Button kind="outline" disabled={items.length>=60||drafting} onClick={()=>{setItems(l=>[...l,blank()]);setDirty(true)}}><Plus size={15}/> Add question</Button><span>{items.length} / 60</span></>}><Button kind="outline" loading={drafting} disabled={busy||dirty||!unanswered} title={dirty?'Save first':!unanswered?'Every question has an answer':'Fill the empty answers from the approved CIM'} onClick={draft}><Sparkles size={15}/> Draft answers with AI</Button><Button kind="outline" loading={busy&&!drafting} disabled={!dirty||drafting} onClick={save}>Save draft</Button><Button loading={busy&&!drafting} disabled={dirty||drafting||qa.status!=='draft'} title={dirty?'Save first':''} onClick={()=>run(()=>api.post(`${url}/approve`))}><Lock size={15}/> Approve and lock</Button></BottomBar>
  </div>}

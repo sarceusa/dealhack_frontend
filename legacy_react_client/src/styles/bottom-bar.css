@@ -1,0 +1,132 @@
+/* The bottom bar (D113, components/BottomBar.jsx): the page's main buttons, fixed at the bottom of the main panel on every
+   page. The panel is a column (header, page, bar): the bar sticks to the bottom of the screen while the page scrolls, and a
+   short page pushes it down there. Pages that fill the screen subtract its height (--bar-h). */
+.main-area{display:flex;flex-direction:column}
+.main-area>.topbar,.main-area>.bottom-slot{flex:none}
+.main-area>.main-content{flex:1 0 auto;width:100%;box-sizing:border-box}
+.bottom-slot{position:sticky;bottom:0;z-index:14}
+.bottom-bar{min-width:0;margin:0;padding:9px 32px;border:0;border-top:1px solid var(--line);border-radius:0 0 var(--r-lg) var(--r-lg);background:var(--surface);box-shadow:0 -4px 14px rgba(17,18,22,.05)}
+.bar-row{display:flex;align-items:center;gap:10px 20px;min-width:0}
+.bar-info{display:flex;flex:1 1 auto;align-items:center;gap:8px 18px;min-width:0;color:var(--text-2);font-size:12.5px;line-height:1.4}
+.bar-info>span{display:inline-flex;align-items:center;gap:6px;min-width:0}
+.bar-info svg{flex:none}
+.bar-actions{display:flex;flex:none;align-items:center;gap:8px}
+.bar-actions .btn{min-height:36px;margin:0;padding:7px 14px;white-space:nowrap}
+/* the page's one black button is a little larger than the others beside it */
+.bar-actions .btn:not(.outline):not(.ghost):not(.sent-button){padding:7px 18px;font-weight:600}
+/* where the page is a centred column, the bar's row keeps to the same column */
+.main-area:has(>.main-content>.record-head) .bar-row,.main-area:has(>.main-content>.record-head) .bar-above{max-width:1516px;margin-inline:auto}
+.main-area:has(>.main-content>.settings-page) .bar-row{max-width:760px;margin-inline:auto}
+.main-area:has(>.main-content>.create-page) .bar-row,.main-area:has(>.main-content>.create-page) .bar-above{max-width:1240px;margin-inline:auto}
+@media(min-width:1101px){.main-area:has(>.main-content>.create-page) .bar-row,.main-area:has(>.main-content>.create-page) .bar-above{max-width:1040px}}
+.bar-above{display:grid;gap:8px;margin-bottom:9px;max-height:38vh;overflow-y:auto}
+.bar-above>.notice{margin:0}
+/* menus in the bar open upwards */
+.bottom-bar .menu-pop{top:auto;bottom:calc(100% + 6px)}
+.bottom-bar .head-menu>summary.icon-only{width:36px;min-height:36px;padding:0;justify-content:center}
+@media(max-width:1250px){.bottom-bar{padding:9px 24px}}
+@media(max-width:1100px){.bar-row{flex-wrap:wrap}.bar-actions{flex:0 1 auto;flex-wrap:wrap;justify-content:flex-end;margin-left:auto}}
+@media(max-width:990px){.bottom-bar{border-radius:0}}
+@media(max-width:720px){
+ .bottom-bar{padding:8px 14px}
+ .bar-row{gap:8px}
+ .bar-info{flex:1 1 100%;flex-wrap:wrap}
+ .bar-info:empty{display:none}
+ .bar-actions{flex:1 1 100%}
+ .bar-actions>.btn{flex:1 1 auto;justify-content:center;padding:7px 10px}
+}
+
+/* Step 2's toolbar (D116): D117): how much is answered (the mark is at half), the save state, the upload and Suggest answers
+   again, before Save and Word. Where one line is not enough for all of it, they take a second line of the toolbar. */
+.doc-ribbon{justify-content:flex-end}
+.ribbon-ctx,.ribbon-title{margin-right:auto}
+.ribbon-complete{display:flex;flex:none;align-items:center;gap:14px}
+.ribbon-complete+.ribbon-end{margin-left:0}
+.ribbon-complete .btn{min-height:32px;margin:0;padding:6px 12px;white-space:nowrap}
+.answered{display:inline-flex;align-items:center;gap:9px;font-size:12.5px;white-space:nowrap}
+.answered>b{display:inline-flex;align-items:center;gap:5px;color:var(--text);font-weight:600}
+.answered>b.ok svg{color:var(--good-dot)}
+.answered>small{color:var(--text-3);font-size:12.5px}
+.answered-meter{position:relative;flex:none;display:block;width:70px;height:6px;overflow:hidden;border-radius:3px;background:var(--line)}
+.answered-meter b{display:block;height:100%;border-radius:3px;background:var(--warn-dot)}
+.answered-meter b.ok{background:var(--good-dot)}
+.answered-meter em{position:absolute;top:0;bottom:0;left:50%;width:2px;background:var(--text-3)}
+.bottom-bar .send-note{margin:0}
+@container (max-width:1549px){
+ .doc-ribbon:has(.ribbon-insert)>.ribbon-complete{order:3;flex:1 1 100%;justify-content:flex-end;padding-top:4px;border-top:1px solid var(--line)}
+}
+
+.doc-ribbon label.btn.disabled{opacity:.45;cursor:default}
+
+/* Step 2's right panel: the tools, one card each; a short one is a single line (name, state, button) */
+.doc-pane .pane-card{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.doc-pane .client-id b{overflow:hidden;text-overflow:ellipsis}
+.doc-pane .link-actions{flex-wrap:wrap}
+.doc-pane .pane-card>h4{margin:0}
+.doc-pane .pane-card>.btn,.doc-pane .pane-row .btn,.doc-pane .link-actions .btn,.doc-pane .ai-edit-box .btn{min-height:32px;margin:0;padding:5px 11px}
+.doc-pane .pane-card.pane-line{display:flex;align-items:center;gap:8px;min-height:32px}
+.doc-pane .pane-line>h4{flex:1 1 auto;min-width:0}
+.doc-pane .pane-line>small{color:var(--text-2);font-size:12.5px}
+.doc-pane .pane-ai{width:100%;border-color:var(--accent-line);background:var(--accent-soft);color:var(--accent-ink);justify-content:center}
+.doc-pane .pane-ai:hover:not(:disabled){border-color:var(--accent)}
+.doc-pane .review-card>h4>.pill{margin-left:auto}
+.doc-pane .review-card>.pane-help{margin:0}
+.doc-pane .review-card>.btn,.doc-pane .pane-row>.btn{width:100%;justify-content:center}
+.doc-pane .pane-line>.pill,.doc-pane .pane-line>.btn{flex:none}
+.pane-money[data-state=none]>small,.pane-money[data-state=blocked]>small{color:var(--warn)}
+.pane-row{display:flex;flex-wrap:wrap;gap:8px}
+.doc-pane .pane-row .btn{white-space:normal;text-align:left}
+.doc-pane .ai-edit-box{margin:0;padding:0;border:0;background:none;gap:8px}
+.doc-pane .ai-edit-box textarea{font-size:13px}
+.doc-pane .ai-edit-actions{gap:8px}
+.doc-pane .ai-edit-actions .btn{flex:1 1 auto;justify-content:center}
+.doc-pane .client-id{margin:0}
+.doc-pane .link-box{flex-direction:column;align-items:stretch;gap:8px;margin:0;padding:10px 12px}
+.doc-pane .link-box input{box-sizing:border-box;width:100%;margin:6px 0}
+.doc-pane .muted{margin:0;font-size:12.5px;line-height:1.5}
+
+/* Page 1: the four card headings are one height */
+.create-page .intake-form>.panel>.panel-heading{min-height:54px;box-sizing:border-box}
+.bottom-bar .btn .btn-count{margin-left:2px}
+
+/* The lists (D113): filters on one line, controls beside their title, dates on two short lines */
+.form-panel .filter-row{align-items:center}
+.form-panel .filter-row>select{flex:0 0 180px;width:auto}
+.form-panel>.panel-heading>select,.form-panel>.panel-heading>.tool-actions>select{flex:none;width:auto;min-width:180px}
+.form-panel>.panel-heading>.tool-actions:has(>select){flex:none;flex-wrap:nowrap;width:auto;max-width:none}
+.form-panel>.panel-heading>.tool-actions>select{max-width:240px}
+.form-panel>.panel-heading>.tool-actions:has(>select)>input{flex:none;min-width:220px;max-width:220px}
+.rec-date small{display:block}
+.page-tabs .panel-heading .tool-actions,.panel-heading>div:first-child{min-width:0}
+/* the menu drawer casts its shadow only when it is open */
+@media(max-width:990px){.side:not(.show){box-shadow:none}.paged-area{overflow-x:auto}.cell-emails{min-width:200px;overflow-wrap:anywhere}.panel:has(>.um-table),.panel:has(>*>.um-table){overflow-x:auto}}
+@media(max-width:720px){.form-panel .filter-row>select{flex:1 1 40%}}
+
+/* Step 3 (D120): the right panel fits the screen without a scroll bar of its own (tighter on lower screens); the slide
+   list, which can be 30 slides long, scrolls with a thin bar. */
+.cim-doc :is(.cim-side,.cim-thumbs){scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
+.cim-side .rail-note{display:block;margin-top:8px;font-size:12px}
+@media(min-width:1101px) and (max-height:1000px){
+ .cim-side .rail-card{padding:12px 18px}
+ .cim-side>.howto{padding:10px 18px 12px}
+}
+@media(min-width:1101px) and (max-height:860px){
+ .cim-side .rail-card{padding:8px 18px}
+ .cim-side .rail-card.rail-track h4{margin-bottom:8px}
+ .cim-side .rail-track .step-track li{padding-bottom:5px}
+ .cim-side .rail-summary .sev-tiles{margin:4px 0 6px}
+ .cim-side .sev-tile{padding:4px 10px}
+ .cim-side>.howto{padding:6px 18px 8px}
+}
+
+/* D123: the broker's own interview questions (Preferences), and their label in the interview */
+.habits-how{margin:0 0 10px;font-size:13px}
+.habit-group h4{margin:14px 0 4px;font-size:13px;font-weight:600}
+.habit-group ul{margin:0;padding:0;list-style:none}
+.habit-group li{display:grid;grid-template-columns:92px minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.habit-group li>div{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}
+.habit-group li b{font-size:13.5px;font-weight:500}
+.habit-group li>:first-child{justify-self:start}
+.habit-group li small{font-size:12px}
+.wb .doc-tag.own-question{color:var(--accent);font-weight:600}
+@media(max-width:600px){.habit-group li{grid-template-columns:minmax(0,1fr) auto}.habit-group li>div{grid-column:1/-1;grid-row:1}}

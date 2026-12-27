@@ -15,6 +15,6 @@ export default function DealTable({deals,href,fill=true}){const room=useFillHeig
   <span className="rec-next">{d.progress?.nextAction&&<>Next: {d.progress.nextAction}</>}</span>
   <span className="rec-broker"><span>{d.brokerName}</span><small>{d.brand}</small></span>
   <span className="rec-price">{d.openPrice?'Open price':money(d.askingPrice)}</span>
-  <span className="rec-date">{dateTime(d.updatedAt)}</span>
+  <span className="rec-date" title={dateTime(d.updatedAt)}>{new Date(d.updatedAt).toLocaleDateString()}<small>{new Date(d.updatedAt).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}</small></span>
  </Link>})}
 </div></>}

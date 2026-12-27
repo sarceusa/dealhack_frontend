@@ -25,7 +25,7 @@ export function editorRow(q) {
     required: q.required !== false, kind, columns: q.columns || [], allowNa: q.allowNa !== false,
     confirmed: q.answerState === 'confirmed', source: q.prefillSource || '', na: q.answerState === 'not_applicable',
     naReason: q.naReason || '', rowVersion: q.rowVersion, image: q.image || null, attachmentId: q.image?._id || null,
-    chartType: kind === 'chart' ? chartTypeOf(q.chartType) : null, addedBy: q.addedBy || null};
+    chartType: kind === 'chart' ? chartTypeOf(q.chartType) : null, addedBy: q.addedBy || null, learned: !!q.learned};
 }
 
 // Rows added on the page get a key and a temporary id once; the same object is returned when nothing changes.

@@ -3,6 +3,7 @@ import React,{useEffect,useState} from 'react';
 import {CheckCircle2,Trash2,Plus} from 'lucide-react';
 import {api} from '../lib/api.js';
 import {Button,Notice,Loading,StatePill,TextField,Field} from '../components/UI.jsx';
+import BottomBar from '../components/BottomBar.jsx';
 import Modal from '../components/Modal.jsx';
 
 // Research & context (prototype step7Research) and the pre-CIM completeness score. Interview follow-ups live in
@@ -47,7 +48,8 @@ export default function Research({deal,setDeal,focus}){
     </>},
     {key:'research',label:`Research (${research.verified}/${research.total} verified)`,content:<>
   <div className="panel form-panel" id="tool-research">
-   <div className="panel-heading research-head"><div><span className="eyebrow">RESEARCH & CONTEXT</span><h3>Market and company research</h3><small>{research.auto?.enabled?'Research runs when the deal is created: facts from the company website and an industry web search, each with its source and the words it quotes. Check each one against its source and tick Verified; add more by hand. Advisory, it does not block the CIM.':'No research service is connected: add sourced findings by hand and verify them. Advisory, it does not block the CIM.'}</small></div><div className="tool-actions"><StatePill tone={research.reviewed?.current?'good':research.reviewed?'error':'amber'}>{research.reviewed?.current?'Reviewed':research.reviewed?'Changed since review':'Not reviewed'}</StatePill><Button onClick={()=>{setError('');setAdding(true)}}><Plus size={15}/> Add finding</Button><Button kind="outline" loading={busy} onClick={()=>run(()=>api.post(`${url}/research/review`))}><CheckCircle2 size={15}/> Mark research reviewed</Button></div></div>
+   <div className="panel-heading research-head"><div><span className="eyebrow">RESEARCH & CONTEXT</span><h3>Market and company research</h3><small>{research.auto?.enabled?'Research runs when the deal is created: facts from the company website and an industry web search, each with its source and the words it quotes. Check each one against its source and tick Verified; add more by hand. Advisory, it does not block the CIM.':'No research service is connected: add sourced findings by hand and verify them. Advisory, it does not block the CIM.'}</small></div><div className="tool-actions"><StatePill tone={research.reviewed?.current?'good':research.reviewed?'error':'amber'}>{research.reviewed?.current?'Reviewed':research.reviewed?'Changed since review':'Not reviewed'}</StatePill></div></div>
+   <BottomBar><Button kind="outline" onClick={()=>{setError('');setAdding(true)}}><Plus size={15}/> Add finding</Button><Button loading={busy} onClick={()=>run(()=>api.post(`${url}/research/review`))}><CheckCircle2 size={15}/> Mark research reviewed</Button></BottomBar>
    <AutoResearch auto={research.auto} website={deal.website}/>
    {research.auto?.enabled&&<div className="market-search"><p className="muted small-line"><b>Comparable market figures</b> · the CIM's market page compares brands or segments only when their figures come from one source and one period.{research.auto.comparables?.state!=='running'&&research.auto.comparables?.message?` Last search: ${research.auto.comparables.message}`:''}</p>
     <Button kind="outline" loading={searching} disabled={busy} onClick={()=>run(()=>api.post(`${url}/research/market`,{}))}>{searching?'Searching…':'Find market figures'}</Button></div>}

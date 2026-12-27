@@ -245,7 +245,7 @@ export function FathomPanel({onChange}){
   {msg&&<Notice tone={msg.tone} onClose={()=>setMsg(null)}>{msg.text}</Notice>}
   {!state.connected?<form className="mfa-row" onSubmit={e=>{e.preventDefault();run('save',()=>api.put('/connections/fathom',{apiKey:key}),'Fathom connected. Import your recent calls from the Meetings page.').then(ok=>{if(ok)setKey('')})}}>
    <label className="formfield" style={{flex:'1 1 320px'}}><span className="fieldlabel">Fathom API key</span><input type="password" autoComplete="off" value={key} onChange={e=>setKey(e.target.value)} placeholder="Fathom > Settings > API Access > Generate API key"/></label>
-   <Button type="submit" loading={busy==='save'} disabled={!key.trim()}>Connect</Button></form>
+   <Button type="submit" kind="outline" loading={busy==='save'} disabled={!key.trim()}>Connect</Button></form>
   :<><p className="muted small-line">{state.webhook?'New calls arrive automatically.':'New calls are checked every 10 minutes.'}{state.lastSyncedAt?` Last checked ${dateTime(state.lastSyncedAt)}.`:''}</p>
    {state.lastError&&<Notice tone="warn">{state.lastError}</Notice>}
    <label className="checkbox-row"><input type="checkbox" checked={state.autoCreate} disabled={!!busy} onChange={e=>run('auto',()=>api.patch('/connections/fathom',{autoCreate:e.target.checked}))}/> Make a deal folder for each new seller call</label>
@@ -277,7 +277,7 @@ export function CallsPanel(){
    {['google','microsoft'].map(key=>{const s=state[key],name=key==='google'?'Google Meet':'Microsoft Teams';
     if(!s.available)return row(key,name,'The owner sets it up in Owner > Call services.',<StatePill tone="muted">Not set up</StatePill>);
     return row(key,name,s.ready?`${s.account}${s.error?` · ${s.error}`:''}`:`Your ${key==='google'?'Google':'Microsoft 365'} account.`,
-     s.ready?<Button kind="outline" loading={busy===key} onClick={()=>disconnect(key)}>Disconnect</Button>:<Button loading={busy===key} onClick={()=>connect(key)}>Connect</Button>)})}
+     s.ready?<Button kind="outline" loading={busy===key} onClick={()=>disconnect(key)}>Disconnect</Button>:<Button kind="outline" loading={busy===key} onClick={()=>connect(key)}>Connect</Button>)})}
    {state.pasteAllowed&&row('link','Paste a link','A link you made yourself.',<StatePill tone="good">Ready</StatePill>)}
   </ul>
  </div>;

@@ -77,8 +77,8 @@
 /* ---- CIM (concept 08): Pages rail | page viewer | Review · Revisions · Versions ---- */
 .cim-doc .cim-workspace{display:grid;grid-template-columns:200px minmax(0,1fr) 340px;gap:0;align-items:start;margin:14px calc(-1*var(--page-x)) 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .cim-doc .cim-step>.attention-list:empty+.cim-workspace,.cim-doc .cim-step>.action-dock+.cim-workspace{margin-top:0;border-top:0}
-.cim-pages,.cim-doc .cim-side{position:sticky;top:calc(var(--topbar-h) + var(--dock-h,0px));max-height:calc(100vh - var(--topbar-h) - var(--dock-h,0px))}
-.cim-pages{display:flex;flex-direction:column;height:calc(100vh - var(--topbar-h) - var(--dock-h,0px));border-right:1px solid var(--line);background:var(--surface)}
+.cim-pages,.cim-doc .cim-side{position:sticky;top:calc(var(--topbar-h) + var(--dock-h,0px));max-height:calc(100vh - var(--topbar-h) - var(--dock-h,0px) - var(--bar-h,0px))}
+.cim-pages{display:flex;flex-direction:column;height:calc(100vh - var(--topbar-h) - var(--dock-h,0px) - var(--bar-h,0px));border-right:1px solid var(--line);background:var(--surface)}
 .cim-pages-head{display:flex;align-items:baseline;justify-content:space-between;padding:12px 14px 8px}
 .cim-pages-head b{font-size:12px;font-weight:600;color:var(--text-2);text-transform:uppercase;letter-spacing:.04em}
 .cim-pages-head small{color:var(--text-3);font-size:12px;font-variant-numeric:tabular-nums}
@@ -87,7 +87,7 @@
 .cim-doc .cim-thumb.sec-start{margin-top:24px}
 .cim-doc .cim-thumb.sec-start:first-child{margin-top:20px}
 .cim-doc .cim-thumb.sec-start::before{content:attr(data-section);position:absolute;left:1px;right:0;top:-21px;overflow:hidden;color:var(--text-3);font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;text-overflow:ellipsis}
-.cim-doc .cim-viewer{display:block;min-width:0;min-height:calc(100vh - var(--topbar-h) - var(--dock-h,0px));padding:22px 28px 28px;background:#EDEDF0}
+.cim-doc .cim-viewer{display:block;min-width:0;min-height:calc(100vh - var(--topbar-h) - var(--dock-h,0px) - var(--bar-h,0px));padding:22px 28px 28px;background:#EDEDF0}
 .cim-doc .cim-viewer>*{min-width:0}
 .cim-doc .cim-frame{padding:0;border-radius:0;background:transparent}
 .cim-doc .cim-frame img,.cim-doc .cim-slide{max-width:960px;margin:0 auto}
@@ -148,7 +148,8 @@
 @media(max-width:1100px){
  .cim-doc .cim-workspace{grid-template-columns:172px minmax(0,1fr)}
  /* the pages column is as tall as the page viewer beside it (its own height does not count) and scrolls */
- .cim-doc .cim-workspace>.cim-pages{position:static;height:auto;min-height:420px;max-height:none;contain:size}
+ .cim-doc .cim-workspace>.cim-pages{position:static;height:auto;min-height:420px;max-height:none;align-self:stretch;contain:size}
+ .cim-doc .cim-workspace>.cim-pages>.cim-thumbs{flex:1 1 0;height:0}
  .cim-doc .cim-viewer{min-height:0}
  .cim-doc .cim-side{grid-column:1/-1;position:static;max-height:none;overflow:visible;border-left:0;border-top:1px solid var(--line)}
  .rail-tabs{position:static}
@@ -163,6 +164,7 @@
  .cim-doc .cim-workspace{grid-template-columns:minmax(0,1fr)}
  .cim-pages{position:static;height:auto;max-height:none;border-right:0;border-bottom:1px solid var(--line)}
  .cim-doc .cim-workspace>.cim-pages{min-height:0;contain:none}
+ .cim-doc .cim-workspace>.cim-pages>.cim-thumbs{flex:none;height:auto}
  .cim-doc .cim-thumbs{flex-direction:row;overflow-x:auto;overflow-y:hidden;padding:2px 14px 12px}
  .cim-doc .cim-thumb{flex:0 0 112px}
  .cim-doc .cim-thumb.sec-start,.cim-doc .cim-thumb.sec-start:first-child{margin-top:0}
@@ -175,28 +177,24 @@
    Save, Approve, Edit with AI), a slim line of notices, the Navigation pane | the pages | the right pane, and the bottom
    bar. The Word pages (.wb) are not touched; the pages, the Navigation pane and the right pane are the parts that
    scroll. ---- */
-.interview-stack .doc-frame{height:calc(100vh - var(--topbar-h) - 80px);min-height:560px;margin:0 calc(-1*var(--page-x));border-width:1px 0;border-radius:0;box-shadow:none;background:#EDEDF0}
+.interview-stack .doc-frame{height:calc(100vh - var(--topbar-h) - 80px - var(--bar-h,0px));min-height:560px;margin:0 calc(-1*var(--page-x));border-width:1px 0;border-radius:0;box-shadow:none;background:#EDEDF0}
 @media(min-width:1101px){
  /* the editor takes the rest of the screen, so the page itself never scrolls */
- .main-content:has(>.doc-fieldset .interview-stack){display:flex;flex-direction:column;height:calc(100vh - 18px - var(--topbar-h));min-height:600px;padding-bottom:0}
+ .main-content:has(>.doc-fieldset .interview-stack){display:flex;flex-direction:column;height:calc(100vh - 18px - var(--topbar-h) - var(--bar-h,0px));min-height:600px;padding-bottom:0}
  .main-content:has(>.doc-fieldset .interview-stack)>*{flex:none}
  .main-content:has(>.doc-fieldset .interview-stack)>.doc-fieldset{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
  .interview-stack{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
  .interview-stack .doc-frame{flex:1 1 auto;height:auto;min-height:0}
  .main-content:not(:has(>.doc-head))>.doc-fieldset .interview-stack .doc-frame,.main-content:has(>.flow-line+.doc-fieldset)>.doc-fieldset .interview-stack .doc-frame{border-top-width:0}
- /* the bottom bar runs under all three panes, like Word's status bar (the pages' column alone is too narrow for the
-    pager, Add question at end, REVIEW CIM and the green SENT time) */
- .interview-stack .doc-body{grid-template-areas:"nav desk pane" "bar bar bar";grid-template-rows:minmax(0,1fr) auto}
+ .interview-stack .doc-body{grid-template-areas:"nav desk pane";grid-template-rows:minmax(0,1fr)}
  .interview-stack .doc-center{display:contents}
  .interview-stack .doc-nav{grid-area:nav}
  .interview-stack .doc-desk{grid-area:desk}
  .interview-stack .doc-pane{grid-area:pane}
- .interview-stack .doc-statusbar{grid-area:bar}
 }
 /* the ribbon (below 1250px its Insert buttons show their icons only; each names itself in its tooltip) */
 .doc-ribbon{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:6px 16px 6px 10px;border-bottom:1px solid var(--line);background:var(--surface)}
 .ribbon-group{display:flex;align-items:center;gap:2px;flex:none;min-width:0}
-.ribbon-label{margin:0 6px 0 8px;color:var(--text-3);font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
 .ribbon-btn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 9px;border:0;border-radius:var(--r-sm);background:transparent;color:var(--text);font-size:13px;font-weight:500;white-space:nowrap;cursor:pointer}
 .ribbon-btn svg{flex:none;color:var(--text-2)}
 .ribbon-btn:hover:not(:disabled){background:var(--hover)}
@@ -207,18 +205,14 @@
 .ribbon-end{display:flex;align-items:center;gap:8px;min-width:0;margin-left:auto}
 .ribbon-end>*{flex:none}
 .ribbon-end .btn,.ribbon-end .more-menu>summary{min-height:32px;padding:6px 12px}
-.btn.outline.ribbon-ai{border-color:var(--accent-line);background:var(--accent-soft);color:var(--accent-ink)}
 /* The selected row's tools, after Insert (Word's contextual tabs): move, required, N/A, confirm, delete, and a table's,
    chart's or picture's own commands. They act on the row last clicked or typed in (marked in the page's margin). */
 .doc-ribbon{container-type:inline-size}
 .ribbon-ctx{gap:2px}
 .ribbon-sep{flex:none;align-self:center;width:1px;height:22px;margin:0 6px;background:var(--line)}
-.ribbon-ctx-name{flex:none;max-width:130px;margin:0 4px 0 2px;overflow:hidden;color:var(--text);font-size:12.5px;font-weight:600;white-space:nowrap;text-overflow:ellipsis}
-.ribbon-ctx-name.none{color:var(--text-3);font-weight:500}
 .ribbon-btn.ribbon-icon{justify-content:center;width:32px;padding:0}
 .ribbon-btn[aria-pressed=true]{background:var(--accent-soft);color:var(--accent-ink)}
 .ribbon-btn[aria-pressed=true] svg{color:var(--accent)}
-.ribbon-note{flex:none;margin:0 2px 0 6px;padding:2px 7px;border-radius:var(--r-sm);background:var(--warn-soft);color:var(--warn);font-size:11.5px;font-weight:500;white-space:nowrap}
 .ribbon-select{display:inline-flex;flex:none;align-items:center;gap:6px;height:32px;padding:0 4px 0 6px;color:var(--text-2)}
 .ribbon-select select{height:28px;padding:0 22px 0 8px;border:1px solid var(--line);border-radius:var(--r-sm);background-color:var(--surface);color:var(--text);font-size:13px}
 .ribbon-menu{flex:none}
@@ -226,9 +220,9 @@
 .ribbon-menu>summary.ribbon-btn>svg:last-child{color:var(--text-3)}
 .ribbon-menu[open]>summary.ribbon-btn{background:var(--hover)}
 .ribbon-menu .more-menu-list{left:0;right:auto;z-index:30;min-width:210px}
-.ribbon-menu .more-menu-list button{display:flex;align-items:center;gap:8px;width:100%;padding:7px 10px;border:0;background:none;text-align:left;cursor:pointer}
-.ribbon-menu .more-menu-list button:disabled{opacity:.45;cursor:default}
-.ribbon-menu .more-menu-list svg{flex:none;color:var(--text-2)}
+.doc-ribbon .more-menu-list :is(button,label){display:flex;align-items:center;gap:8px;width:100%;padding:7px 10px;border:0;background:none;text-align:left;cursor:pointer}
+.doc-ribbon .more-menu-list :is(button:disabled,label.disabled){opacity:.45;cursor:default}
+.doc-ribbon .more-menu-list svg{flex:none;color:var(--text-2)}
 /* the page: the selected row is marked in the margin, like Word's change bar */
 .wb .wb-row.current::before,.wb .wb-fig.current::before{content:'';position:absolute;top:4px;bottom:4px;left:-11px;width:3px;border-radius:2px;background:var(--accent)}
 /* a chart on the page is only the chart (as in the Word file); its numbers open in "Edit data" */
@@ -257,8 +251,6 @@ dialog.modal.chart-data-modal{width:min(1040px,calc(100vw - 32px))}
 .nav-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px}
 .nav-head .doc-nav-tabs{display:inline-grid;grid-template-columns:auto auto;gap:2px;margin:0;padding:2px}
 .nav-head .doc-nav-tabs button{padding:4px 10px;font-size:12px;font-weight:500;letter-spacing:0;text-transform:none}
-.nav-count{display:inline-flex;align-items:center;gap:3px;color:var(--text-3);font-size:11.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
-.nav-count svg{color:var(--good-dot)}
 .doc-find{margin:0 0 8px}
 .interview-stack .doc-search{margin:0;min-height:30px;background:var(--surface)}
 .interview-stack .doc-search input{padding:6px 0;font-size:12.5px}
@@ -285,8 +277,9 @@ dialog.modal.chart-data-modal{width:min(1040px,calc(100vw - 32px))}
 .sec-menu-pop button.danger{color:var(--bad)}
 .sec-menu-pop button.danger svg{color:currentColor}
 @media(hover:none){.sec-menu{visibility:visible}.interview-stack .doc-section-link{padding-right:36px}}
-.doc-legend{position:sticky;bottom:0;display:grid;gap:6px;margin:auto -12px 0 -14px;padding:10px 12px 12px 14px;border-top:1px solid var(--line);background:var(--sidebar);list-style:none}
-.doc-sections+.doc-legend,.doc-pages+.doc-legend,.doc-results+.doc-legend{margin-top:auto}
+.nav-foot{position:sticky;bottom:0;margin:auto -12px 0 -14px;border-top:1px solid var(--line);background:var(--sidebar)}
+.nav-foot .doc-pager{justify-content:space-between;padding:8px 12px 0 14px;font-size:12.5px}
+.doc-legend{display:grid;gap:6px;margin:0;padding:10px 12px 12px 14px;list-style:none}
 .doc-legend li{display:flex;align-items:center;gap:8px;color:var(--text-2);font-size:12px}
 .doc-legend b{margin-left:auto;color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
 .legend-dot{flex:none;width:10px;height:10px;box-sizing:border-box;border-radius:3px}
@@ -296,44 +289,18 @@ dialog.modal.chart-data-modal{width:min(1040px,calc(100vw - 32px))}
 /* the pages and the bottom bar */
 .doc-center{display:flex;flex-direction:column;min-width:0;min-height:0;height:100%}
 .interview-stack .doc-desk{flex:1 1 auto;height:auto;min-height:0;padding:20px 24px}
-.interview-stack .doc-statusbar{flex:none;flex-wrap:nowrap;gap:10px;padding:8px 16px;border-radius:0}
 .interview-stack .doc-pager span{white-space:nowrap}
-.doc-saved{min-width:0;overflow:hidden;color:var(--text-3);font-size:12px;white-space:nowrap;text-overflow:ellipsis}
-.interview-stack .doc-statusbar .btn{min-height:32px;padding:6px 12px}
-.doc-statusbar .send-panel{display:flex;flex-direction:row;align-items:center;gap:8px;margin:0 0 0 auto;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
-.doc-statusbar .send-actions{flex-wrap:nowrap}
-/* the right pane: Edit with AI, follow-up questions, version history, the client, seller-proposed questions; flat
-   sections divided by a line (the Insert buttons are in the ribbon only) */
+.doc-saved{display:inline-flex;align-items:center;gap:5px;min-width:0;overflow:hidden;color:var(--text-3);font-size:12px;white-space:nowrap;text-overflow:ellipsis}
+/* the right pane: the tools (Edit with AI, findings, the seller, the financials), one card each */
 .doc-pane{display:flex;flex-direction:column;gap:14px;height:100%;box-sizing:border-box;padding:14px 16px 20px;overflow-y:auto;border-left:1px solid var(--line);background:var(--surface);font-size:12.5px}
 .doc-pane>*{flex:none}
 .doc-pane>*+*{padding-top:14px;border-top:1px solid var(--line)}
 .pane-card h4{display:flex;align-items:center;gap:6px;margin:0 0 10px;color:var(--text);font-size:13.5px;font-weight:600}
 .pane-card h4 svg{color:var(--text-3)}
-.doc-pane .ai-edit-box{margin:0;padding:0 0 0;border:0;border-radius:0;background:transparent;gap:8px}
-.doc-pane>.ai-edit-box:not(:first-child){padding-top:14px;border-top:1px solid var(--line)}
-.doc-pane .ai-edit-head{flex-wrap:wrap;gap:4px 8px}
-.doc-pane .ai-edit-head h4{order:0;font-size:13.5px;font-weight:600}
-.doc-pane .ai-edit-head>button{order:1;margin-left:auto}
-.doc-pane .ai-edit-head small{order:2;flex:1 1 100%;font-size:12px}
-.doc-pane .ai-edit-box textarea{min-height:76px;font-size:13px}
-.doc-pane .ai-edit-actions{flex-direction:column;align-items:stretch;gap:8px}
 /* the box keeps the pane's width: a long section name in the "Change" list is cut short (…), never widens the pane;
    "Change" always sits beside its list */
-.doc-pane .ai-edit-box{grid-template-columns:minmax(0,1fr)}
-.doc-pane .ai-edit-actions label{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px}
-.doc-pane .ai-edit-actions select{width:100%;min-width:0;max-width:none;text-overflow:ellipsis}
 /* the AI's answer: one soft box with its summary, the changes to tick and the buttons side by side */
-.doc-pane .ai-edit-proposal{gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--subtle)}
-.doc-pane .ai-edit-summary{color:var(--text);font-size:12.5px;font-weight:500;line-height:1.45}
-.doc-pane .ai-edit-proposal>p.muted{margin:0;font-size:12px;line-height:1.45}
-.doc-pane .ai-edit-proposal>.tool-actions{display:flex;gap:8px;margin:2px 0 0}
-.doc-pane .ai-edit-proposal>.tool-actions>.btn{flex:1 1 0;min-width:0}
-.doc-pane .version-panel :is(table,tbody){display:block}
-.doc-pane .version-panel thead{display:none}
-.doc-pane .version-panel td{padding:0;border:0}
 /* follow-up questions: a card in the pane; the list opens in a modal */
-.followup-card .pane-help{margin:0 0 10px}
-.followup-card>.btn{width:100%}
 dialog.modal{box-sizing:border-box;width:min(860px,calc(100vw - 32px));max-height:min(760px,calc(100vh - 48px));padding:0;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface);color:var(--text);font-size:13px;box-shadow:0 24px 64px rgba(17,18,22,.24)}
 dialog.modal[open]{display:flex;flex-direction:column}
 dialog.modal::backdrop{background:rgba(17,18,22,.32)}
@@ -385,39 +352,21 @@ dialog.page-edit-modal{width:min(1240px,calc(100vw - 32px));max-height:calc(100v
  .modal-foot .grow{display:none}
  .modal-foot .btn{flex:1 1 auto}
 }
-.doc-pane .version-panel{margin:0;padding:14px 0 0;border:0;border-top:1px solid var(--line);border-radius:0;background:transparent}
-.doc-pane .version-panel .panel-heading{gap:8px;margin:0 0 6px}
-.doc-pane .version-panel h3{font-size:13.5px}
-.doc-pane .version-panel tr{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;padding:8px 4px;border-bottom:1px solid var(--line)}
-.doc-pane .version-panel tr.current{background:var(--accent-soft)}
-.doc-pane .version-panel tr.current td{background:transparent}
-.doc-pane .version-panel td{font-size:12px}
-.doc-pane .version-panel td[data-label]::before{content:attr(data-label) ": ";color:var(--text-3)}
-.doc-pane .version-panel td.row-actions{display:flex;flex:1 1 100%;gap:6px;margin-top:4px}
-.doc-pane .version-view{margin:12px 0 0;padding:0;border:0;background:transparent}
-.doc-pane .version-view td[data-label]{flex:1 1 100%}
 .client-id{display:flex;align-items:center;gap:10px;margin-bottom:8px}
 .client-id>div{min-width:0}
 .client-id b{display:block;color:var(--text);font-size:13.5px;font-weight:600}
 .client-id small{display:block;overflow:hidden;color:var(--text-3);font-size:12px;white-space:nowrap;text-overflow:ellipsis}
 /* the invitation's states: the same vertical track as the rails of steps 3–5 */
-.doc-pane .invite-track{margin:4px 0 10px}
 .invite-track .invite-side{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px}
 .invite-track>small{display:block;margin-top:8px}
-.doc-pane .link-box{flex-direction:column;align-items:stretch;gap:8px;margin:8px 0;padding:10px 12px}
-.doc-pane .link-box input{box-sizing:border-box;margin:6px 0}
-.doc-pane .link-box .btn{width:100%}
-.doc-pane .notice{margin:0 0 8px}
+.link-actions{display:flex;flex-wrap:wrap;gap:8px}
 .send-note{display:block;margin:4px 0;color:var(--warn);font-size:12px}
 .pane-help{margin:8px 0 0;color:var(--text-3);font-size:12px;line-height:1.5}
 small.pane-help{display:block;margin-top:6px}
 /* seller-proposed questions: a card in the side pane, the list in a modal */
-.seller-suggestions>.btn{width:100%}
-.editorial-review>.btn{width:100%}
-.editorial-review>.btn+.btn{margin-top:8px}
-.editorial-review h4 .pill{margin-left:auto}
 .editorial-list .plain-link{display:block;text-align:left;font-weight:500;overflow-wrap:anywhere}
 .editorial-list .finding-fix{color:var(--text)}
+.editorial-list .finding-fix b{display:inline}
 .editorial-list small{display:block;margin-top:4px}
 .suggest-list{margin:0;padding:0;list-style:none}
 .suggest-list>li{display:flex;align-items:flex-start;gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}
@@ -433,10 +382,6 @@ small.pane-help{display:block;margin-top:6px}
    chart or picture adds its own tools after a second separator). The buttons keep their names as tooltips. Phones keep
    the labels on wrapped rows (the 720px block). */
 @media(min-width:721px){
- @container (max-width:1479px){.doc-ribbon:has(.ribbon-ctx>.ribbon-sep~.ribbon-sep) .ribbon-insert .ribbon-btn>span{display:none}}
- @container (max-width:1359px){.ribbon-insert .ribbon-btn>span{display:none}}
- @container (max-width:1199px){.ribbon-label,.ribbon-ctx .ribbon-btn>span,.ribbon-ctx .ribbon-note{display:none}}
- @container (max-width:1019px){.ribbon-ctx-name{display:none}.ribbon-end .ribbon-squeeze{gap:0;padding-inline:9px;font-size:0}}
  @container (max-width:899px){.doc-ribbon>.ribbon-end{flex-basis:100%;justify-content:flex-end}}
 }
 .doc-ribbon:has(.ribbon-end){flex-wrap:wrap;row-gap:4px}
@@ -446,22 +391,22 @@ small.pane-help{display:block;margin-top:6px}
 @media(max-width:1100px){
  .interview-stack .doc-frame{height:auto;min-height:0}
  .interview-stack .doc-body{grid-template-columns:200px minmax(0,1fr)}
- .interview-stack .doc-center{height:calc(100vh - var(--topbar-h) - 24px);min-height:520px}
+ .interview-stack .doc-center{height:calc(100vh - var(--topbar-h) - 24px - var(--bar-h,0px));min-height:520px}
  .interview-stack .doc-statusbar{flex-wrap:wrap}
  .interview-stack .doc-nav{height:auto;align-self:stretch}
  .doc-pane{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));align-items:start;gap:16px 24px;height:auto;overflow:visible;border-left:0;border-top:1px solid var(--line)}
- .doc-pane>*+*,.doc-pane>.ai-edit-box,.doc-pane .version-panel,.doc-pane>.seller-suggestions,.doc-pane>.editorial-review{padding-top:0;border-top:0}
 }
 @media(max-width:900px){
  .interview-stack .doc-body{grid-template-columns:minmax(0,1fr)}
- .interview-stack .doc-nav{max-height:240px;padding:10px 14px 0;border-right:0;border-bottom:1px solid var(--line)}
- .doc-legend{position:static;display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px -14px 0;padding:8px 14px}
+ .interview-stack .doc-nav{max-height:280px;padding:10px 14px 0;border-right:0;border-bottom:1px solid var(--line)}
+ .nav-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 20px;margin:8px -14px 0;padding:6px 14px}
+ .nav-foot .doc-pager{gap:10px;padding:0}
+ .doc-legend{display:flex;flex-wrap:wrap;gap:4px 14px;padding:0}
  .doc-legend b{margin-left:4px}
  .sec-menu{visibility:visible}
  .interview-stack .doc-section-link{padding-right:36px}
 }
 @media(max-width:720px){
- .ribbon-btn span{display:inline}
  .doc-ribbon{flex-wrap:wrap;padding:4px 10px}
  .ribbon-group{overflow-x:auto;scrollbar-width:none;max-width:100%}
  .ribbon-ctx{flex-wrap:wrap;overflow:visible}
@@ -471,8 +416,6 @@ small.pane-help{display:block;margin-top:6px}
  .ribbon-end>.more-menu>summary{width:100%;justify-content:center}
  .doc-notices>.notice{padding:7px 10px}
  .interview-stack .doc-statusbar{flex-wrap:wrap;padding:8px 10px}
- .doc-statusbar .send-panel{width:100%;flex-wrap:wrap;margin:0}
- .doc-statusbar .send-panel>.btn,.doc-statusbar .send-actions,.doc-statusbar .send-actions .btn{flex:1 1 auto}
  .doc-pane{padding:12px 14px 16px}
 }
 
@@ -552,6 +495,7 @@ small.pane-help{display:block;margin-top:6px}
 .relaunch-sheet>small.muted{display:block;margin-top:12px}
 .reopen-sheet h3{margin:0 0 6px;font-size:15px}
 .step-rail .relaunch-preview{margin:0;padding:0;border:0;background:transparent}
+.step-rail .relaunch-preview ul{margin:8px 0 0;padding-left:16px}
 .relaunch-history ol{display:grid;gap:10px;margin:0;padding:0;list-style:none}
 .relaunch-history li{display:grid;gap:2px;padding-top:10px;border-top:1px solid var(--line)}
 .relaunch-history li:first-child{padding-top:0;border-top:0}
@@ -577,7 +521,7 @@ small.pane-help{display:block;margin-top:6px}
 /* ---- Step 3 (the CIM viewer) takes the screen under the header, like step 2: the page list, the page shown and the
    side column fit the screen. Steps 4–6 scroll as one normal page (the user's request: no inner scrolling). ---- */
 @media(min-width:1101px){
- .main-content:has(>.doc-fieldset .cim-workspace){display:flex;flex-direction:column;height:calc(100vh - 18px - var(--topbar-h));min-height:600px;padding-bottom:0}
+ .main-content:has(>.doc-fieldset .cim-workspace){display:flex;flex-direction:column;height:calc(100vh - 18px - var(--topbar-h) - var(--bar-h,0px));min-height:600px;padding-bottom:0}
  .main-content:has(>.doc-fieldset .cim-workspace)>*{flex:none}
  .main-content:has(>.doc-fieldset .cim-workspace)>.doc-fieldset{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
  .doc-fieldset>.stack:has(>.step-panel>.cim-workspace),
@@ -602,17 +546,16 @@ small.pane-help{display:block;margin-top:6px}
 @media(max-width:720px){.launch-ladder li{grid-template-columns:24px minmax(0,1fr);row-gap:0}.launch-ladder li small{grid-column:2}}
 
 /* ---- Create deal (concept 04): slim header, numbered cards, "What happens next" column, sticky bottom bar ---- */
-.create-page{max-width:1240px}
+.create-page{max-width:1240px;margin-inline:auto}
 .create-head{align-items:flex-start;margin-bottom:18px}
 .create-title{min-width:0}
 .create-id{display:flex;align-items:center;gap:10px;min-width:0;flex-wrap:wrap}
 .create-head h1{font-size:22px;line-height:1.25;font-weight:650;letter-spacing:-.01em;color:var(--text);margin:0}
 .create-head p.create-sub{margin:4px 0 0;color:var(--text-2);font-size:13.5px}
 .create-page .form-page{grid-template-columns:minmax(0,1fr) 320px;gap:28px;max-width:none}
-.create-page .intake-form>.panel{border-radius:var(--r-lg);box-shadow:none}
-.create-page .intake-form>.panel>.panel-heading h3{font-size:14.5px;font-weight:600}
-.create-page .intake-form>.panel>.panel-heading .tiny-pill{flex:none}
-.create-page .owner-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.create-page .intake-form .panel{border-radius:var(--r-lg);box-shadow:none}
+.create-page .intake-form .panel>.panel-heading h3{font-size:14.5px;font-weight:600}
+.create-page .intake-form .panel>.panel-heading .tiny-pill{flex:none}
 .create-broker{display:inline-flex;align-items:center;gap:6px;flex:none;color:var(--text-3);font-size:12.5px}
 .create-broker b{color:var(--text);font-weight:600}
 .seg-control{display:flex;flex-wrap:wrap;border:1px solid var(--line-strong);border-radius:var(--r-md);overflow:hidden;width:max-content;max-width:100%}
@@ -629,30 +572,20 @@ small.pane-help{display:block;margin-top:6px}
 .create-page .form-aside>.notice{margin:0;font-size:12.5px}
 .create-page .aside-card.note{padding:12px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--subtle);color:var(--text-2)}
 .create-page .aside-card.note p{font-size:12px}
-.create-page .intake-form>.form-footer{display:flex;align-items:center;gap:10px;justify-content:flex-end;border-top:1px solid var(--line)}
-.create-page .intake-form>.form-footer>span{margin-right:auto;display:inline-flex;align-items:center;gap:6px}
 @media(max-width:1100px){.create-page .form-page{grid-template-columns:1fr}.create-page .form-aside{position:static;padding-left:0;border-left:0;border-top:1px solid var(--line);padding-top:16px}}
-@media(max-width:720px){.create-head{flex-direction:column;gap:12px;margin-bottom:14px}.create-head .section-actions{align-self:flex-start}.create-page .intake-form>.form-footer{flex-direction:row;align-items:center;padding:10px 0}.create-page .intake-form>.form-footer>span{display:none}.create-page .intake-form>.form-footer .btn{width:auto}.create-page .intake-form>.form-footer .btn[type=submit]{flex:1}.create-page .owner-grid{grid-template-columns:1fr}.create-head h1{font-size:19px}.create-broker{display:none}.seg-control{width:100%}.seg-option{flex:1;justify-content:center}}
+@media(max-width:720px){.create-head{flex-direction:column;gap:12px;margin-bottom:14px}.create-page .owner-grid{grid-template-columns:1fr}.create-head h1{font-size:19px}.create-broker{display:none}.seg-control{width:100%}.seg-option{flex:1;justify-content:center}}
 /* CIM side column: short cards; each list opens in a modal */
 .rail-summary .rail-row{display:flex;justify-content:space-between;align-items:center;gap:10px}.rail-summary .rail-row>div{display:grid;gap:2px;min-width:0}.rail-summary h4{margin:0 0 4px}.rail-summary .sev-tiles{margin:8px 0}.rail-summary>.btn{width:100%;justify-content:center}.rail-summary .warn-text{color:#a15c00}.rail-modal{width:min(820px,94vw)}.rail-modal.img-modal{width:min(1000px,94vw)}.rail-modal .rail-panel{padding:0;border:0}
 .call-notes-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.call-modal{width:min(820px,94vw)}
-/* Create deal on a wide screen: one screen, two columns (Company on the left; owner, first call & documents and deal
-   value on the right); the explanation column gives the form its width */
+/* Create deal on a wide screen (D115): the four cards one under another in a centred column of 1040 px, with the
+   title and the bottom bar's row (bottom-bar.css) on the same edges. */
 @media(min-width:1101px){
- .create-page .form-page{grid-template-columns:1fr}
+ .create-page{max-width:1040px}
+ .create-page .form-page{grid-template-columns:minmax(0,1fr)}
  .create-page .form-aside{display:none}
- .create-page .intake-form{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px 16px;align-items:start}
- .create-page .intake-form>*{grid-column:1/-1;margin:0}
- .create-page .intake-form>.notice{grid-row:1}
- /* numbered top to bottom: 1 Company and 2 Owner on the left, 3 first call & documents and 4 Deal value on the right;
-    the last card of each column stretches, so both columns end level (no empty band) */
- .create-page .intake-form>.panel.create-company{grid-column:1;grid-row:2/4}
- .create-page .intake-form>.panel.create-owner{grid-column:1;grid-row:4;align-self:stretch}
- .create-page .intake-form>.panel.create-docs{grid-column:2;grid-row:2}
- .create-page .intake-form>.panel.create-value{grid-column:2;grid-row:3/5;align-self:stretch}
- .create-page .intake-form>.form-footer{grid-row:5}
+ .create-page .intake-form{max-width:none;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+ .create-page .intake-form>*{margin:0}
 }
 /* One screen: no empty band under the last content, tighter financial rows */
 @media(min-width:1101px){.main-content{padding-bottom:24px!important}}.fin-reviewbar{padding:8px 14px;margin-bottom:10px}.fin-grid input,.fin-grid select{height:32px;padding-top:4px;padding-bottom:4px}.fin-grid td,.fin-grid th{padding-top:4px;padding-bottom:4px}
-/* D104: Edit with AI at the top of the right pane (was a ribbon button opening a modal) */
-.doc-pane>.pane-ai{width:100%;justify-content:center}
+
