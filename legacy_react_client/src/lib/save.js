@@ -3,15 +3,21 @@ import {useEffect,useRef,useState} from 'react';
 // at all, so a request that failed for a transient reason (network, 5xx) is sent once more after a short pause.
 // Validation errors (4xx) are not retried: they need the user to change something.
 const transient=e=>!e?.status||e.status>=500;
+// One save at a time: a second click while one runs is ignored, unless it may `wait` for its turn (waiving a finding, D132).
+export function oneAtATime(){
+ let running=null;
+ return async(action,{wait=false}={})=>{while(running){if(!wait)return;await running}
+  let done;running=new Promise(r=>{done=r});
+  try{return await action()}finally{running=null;done()}};
+}
 export function useSaver(){
- const [state,setState]=useState({status:'idle'});const busy=useRef(false);
- const run=async(action)=>{if(busy.current)return;busy.current=true;setState({status:'saving'});
+ const [state,setState]=useState({status:'idle'});const turn=useRef(null);turn.current??=oneAtATime();
+ const run=(action,options)=>turn.current(async()=>{setState({status:'saving'});
   try{const result=await action();setState({status:'saved',at:Date.now()});return result}
   catch(e){if(!transient(e)){setState({status:'failed',error:e.message});throw e}
    setState({status:'retry',error:e.message});await new Promise(r=>setTimeout(r,1500));
    try{const result=await action();setState({status:'saved',at:Date.now()});return result}
-   catch(e2){setState({status:'failed',error:e2.message});throw e2}}
-  finally{busy.current=false}};
+   catch(e2){setState({status:'failed',error:e2.message});throw e2}}},options);
  return [state,run];
 }
 

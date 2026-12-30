@@ -11,10 +11,10 @@ import ImagePanel from '../components/ImagePanel.jsx';
 import Modal from '../components/Modal.jsx';
 import {pageFields,samePages,blockLines,blockSummary,revisionBody,drawnAs,renderedSlide,financialPage,slideRail,slideHint,pointsText,pointsFromText,snapshotText,snapshotFromText,remakeRequest,slideNumbers} from '../lib/cimPages.js';
 import {exhibitForm,setExhibitValue,exhibitProblem} from '../lib/cimExhibits.js';
-import {writerStatus} from '../lib/cimWriter.js';
+import {pagesText,writerStatus} from '../lib/cimWriter.js';
 import {liveReasons} from '../lib/pictureStatus.js';
 import {editorStatus,editorSummary,reviewPending} from '../lib/cimEditor.js';
-import {FIRST,isLong,qaList} from '../lib/qaList.js';
+import {isLong,qaList} from '../lib/qaList.js';
 import {cimFinancials,figuresUsed} from '../lib/financialForm.js';
 import CimFinancials from '../components/CimFinancials.jsx';
 
@@ -34,8 +34,8 @@ export default function CimReview({deal,updateFrom,saveAction,busy,go}){
  const [readiness,setReadiness]=useState(null),[error,setError]=useState('');
  const [pages,setPages]=useState(()=>cim.pages?.map(p=>({...p}))||[]);
  const [cur,setCur]=useState(0),[at,setAt]=useState(0),[editing,setEditing]=useState(false),[waivers,setWaivers]=useState({}),[openVersion,setOpenVersion]=useState(null);
- // QA card: the first findings only until "Show all", long messages folded, a waive box only after "Waive…".
- const [qaAll,setQaAll]=useState(false),[qaMore,setQaMore]=useState({}),[waiving,setWaiving]=useState({});
+ // Findings: only those that need a decision until the others are asked for, long messages folded, a waive box only after "Waive…".
+ const [qaAll,setQaAll]=useState(false),[qaMore,setQaMore]=useState({}),[waiving,setWaiving]=useState({}),[sent,setSent]=useState({});
  // Review rail tab (concept 08): Review findings, queued revisions, versions.
  const [railModal,setRailModal]=useState(null),closeRail=()=>setRailModal(null);
  // Keep the selected page visible inside the page list (scrolls the list only, never the page).
@@ -62,12 +62,13 @@ export default function CimReview({deal,updateFrom,saveAction,busy,go}){
  // A new version from the server (regenerate, edit) replaces local page edits.
  useEffect(()=>{setPages(cim.pages?.map(p=>({...p}))||[]);setCur(c=>Math.min(c,Math.max(0,(cim.pages?.length||1)-1)));setQaAll(false)},[cim.number]);
 
- const act=async fn=>{setError('');try{const r=await runSave(fn);if(r)updateFrom(r);return r}catch(e){setError(e.message)}};
+ const act=async(fn,options)=>{setError('');try{const r=await runSave(fn,options);if(r)updateFrom(r);return r}catch(e){setError(e.message)}};
  // Pages keep their key, layout and blocks (key figures, tables, charts). The brand's colours apply: brokers pick no design.
  const savePages=()=>act(()=>api.patch(`/deals/${deal._id}/cim`,{pages:pages.map(pageFields)})).then(r=>{if(r)setEditing(false)});
  // Placed images are CIM inputs: save the current pages again so the pictures go into a new version.
  const applyImages=()=>act(()=>api.patch(`/deals/${deal._id}/cim`,{pages:pages.map(pageFields)}));
- const waive=f=>act(()=>api.post(`/deals/${deal._id}/cim/findings/${f._id}/waive`,{reason:waivers[f._id]||''}));
+ // A finding waived while another save runs waits for its turn (its button turns meanwhile), so no click is lost (D132).
+ const waive=async f=>{setSent(s=>({...s,[f._id]:true}));await act(()=>api.post(`/deals/${deal._id}/cim/findings/${f._id}/waive`,{reason:waivers[f._id]||''}),{wait:true});setSent(s=>({...s,[f._id]:false}))};
  const retryRender=()=>act(()=>api.post(`/deals/${deal._id}/cim/render/retry`));
  // Only the financial pages are drawn again from the approved review: no AI, and the other pages keep their words.
  const updateFinancials=()=>act(()=>api.post(`/deals/${deal._id}/cim/financials`));
@@ -90,10 +91,12 @@ export default function CimReview({deal,updateFrom,saveAction,busy,go}){
  const textQueue=queue;
  // REGENERATE CIM is the one button for a new version: it applies the waiting requests, or writes the whole CIM again from the
  // current interview and approved financials when none waits or one only says "remake it". Earlier versions stay.
- const remaking=!textQueue.length||textQueue.some(remakeRequest);
+ // While nothing changed since the version was made, a full remake gives the same pages: then the pages with open findings are corrected (D128).
+ const remaking=!textQueue.length||textQueue.some(remakeRequest),fixPages=textQueue.length?[]:cim.toCorrect||[];
  const remake=async()=>{const n=cim.number||0;
+  if(fixPages.length){if(window.confirm(`Correct the open findings on ${pagesText(fixPages)} as version ${n+1}? Every other page stays as it is.`))await act(()=>api.post(`/deals/${deal._id}/cim/draft`,{rebuild:true}));return}
   if(!window.confirm(`Make the whole CIM again as version ${n+1}, from the current interview and approved financials? It takes a few minutes.\n\nText changes made in version ${n} are not carried over; version ${n} stays in Versions.${approved?' The new version needs approval again.':''}`))return;
-  if(await act(()=>api.post(`/deals/${deal._id}/cim/draft`,{rebuild:true})))storeQueue(queue.filter(q=>!remakeRequest(q)))};
+  if(await act(()=>api.post(`/deals/${deal._id}/cim/draft`,{rebuild:true,full:true})))storeQueue(queue.filter(q=>!remakeRequest(q)))};
  const applyRequests=async()=>{if(approved&&!window.confirm('Regenerating makes a new CIM version that needs approval again. The approved version stays readable. Continue?'))return;
   setError('');setSending(true);const left=[...queue];
   try{for(const q of textQueue){const r=await api.post(`/deals/${deal._id}/cim/revisions`,revisionBody(q));left.splice(left.indexOf(q),1);storeQueue([...left]);updateFrom(r)}}
@@ -103,6 +106,7 @@ export default function CimReview({deal,updateFrom,saveAction,busy,go}){
 
  const findings=cim.findings||[],open=findings.filter(f=>f.status==='open'),qa=qaList(findings,{all:qaAll});
  const blocking=open.filter(f=>f.severity==='critical'||f.severity==='major');
+ const showFindings=()=>{setQaAll(!blocking.length);setRailModal('review')};
  const dirty=!samePages(pages,cim.pages);
  const imgUrl=id=>`/api/deals/${deal._id}/files/${id}`;
  // The slide picture comes from the saved version: the local pages may predate the render (see renderedSlide).
@@ -134,7 +138,7 @@ export default function CimReview({deal,updateFrom,saveAction,busy,go}){
  else if(rendering)reasons.push({text:'Production is still running'});
  else if(reviewing)reasons.push({text:'The Principal Editor is still reviewing the CIM'});
  else if(['blocked','failed'].includes(renderStatus))reasons.push({text:'Rendering failed — retry production'});
- if(blocking.length&&!writing&&!rendering&&!reviewing)reasons.push({text:`${blocking.length} QA finding${blocking.length>1?'s':''} to fix or waive`});
+ if(blocking.length&&!writing&&!rendering&&!reviewing)reasons.push({text:`${blocking.length} QA finding${blocking.length>1?'s':''} to fix or waive`,onClick:()=>showFindings()});
  const outdated=hasCim&&!approved&&cim.status==='approved';
  if(outdated)reasons.push({text:'Inputs changed — press REGENERATE CIM',onClick:readiness?.canStartCim&&remaking?remake:undefined});
  const canApprove=!!readiness?.canStartCim&&pages.some(x=>x.body?.trim())&&cim.status==='ready'&&!blocking.length&&!dirty;
@@ -170,7 +174,8 @@ export default function CimReview({deal,updateFrom,saveAction,busy,go}){
   {progress&&<StepAlert tone={progress.late?'warn':'info'} busy title={`${progress.step}…`}>{progress.note} You can leave this page; it updates by itself.</StepAlert>}
   {review&&!progress&&<StepAlert busy title={`${review.step}…`}>{review.note} You can leave this page; it updates by itself.</StepAlert>}
   {writerFailed&&<StepAlert tone="error" title="The CIM could not be written.">{writer.message}{readiness?.canStartCim?` Press ${hasCim?'REGENERATE CIM':'Start production now'} when it is fixed.`:''}</StepAlert>}
-  {writer.state==='done'&&writer.unchanged&&writer.version===cim.number&&!approved&&!rendering&&!reviewing&&<StepAlert title={`Nothing changed: the CIM stays at version ${cim.number}.`}>The interview, financials and brand are the same as when it was written, so making it again gives the same pages. To change the text, add a revision request.</StepAlert>}
+  {writer.state==='done'&&writer.unchanged&&writer.correcting&&writer.version===cim.number&&!approved&&!rendering&&!reviewing&&<StepAlert tone="warn" title={writer.message}>Edit the page, request a revision or waive the finding with a reason. REGENERATE CIM now makes the whole CIM again.</StepAlert>}
+  {writer.state==='done'&&writer.unchanged&&!writer.correcting&&writer.version===cim.number&&!approved&&!rendering&&!reviewing&&<StepAlert title={`Nothing changed: the CIM stays at version ${cim.number}.`}>The interview, financials and brand are the same as when it was written, so making it again gives the same pages. To change the text, add a revision request.{blocking.length>0&&' The open findings on the right need your decision: fix each one or waive it with a reason.'}</StepAlert>}
   <AttentionList>
    {cim.status==='approved'||validity.cim?.state!=='stale'?<StaleBanner entry={validity.cim} label="The approved CIM"/>
     :<StepAlert title={`${approvedOld?`v${approvedOld.version}`:'The approved version'} is the approved version, but its inputs changed.`}>v{cim.number} uses the current interview and financials. Review it and approve it to replace {approvedOld?`v${approvedOld.version}`:'it'}{rendering?' once production finishes':''}.</StepAlert>}
@@ -182,9 +187,9 @@ export default function CimReview({deal,updateFrom,saveAction,busy,go}){
   {legacy&&<StepAlert title="This CIM was built with the earlier page format.">Press REGENERATE CIM below to get the new layout and AI-written pages.</StepAlert>}
  </>;
  // A full remake waits for the version being produced; a request does not.
- const remakeFirst=(outdated||legacy)&&remaking,regenerateButton=<Button kind={remakeFirst?undefined:'outline'} onClick={regenerate} loading={sending||saveState.status==='saving'} title={remaking?'Make the whole CIM again from the current interview and financials':`Apply the ${textQueue.length} waiting request${textQueue.length===1?'':'s'}`}
+ const remakeFirst=(outdated||legacy)&&remaking,regenerateButton=<Button kind={remakeFirst?undefined:'outline'} onClick={regenerate} loading={sending||saveState.status==='saving'} title={fixPages.length?`Correct the open findings on ${pagesText(fixPages)}`:remaking?'Make the whole CIM again from the current interview and financials':`Apply the ${textQueue.length} waiting request${textQueue.length===1?'':'s'}`}
   disabled={dirty||!readiness?.canStartCim||writing||(remaking&&(rendering||reviewing))}><RefreshCcw size={15}/> REGENERATE CIM{textQueue.length>0&&<span className="btn-count">{textQueue.length}</span>}</Button>;
- const howTo=<HowTo>The CIM is produced automatically from the completed Seller Interview and the financials. Review it page by page, add revision instructions for any page and press REGENERATE CIM: each instruction is applied as a targeted change and saved as a new version, so earlier versions are never lost. With no instruction waiting, REGENERATE CIM makes the whole CIM again from the current interview and financials. After each render the Principal Editor checks the rendered pages and reviews the text, corrects what it can (at most two rounds) and lists the rest with a suggested fix. Approval needs a finished render and review, no open Critical findings and every Major finding fixed or waived. The approved version is locked; later changes to the financials or the interview make it out of date.</HowTo>;
+ const howTo=<HowTo>The CIM is produced automatically from the completed Seller Interview and the financials. Review it page by page, add revision instructions for any page and press REGENERATE CIM: each instruction is applied as a targeted change and saved as a new version, so earlier versions are never lost. With no instruction waiting, REGENERATE CIM corrects the pages with open findings; when there are none, or the interview, financials or brand changed, it makes the whole CIM again. After each render the Principal Editor checks the rendered pages and reviews the text, corrects what it can (at most two rounds) and lists the rest with a suggested fix. Approval needs a finished render and review, no open Critical findings and every Major finding fixed or waived. The approved version is locked; later changes to the financials or the interview make it out of date.</HowTo>;
  return <div className="stack cim-doc">
   <div className="panel form-panel step-panel cim-step">
    <ActionDock lead={<><h3>EDIT & DOWNLOAD CIM</h3><StatePill tone={approved?'good':cim.status==='approved'?'error':cim.number?'amber':'muted'}>{badge}</StatePill></>}
@@ -282,25 +287,26 @@ export default function CimReview({deal,updateFrom,saveAction,busy,go}){
         column never scrolls on its own. The cards are not hidden for the owner's read-only fieldset: they only open. */}
      <section className="rail-card rail-summary"><h4>Review</h4>
       <div className="sev-tiles">{[['critical','Critical'],['major','Major'],['minor','Minor']].map(([k,label])=><div key={k} className={'sev-tile '+k+(counts[k]?' has':'')}><b>{counts[k]}</b><small>{label}</small></div>)}</div>
-      {findings.length?<Button kind="outline" onClick={()=>setRailModal('review')}>{findings.length===1?'Show the finding':`Show all ${findings.length} findings`}</Button>:<p className="qa-pass"><CheckCircle2 size={14}/> All checks passed</p>}
-      {reviewed&&editor.images?.note&&<small className="warn-text rail-note">Image review not complete · <button type="button" className="plain-link" onClick={()=>setRailModal('review')}>Why</button></small>}</section>
+      {reviewing?<small className="muted">What needs your decision is listed when the review is finished.</small>
+       :blocking.length?<Button kind="outline" onClick={showFindings}>{blocking.length===1?'Show the finding to decide':`Show ${blocking.length} findings to decide`}</Button>
+       :findings.length?<p className="qa-pass"><CheckCircle2 size={14}/> Nothing to decide · <button type="button" className="plain-link" onClick={showFindings}>Show {findings.length} finding{findings.length===1?'':'s'}</button></p>:<p className="qa-pass"><CheckCircle2 size={14}/> All checks passed</p>}
+      {reviewed&&editor.images?.note&&<small className="warn-text rail-note">Image review not complete · <button type="button" className="plain-link" onClick={showFindings}>Why</button></small>}</section>
      <section className="rail-card rail-summary"><div className="rail-row"><div><h4>Revisions</h4><small className="muted">{textQueue.length?`${textQueue.length} request${textQueue.length===1?'':'s'} waiting: press REGENERATE CIM to ${textQueue.some(remakeRequest)?'make the whole CIM again':'apply'}`:queue.length?'A request is about a picture: change it under Images':'A page or the whole CIM'}</small></div><Button kind="outline" onClick={()=>setRailModal('revisions')}>{queue.length?`Requests (${queue.length})`:'Request a revision'}</Button></div></section>
      <section className="rail-card rail-summary"><div className="rail-row"><div><h4>Images</h4><small className={(hasCim&&!dirty&&cim.imagesCurrent===false)||hiddenCount?'warn-text':'muted'}>{hasCim&&!dirty&&cim.imagesCurrent===false?`Changed: apply them as a new version${hiddenCount?` · ${hiddenCount} not shown`:''}`:`${placedCount} placed in the CIM${hiddenCount?` · ${hiddenCount} not shown`:''}`}</small></div><Button kind="outline" onClick={()=>setRailModal('images')}>Images</Button></div></section>
      <section className="rail-card rail-summary"><div className="rail-row"><div><h4>Versions</h4><small className="muted">{versions.length} version{versions.length===1?'':'s'}</small></div><Button kind="outline" onClick={()=>setRailModal('versions')}>Versions</Button></div></section>
      {used&&<section className="rail-card rail-summary" data-testid="cim-figures"><div className="rail-row"><div><h4>Financials</h4><small className={used.checks>0?'warn-text':'muted'}>{used.checks>0?`${used.checks} to check`:'Nothing to check'}</small></div><Button kind="outline" onClick={openFinancials} title={`Figures used: ${used.text}`}>View</Button></div></section>}
      {railModal==='review'&&<Modal title="Review findings" className="rail-modal" onClose={closeRail}><div className="rail-panel qa-panel">
       {reviewed&&<p className="qa-summary"><ShieldAlert size={15}/> {reviewed}</p>}
-      {!findings.length?<p className="qa-pass"><CheckCircle2 size={14}/> All checks passed</p>:<><ul className="qa-list">{qa.shown.map(f=>{const more=!!qaMore[f._id],folds=isLong(f.message)||!!f.fix;return <li key={f._id} className={f.status}>
+      {!findings.length?<p className="qa-pass"><CheckCircle2 size={14}/> All checks passed</p>:<>{!qa.decide&&<p className="qa-pass"><CheckCircle2 size={14}/> Nothing needs your decision</p>}<ul className="qa-list">{qa.shown.map(f=>{const more=!!qaMore[f._id],folds=isLong(f.message)||!!f.fix;return <li key={f._id} className={f.status}>
        <div><StatePill tone={f.status==='open'?SEV_TONE[f.severity]:'good'}>{f.status==='open'?f.severity:f.status}</StatePill>{f.page&&<button type="button" className="plain-link" onClick={()=>setCur(Math.min(pages.length-1,f.page-1))}>Page {f.page}</button>}{f.source==='editor'&&<small className="qa-source">Principal Editor</small>}</div>
        <p className={folds&&!more?'qa-clamp':undefined}>{f.message}</p>
        {f.fix&&more&&<p className="qa-fix"><b>Suggested fix:</b> {f.fix}</p>}
        {folds&&<button type="button" className="plain-link qa-more" aria-expanded={more} onClick={()=>setQaMore(m=>({...m,[f._id]:!more}))}>{more?'Less':f.fix?'More and suggested fix':'More'}</button>}
        {f.status==='waived'&&<small className="muted">Waived by {f.waivedBy}: {f.waiverReason}</small>}
        {f.status==='open'&&f.severity==='critical'&&<small className="danger-text">Must be fixed — request a revision for this page.</small>}
-       {f.status==='open'&&f.severity==='major'&&(waiving[f._id]?<div className="waive-row"><input autoFocus value={waivers[f._id]||''} onChange={e=>setWaivers(w=>({...w,[f._id]:e.target.value}))} placeholder="Waive with reason (10+ characters)" aria-label={`Reason for waiving the finding on page ${f.page||'—'}`}/><Button kind="outline" onClick={()=>waive(f)} disabled={(waivers[f._id]||'').trim().length<10}>Waive</Button><Button kind="ghost" onClick={()=>setWaiving(w=>({...w,[f._id]:false}))}>Cancel</Button></div>
+       {f.status==='open'&&f.severity==='major'&&(waiving[f._id]?<div className="waive-row"><input autoFocus value={waivers[f._id]||''} onChange={e=>setWaivers(w=>({...w,[f._id]:e.target.value}))} placeholder="Waive with reason (10+ characters)" aria-label={`Reason for waiving the finding on page ${f.page||'—'}`}/><Button kind="outline" onClick={()=>waive(f)} loading={!!sent[f._id]} disabled={(waivers[f._id]||'').trim().length<10}>Waive</Button><Button kind="ghost" disabled={!!sent[f._id]} onClick={()=>setWaiving(w=>({...w,[f._id]:false}))}>Cancel</Button></div>
         :<button type="button" className="plain-link qa-waive" onClick={()=>setWaiving(w=>({...w,[f._id]:true}))}>Waive…</button>)}</li>})}</ul>
-       {qa.hidden>0&&<button type="button" className="plain-link qa-all" onClick={()=>setQaAll(true)}>Show all {qa.total} findings</button>}
-       {qaAll&&qa.total>FIRST&&<button type="button" className="plain-link qa-all" onClick={()=>setQaAll(false)}>Show the first {FIRST}</button>}</>}
+       {qa.rest>0&&<button type="button" className="plain-link qa-all" onClick={()=>setQaAll(!qaAll)}>{qaAll?'Hide what needs no decision':`Show ${qa.rest} more that need${qa.rest===1?'s':''} no decision`}</button>}</>}
       <ResearchCites deal={deal}/></div></Modal>}
      {railModal==='revisions'&&<Modal title="Revision requests" className="rail-modal" onClose={closeRail}><div className="rail-panel rev-card">
       {queue.length>0&&<section className="rev-waiting"><h4>Waiting ({queue.length})</h4><ul className="rev-queue">{queue.map(q=><li key={q.id}><b className="rev-where">{q.page?`Page ${q.page}`:'Whole CIM'}</b><span>{q.text}{remakeRequest(q)&&<small className="muted"> · makes the whole CIM again</small>}{q.scope&&<small className="muted"> · {scopeLabel(q.scope)}</small>}</span><button type="button" aria-label="Remove request" onClick={()=>storeQueue(queue.filter(x=>x.id!==q.id))}><X size={14}/></button></li>)}</ul></section>}
@@ -311,7 +317,7 @@ export default function CimReview({deal,updateFrom,saveAction,busy,go}){
       {(cim.revisionRequests||[]).length>0&&<details className="rev-history"><summary>Earlier requests ({cim.revisionRequests.length})</summary><ul>{cim.revisionRequests.map(r=><li key={r._id}><span>{r.page?<b>Page {r.page}: </b>:null}{r.instruction.replace(/^page\s*\d+\s*:\s*/i,'')}{r.scope&&<small className="muted"> · {scopeLabel(r.scope)}</small>}</span><StatePill tone={r.status==='fixed'?'good':r.status==='rejected'?'error':'amber'}>{REV_LABEL[r.status]||r.status}</StatePill></li>)}</ul></details>}</div></Modal>}
      {railModal==='versions'&&<Modal title="CIM versions" className="rail-modal" onClose={closeRail}><div className="rail-panel"><ul className="ver-list">{versions.map(v=><li key={v.version}><button type="button" className="plain-link" onClick={()=>showVersion(v.version)}>v{v.version}</button><small>{new Date(v.createdAt).toLocaleString()}</small><StatePill tone={v.status==='approved'?'good':'muted'}>{v.status}</StatePill></li>)}</ul></div></Modal>}
      {/* Images: an upload started here finishes even if the window is closed (the deal reloads when it does). */}
-     {railModal==='images'&&<Modal title="Images" className="rail-modal img-modal" onClose={closeRail}><div className="rail-panel img-rail"><ImagePanel deal={deal} pages={pages} slides={slideNumbers(cim,pages)} unshown={unshown} pending={pendingPictures} updateFrom={updateFrom} onApply={hasCim&&!dirty&&cim.imagesCurrent===false?applyImages:null} applying={saveState.status==='saving'}/></div></Modal>}
+     {railModal==='images'&&<Modal title="Images" className="rail-modal img-modal" onClose={closeRail}><div className="rail-panel img-rail"><ImagePanel deal={deal} pages={pages} slides={slideNumbers(cim,pages)} unshown={unshown} pending={pendingPictures} empty={hasCim?cim.emptyPictures:[]} updateFrom={updateFrom} onApply={hasCim&&!dirty&&cim.imagesCurrent===false?applyImages:null} applying={saveState.status==='saving'}/></div></Modal>}
      {howTo}
     </aside>
    </div>}

@@ -463,6 +463,7 @@ dialog.modal.decision-modal{width:min(720px,calc(100vw - 32px))}
 /* A placed picture the CIM version leaves out (D94): an amber pill, and why under the file name. */
 .img-placed.off{color:#8a4b00;background:#fff3dc}
 .img-unshown{display:block;color:#8a4b00;font-size:12px;line-height:1.4;margin:2px 0 4px}
+.img-none{font-size:12px;color:var(--text-2)}.img-none summary{cursor:pointer;font-weight:500}.img-none ul{margin:6px 0 0;padding-left:18px;display:grid;gap:4px}
 .gcal-fathom .gcal-skipped{display:block;color:#8a4b00;font-size:12px;line-height:1.4;margin-top:6px}
 .gcal-skipped-pill{display:none;cursor:help}
 @media(max-width:1100px){.gcal-skipped-pill{display:inline-flex}}

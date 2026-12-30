@@ -1,7 +1,7 @@
 // node --test: what the CIM page says while the AI writer works (backend/collateral/writer.py writer_state).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {writerStatus} from './cimWriter.js';
+import {pagesText, writerStatus} from './cimWriter.js';
 
 const now = Date.parse('2026-12-10T12:00:00Z');
 const ago = minutes => new Date(now - minutes * 60000).toISOString();
@@ -29,6 +29,11 @@ test('after the writing, rendering that version is the last step', () => {
   assert.equal(writerStatus(done, {rendering: true, version: 2}, now).step, 'Rendering the slides');
   assert.equal(writerStatus(done, {rendering: false, version: 2}, now), null);
   assert.equal(writerStatus(done, {rendering: true, version: 3}, now), null);  // a later version (an edit) renders on its own
+});
+
+test('correcting the open findings has its own step, and the pages are named', () => {
+  assert.equal(writerStatus({...running, step: 'correcting'}, {}, now).step, 'Correcting the pages with findings');
+  assert.deepEqual([[4], [4, 7], [2, 4, 7]].map(pagesText), ['page 4', 'pages 4 and 7', 'pages 2, 4 and 7']);
 });
 
 test('nothing to show when the writer has not run', () => {

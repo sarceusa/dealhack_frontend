@@ -82,7 +82,7 @@ function ImageRow({deal,file,pages,slides,unshown,pending,onSaved,setError}){
   </div></li>;
 }
 
-export default function ImagePanel({deal,pages,slides=null,unshown={},pending=[],updateFrom,onApply,applying}){
+export default function ImagePanel({deal,pages,slides=null,unshown={},pending=[],empty=[],updateFrom,onApply,applying}){
  const [error,setError]=useState(''),[uploading,setUploading]=useState(false),[stockOpen,setStockOpen]=useState(false);
  // Only pictures uploaded for the CIM; the app's own rendered page previews (…_CIM_v3_p2.png) are never listed.
  const images=(deal.files||[]).filter(f=>f.category==='image'&&!/_CIM_v\d+_p\d+\.png$/.test(f.name||''));
@@ -94,6 +94,8 @@ export default function ImagePanel({deal,pages,slides=null,unshown={},pending=[]
   {stockOpen&&<StockSearch deal={deal} updateFrom={updateFrom} setError={setError} onClose={()=>setStockOpen(false)}/>}
   {images.length===0&&<p className="img-empty">No pictures uploaded yet. Upload a company photo or logo to use on the cover or a page.</p>}
   {images.length>0&&<ul className="img-list">{images.map(f=><ImageRow key={f._id+(f.cimUse||'')+(f.source||'')} deal={deal} file={f} pages={pages} slides={slides} unshown={unshown} pending={pending} onSaved={updateFrom} setError={setError}/>)}</ul>}
+  {/* Where the CIM looked for a picture and has none, and why (D132). */}
+  {empty?.length>0&&<details className="img-none"><summary>{empty.length} place{empty.length===1?' has':'s have'} no picture: why</summary><ul>{empty.map(e=><li key={e.place}><b>{e.place}</b>: {e.why}</li>)}</ul></details>}
   <div className="img-actions">
    <label className={'btn outline'+(uploading?' disabled':'')}><ImagePlus size={14}/> {uploading?'Uploading…':'Upload image'}<input type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={upload} disabled={uploading}/></label>
    {!stockOpen&&<Button kind="outline" onClick={()=>setStockOpen(true)}><Search size={14}/> Find a free stock photo</Button>}
